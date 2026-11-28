@@ -1,4 +1,4 @@
-# Démo aux cochons : pistes (fichier non suivi, ne pas commiter)
+# Démo aux cochons : pistes
 
 ## Ce qu'on cherche (souvenirs de l'utilisateur, ~30 ans)
 - Démo DOS, pas française, petite (pas une 64k), VGA, pixel art.
