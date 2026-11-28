@@ -1668,95 +1668,100 @@ pub mod opx {
     pub const glSecondaryColor3ubEXT: u16 = 0x1006;
     pub const glSecondaryColor3ubvEXT: u16 = 0x1007;
     pub const glSecondaryColorPointerEXT: u16 = 0x1008;
-    pub const glCompressedTexImage2DARB: u16 = 0x1009;
-    pub const glCompressedTexSubImage2DARB: u16 = 0x100A;
-    pub const glTexImage3DEXT: u16 = 0x100B;
-    pub const glTexSubImage3DEXT: u16 = 0x100C;
-    pub const glActiveStencilFaceEXT: u16 = 0x100D;
-    pub const glPointParameteriNV: u16 = 0x100E;
-    pub const glSampleCoverageARB: u16 = 0x100F;
-    pub const glIsRenderbufferEXT: u16 = 0x1010;
-    pub const glBindRenderbufferEXT: u16 = 0x1011;
-    pub const glDeleteRenderbuffersEXT: u16 = 0x1012;
-    pub const glGenRenderbuffersEXT: u16 = 0x1013;
-    pub const glRenderbufferStorageEXT: u16 = 0x1014;
-    pub const glGetRenderbufferParameterivEXT: u16 = 0x1015;
-    pub const glIsFramebufferEXT: u16 = 0x1016;
-    pub const glBindFramebufferEXT: u16 = 0x1017;
-    pub const glDeleteFramebuffersEXT: u16 = 0x1018;
-    pub const glGenFramebuffersEXT: u16 = 0x1019;
-    pub const glCheckFramebufferStatusEXT: u16 = 0x101A;
-    pub const glFramebufferTexture1DEXT: u16 = 0x101B;
-    pub const glFramebufferTexture2DEXT: u16 = 0x101C;
-    pub const glFramebufferTexture3DEXT: u16 = 0x101D;
-    pub const glFramebufferRenderbufferEXT: u16 = 0x101E;
-    pub const glGetFramebufferAttachmentParameterivEXT: u16 = 0x101F;
-    pub const glGenerateMipmapEXT: u16 = 0x1020;
-    pub const glBlitFramebufferEXT: u16 = 0x1021;
-    pub const glVertexAttrib1sARB: u16 = 0x1022;
-    pub const glVertexAttrib1svARB: u16 = 0x1023;
-    pub const glVertexAttrib1fARB: u16 = 0x1024;
-    pub const glVertexAttrib1fvARB: u16 = 0x1025;
-    pub const glVertexAttrib1dARB: u16 = 0x1026;
-    pub const glVertexAttrib1dvARB: u16 = 0x1027;
-    pub const glVertexAttrib2sARB: u16 = 0x1028;
-    pub const glVertexAttrib2svARB: u16 = 0x1029;
-    pub const glVertexAttrib2fARB: u16 = 0x102A;
-    pub const glVertexAttrib2fvARB: u16 = 0x102B;
-    pub const glVertexAttrib2dARB: u16 = 0x102C;
-    pub const glVertexAttrib2dvARB: u16 = 0x102D;
-    pub const glVertexAttrib3sARB: u16 = 0x102E;
-    pub const glVertexAttrib3svARB: u16 = 0x102F;
-    pub const glVertexAttrib3fARB: u16 = 0x1030;
-    pub const glVertexAttrib3fvARB: u16 = 0x1031;
-    pub const glVertexAttrib3dARB: u16 = 0x1032;
-    pub const glVertexAttrib3dvARB: u16 = 0x1033;
-    pub const glVertexAttrib4sARB: u16 = 0x1034;
-    pub const glVertexAttrib4svARB: u16 = 0x1035;
-    pub const glVertexAttrib4fARB: u16 = 0x1036;
-    pub const glVertexAttrib4fvARB: u16 = 0x1037;
-    pub const glVertexAttrib4dARB: u16 = 0x1038;
-    pub const glVertexAttrib4dvARB: u16 = 0x1039;
-    pub const glVertexAttrib4bvARB: u16 = 0x103A;
-    pub const glVertexAttrib4NbvARB: u16 = 0x103B;
-    pub const glVertexAttrib4ivARB: u16 = 0x103C;
-    pub const glVertexAttrib4NivARB: u16 = 0x103D;
-    pub const glVertexAttrib4ubvARB: u16 = 0x103E;
-    pub const glVertexAttrib4NubvARB: u16 = 0x103F;
-    pub const glVertexAttrib4usvARB: u16 = 0x1040;
-    pub const glVertexAttrib4NusvARB: u16 = 0x1041;
-    pub const glVertexAttrib4uivARB: u16 = 0x1042;
-    pub const glVertexAttrib4NuivARB: u16 = 0x1043;
-    pub const glVertexAttrib4NsvARB: u16 = 0x1044;
-    pub const glVertexAttrib4NubARB: u16 = 0x1045;
-    pub const glVertexAttribPointerARB: u16 = 0x1046;
-    pub const glEnableVertexAttribArrayARB: u16 = 0x1047;
-    pub const glDisableVertexAttribArrayARB: u16 = 0x1048;
-    pub const glProgramStringARB: u16 = 0x1049;
-    pub const glBindProgramARB: u16 = 0x104A;
-    pub const glDeleteProgramsARB: u16 = 0x104B;
-    pub const glGenProgramsARB: u16 = 0x104C;
-    pub const glProgramEnvParameter4dARB: u16 = 0x104D;
-    pub const glProgramEnvParameter4dvARB: u16 = 0x104E;
-    pub const glProgramEnvParameter4fARB: u16 = 0x104F;
-    pub const glProgramEnvParameter4fvARB: u16 = 0x1050;
-    pub const glProgramLocalParameter4dARB: u16 = 0x1051;
-    pub const glProgramLocalParameter4dvARB: u16 = 0x1052;
-    pub const glProgramLocalParameter4fARB: u16 = 0x1053;
-    pub const glProgramLocalParameter4fvARB: u16 = 0x1054;
-    pub const glProgramEnvParameters4fvEXT: u16 = 0x1055;
-    pub const glProgramLocalParameters4fvEXT: u16 = 0x1056;
-    pub const glGetProgramEnvParameterdvARB: u16 = 0x1057;
-    pub const glGetProgramEnvParameterfvARB: u16 = 0x1058;
-    pub const glGetProgramLocalParameterdvARB: u16 = 0x1059;
-    pub const glGetProgramLocalParameterfvARB: u16 = 0x105A;
-    pub const glGetProgramivARB: u16 = 0x105B;
-    pub const glGetVertexAttribdvARB: u16 = 0x105C;
-    pub const glGetVertexAttribfvARB: u16 = 0x105D;
-    pub const glGetVertexAttribivARB: u16 = 0x105E;
-    pub const glIsProgramARB: u16 = 0x105F;
+    pub const glFogCoordfEXT: u16 = 0x1009;
+    pub const glFogCoordfvEXT: u16 = 0x100A;
+    pub const glFogCoorddEXT: u16 = 0x100B;
+    pub const glFogCoorddvEXT: u16 = 0x100C;
+    pub const glFogCoordPointerEXT: u16 = 0x100D;
+    pub const glCompressedTexImage2DARB: u16 = 0x100E;
+    pub const glCompressedTexSubImage2DARB: u16 = 0x100F;
+    pub const glTexImage3DEXT: u16 = 0x1010;
+    pub const glTexSubImage3DEXT: u16 = 0x1011;
+    pub const glActiveStencilFaceEXT: u16 = 0x1012;
+    pub const glPointParameteriNV: u16 = 0x1013;
+    pub const glSampleCoverageARB: u16 = 0x1014;
+    pub const glIsRenderbufferEXT: u16 = 0x1015;
+    pub const glBindRenderbufferEXT: u16 = 0x1016;
+    pub const glDeleteRenderbuffersEXT: u16 = 0x1017;
+    pub const glGenRenderbuffersEXT: u16 = 0x1018;
+    pub const glRenderbufferStorageEXT: u16 = 0x1019;
+    pub const glGetRenderbufferParameterivEXT: u16 = 0x101A;
+    pub const glIsFramebufferEXT: u16 = 0x101B;
+    pub const glBindFramebufferEXT: u16 = 0x101C;
+    pub const glDeleteFramebuffersEXT: u16 = 0x101D;
+    pub const glGenFramebuffersEXT: u16 = 0x101E;
+    pub const glCheckFramebufferStatusEXT: u16 = 0x101F;
+    pub const glFramebufferTexture1DEXT: u16 = 0x1020;
+    pub const glFramebufferTexture2DEXT: u16 = 0x1021;
+    pub const glFramebufferTexture3DEXT: u16 = 0x1022;
+    pub const glFramebufferRenderbufferEXT: u16 = 0x1023;
+    pub const glGetFramebufferAttachmentParameterivEXT: u16 = 0x1024;
+    pub const glGenerateMipmapEXT: u16 = 0x1025;
+    pub const glBlitFramebufferEXT: u16 = 0x1026;
+    pub const glVertexAttrib1sARB: u16 = 0x1027;
+    pub const glVertexAttrib1svARB: u16 = 0x1028;
+    pub const glVertexAttrib1fARB: u16 = 0x1029;
+    pub const glVertexAttrib1fvARB: u16 = 0x102A;
+    pub const glVertexAttrib1dARB: u16 = 0x102B;
+    pub const glVertexAttrib1dvARB: u16 = 0x102C;
+    pub const glVertexAttrib2sARB: u16 = 0x102D;
+    pub const glVertexAttrib2svARB: u16 = 0x102E;
+    pub const glVertexAttrib2fARB: u16 = 0x102F;
+    pub const glVertexAttrib2fvARB: u16 = 0x1030;
+    pub const glVertexAttrib2dARB: u16 = 0x1031;
+    pub const glVertexAttrib2dvARB: u16 = 0x1032;
+    pub const glVertexAttrib3sARB: u16 = 0x1033;
+    pub const glVertexAttrib3svARB: u16 = 0x1034;
+    pub const glVertexAttrib3fARB: u16 = 0x1035;
+    pub const glVertexAttrib3fvARB: u16 = 0x1036;
+    pub const glVertexAttrib3dARB: u16 = 0x1037;
+    pub const glVertexAttrib3dvARB: u16 = 0x1038;
+    pub const glVertexAttrib4sARB: u16 = 0x1039;
+    pub const glVertexAttrib4svARB: u16 = 0x103A;
+    pub const glVertexAttrib4fARB: u16 = 0x103B;
+    pub const glVertexAttrib4fvARB: u16 = 0x103C;
+    pub const glVertexAttrib4dARB: u16 = 0x103D;
+    pub const glVertexAttrib4dvARB: u16 = 0x103E;
+    pub const glVertexAttrib4bvARB: u16 = 0x103F;
+    pub const glVertexAttrib4NbvARB: u16 = 0x1040;
+    pub const glVertexAttrib4ivARB: u16 = 0x1041;
+    pub const glVertexAttrib4NivARB: u16 = 0x1042;
+    pub const glVertexAttrib4ubvARB: u16 = 0x1043;
+    pub const glVertexAttrib4NubvARB: u16 = 0x1044;
+    pub const glVertexAttrib4usvARB: u16 = 0x1045;
+    pub const glVertexAttrib4NusvARB: u16 = 0x1046;
+    pub const glVertexAttrib4uivARB: u16 = 0x1047;
+    pub const glVertexAttrib4NuivARB: u16 = 0x1048;
+    pub const glVertexAttrib4NsvARB: u16 = 0x1049;
+    pub const glVertexAttrib4NubARB: u16 = 0x104A;
+    pub const glVertexAttribPointerARB: u16 = 0x104B;
+    pub const glEnableVertexAttribArrayARB: u16 = 0x104C;
+    pub const glDisableVertexAttribArrayARB: u16 = 0x104D;
+    pub const glProgramStringARB: u16 = 0x104E;
+    pub const glBindProgramARB: u16 = 0x104F;
+    pub const glDeleteProgramsARB: u16 = 0x1050;
+    pub const glGenProgramsARB: u16 = 0x1051;
+    pub const glProgramEnvParameter4dARB: u16 = 0x1052;
+    pub const glProgramEnvParameter4dvARB: u16 = 0x1053;
+    pub const glProgramEnvParameter4fARB: u16 = 0x1054;
+    pub const glProgramEnvParameter4fvARB: u16 = 0x1055;
+    pub const glProgramLocalParameter4dARB: u16 = 0x1056;
+    pub const glProgramLocalParameter4dvARB: u16 = 0x1057;
+    pub const glProgramLocalParameter4fARB: u16 = 0x1058;
+    pub const glProgramLocalParameter4fvARB: u16 = 0x1059;
+    pub const glProgramEnvParameters4fvEXT: u16 = 0x105A;
+    pub const glProgramLocalParameters4fvEXT: u16 = 0x105B;
+    pub const glGetProgramEnvParameterdvARB: u16 = 0x105C;
+    pub const glGetProgramEnvParameterfvARB: u16 = 0x105D;
+    pub const glGetProgramLocalParameterdvARB: u16 = 0x105E;
+    pub const glGetProgramLocalParameterfvARB: u16 = 0x105F;
+    pub const glGetProgramivARB: u16 = 0x1060;
+    pub const glGetVertexAttribdvARB: u16 = 0x1061;
+    pub const glGetVertexAttribfvARB: u16 = 0x1062;
+    pub const glGetVertexAttribivARB: u16 = 0x1063;
+    pub const glIsProgramARB: u16 = 0x1064;
     pub const BASE: u16 = 0x1000;
-    pub const END: u16 = 0x1060;
+    pub const END: u16 = 0x1065;
 }
 
 /// Fonctions d'extension de l'hôte (absentes : `None`, l'appel est ignoré).
@@ -1771,6 +1776,11 @@ pub struct ExtFns {
     pub glSecondaryColor3ubEXT: Option<unsafe extern "C" fn(u8, u8, u8)>,
     pub glSecondaryColor3ubvEXT: Option<unsafe extern "C" fn(*const c_void)>,
     pub glSecondaryColorPointerEXT: Option<unsafe extern "C" fn(i32, u32, i32, *const c_void)>,
+    pub glFogCoordfEXT: Option<unsafe extern "C" fn(f32)>,
+    pub glFogCoordfvEXT: Option<unsafe extern "C" fn(*const c_void)>,
+    pub glFogCoorddEXT: Option<unsafe extern "C" fn(f64)>,
+    pub glFogCoorddvEXT: Option<unsafe extern "C" fn(*const c_void)>,
+    pub glFogCoordPointerEXT: Option<unsafe extern "C" fn(u32, i32, *const c_void)>,
     pub glCompressedTexImage2DARB: Option<unsafe extern "C" fn(u32, i32, u32, i32, i32, i32, i32, *const c_void)>,
     pub glCompressedTexSubImage2DARB: Option<unsafe extern "C" fn(u32, i32, i32, i32, i32, i32, u32, i32, *const c_void)>,
     pub glTexImage3DEXT: Option<unsafe extern "C" fn(u32, i32, u32, i32, i32, i32, i32, u32, u32, *const c_void)>,
@@ -1884,6 +1894,11 @@ impl ExtFns {
             s.glSecondaryColor3ubEXT = f("glSecondaryColor3ubEXT").map(|p| std::mem::transmute::<*const c_void, _>(p));
             s.glSecondaryColor3ubvEXT = f("glSecondaryColor3ubvEXT").map(|p| std::mem::transmute::<*const c_void, _>(p));
             s.glSecondaryColorPointerEXT = f("glSecondaryColorPointerEXT").map(|p| std::mem::transmute::<*const c_void, _>(p));
+            s.glFogCoordfEXT = f("glFogCoordfEXT").map(|p| std::mem::transmute::<*const c_void, _>(p));
+            s.glFogCoordfvEXT = f("glFogCoordfvEXT").map(|p| std::mem::transmute::<*const c_void, _>(p));
+            s.glFogCoorddEXT = f("glFogCoorddEXT").map(|p| std::mem::transmute::<*const c_void, _>(p));
+            s.glFogCoorddvEXT = f("glFogCoorddvEXT").map(|p| std::mem::transmute::<*const c_void, _>(p));
+            s.glFogCoordPointerEXT = f("glFogCoordPointerEXT").map(|p| std::mem::transmute::<*const c_void, _>(p));
             s.glCompressedTexImage2DARB = f("glCompressedTexImage2DARB").map(|p| std::mem::transmute::<*const c_void, _>(p));
             s.glCompressedTexSubImage2DARB = f("glCompressedTexSubImage2DARB").map(|p| std::mem::transmute::<*const c_void, _>(p));
             s.glTexImage3DEXT = f("glTexImage3DEXT").map(|p| std::mem::transmute::<*const c_void, _>(p));
@@ -1993,6 +2008,10 @@ impl ExtFns {
                 x if x == opx::glSecondaryColor3fvEXT => { let Some(fp) = self.glSecondaryColor3fvEXT else { return Some(0) }; let mut k = 0usize; let v_v: Vec<u8> = if w(k) == u32::MAX { let (at, n) = (w(k + 1), w(k + 2) as usize); k += 3; let mut v = vec![0u8; n]; if at != 0 { read(at, &mut v); } v } else { let n = w(k) as usize; let v: Vec<u8> = a.iter().skip(k + 1).flat_map(|x| x.to_le_bytes()).take(n).collect(); k += 1 + n.div_ceil(4); v }; let _ = k; (fp)(if v_v.is_empty() { std::ptr::null() } else { v_v.as_ptr().cast::<c_void>() }); Some(0) }
                 x if x == opx::glSecondaryColor3ubEXT => { let Some(fp) = self.glSecondaryColor3ubEXT else { return Some(0) }; let mut k = 0usize; let p_red = w(k) as u8; k += 1; let p_green = w(k) as u8; k += 1; let p_blue = w(k) as u8; k += 1; let _ = k; (fp)(p_red, p_green, p_blue); Some(0) }
                 x if x == opx::glSecondaryColor3ubvEXT => { let Some(fp) = self.glSecondaryColor3ubvEXT else { return Some(0) }; let mut k = 0usize; let v_v: Vec<u8> = if w(k) == u32::MAX { let (at, n) = (w(k + 1), w(k + 2) as usize); k += 3; let mut v = vec![0u8; n]; if at != 0 { read(at, &mut v); } v } else { let n = w(k) as usize; let v: Vec<u8> = a.iter().skip(k + 1).flat_map(|x| x.to_le_bytes()).take(n).collect(); k += 1 + n.div_ceil(4); v }; let _ = k; (fp)(if v_v.is_empty() { std::ptr::null() } else { v_v.as_ptr().cast::<c_void>() }); Some(0) }
+                x if x == opx::glFogCoordfEXT => { let Some(fp) = self.glFogCoordfEXT else { return Some(0) }; let mut k = 0usize; let p_coord = f32::from_bits(w(k)); k += 1; let _ = k; (fp)(p_coord); Some(0) }
+                x if x == opx::glFogCoordfvEXT => { let Some(fp) = self.glFogCoordfvEXT else { return Some(0) }; let mut k = 0usize; let coord_v: Vec<u8> = if w(k) == u32::MAX { let (at, n) = (w(k + 1), w(k + 2) as usize); k += 3; let mut v = vec![0u8; n]; if at != 0 { read(at, &mut v); } v } else { let n = w(k) as usize; let v: Vec<u8> = a.iter().skip(k + 1).flat_map(|x| x.to_le_bytes()).take(n).collect(); k += 1 + n.div_ceil(4); v }; let _ = k; (fp)(if coord_v.is_empty() { std::ptr::null() } else { coord_v.as_ptr().cast::<c_void>() }); Some(0) }
+                x if x == opx::glFogCoorddEXT => { let Some(fp) = self.glFogCoorddEXT else { return Some(0) }; let mut k = 0usize; let p_coord = f64::from_bits(u64::from(w(k)) | u64::from(w(k + 1)) << 32); k += 2; let _ = k; (fp)(p_coord); Some(0) }
+                x if x == opx::glFogCoorddvEXT => { let Some(fp) = self.glFogCoorddvEXT else { return Some(0) }; let mut k = 0usize; let coord_v: Vec<u8> = if w(k) == u32::MAX { let (at, n) = (w(k + 1), w(k + 2) as usize); k += 3; let mut v = vec![0u8; n]; if at != 0 { read(at, &mut v); } v } else { let n = w(k) as usize; let v: Vec<u8> = a.iter().skip(k + 1).flat_map(|x| x.to_le_bytes()).take(n).collect(); k += 1 + n.div_ceil(4); v }; let _ = k; (fp)(if coord_v.is_empty() { std::ptr::null() } else { coord_v.as_ptr().cast::<c_void>() }); Some(0) }
                 x if x == opx::glCompressedTexImage2DARB => { let Some(fp) = self.glCompressedTexImage2DARB else { return Some(0) }; let mut k = 0usize; let p_target = w(k); k += 1; let p_level = w(k) as i32; k += 1; let p_internalformat = w(k); k += 1; let p_width = w(k) as i32; k += 1; let p_height = w(k) as i32; k += 1; let p_border = w(k) as i32; k += 1; let p_imageSize = w(k) as i32; k += 1; let data_v: Vec<u8> = if w(k) == u32::MAX { let (at, n) = (w(k + 1), w(k + 2) as usize); k += 3; let mut v = vec![0u8; n]; if at != 0 { read(at, &mut v); } v } else { let n = w(k) as usize; let v: Vec<u8> = a.iter().skip(k + 1).flat_map(|x| x.to_le_bytes()).take(n).collect(); k += 1 + n.div_ceil(4); v }; let _ = k; (fp)(p_target, p_level, p_internalformat, p_width, p_height, p_border, p_imageSize, if data_v.is_empty() { std::ptr::null() } else { data_v.as_ptr().cast::<c_void>() }); Some(0) }
                 x if x == opx::glCompressedTexSubImage2DARB => { let Some(fp) = self.glCompressedTexSubImage2DARB else { return Some(0) }; let mut k = 0usize; let p_target = w(k); k += 1; let p_level = w(k) as i32; k += 1; let p_xoffset = w(k) as i32; k += 1; let p_yoffset = w(k) as i32; k += 1; let p_width = w(k) as i32; k += 1; let p_height = w(k) as i32; k += 1; let p_format = w(k); k += 1; let p_imageSize = w(k) as i32; k += 1; let data_v: Vec<u8> = if w(k) == u32::MAX { let (at, n) = (w(k + 1), w(k + 2) as usize); k += 3; let mut v = vec![0u8; n]; if at != 0 { read(at, &mut v); } v } else { let n = w(k) as usize; let v: Vec<u8> = a.iter().skip(k + 1).flat_map(|x| x.to_le_bytes()).take(n).collect(); k += 1 + n.div_ceil(4); v }; let _ = k; (fp)(p_target, p_level, p_xoffset, p_yoffset, p_width, p_height, p_format, p_imageSize, if data_v.is_empty() { std::ptr::null() } else { data_v.as_ptr().cast::<c_void>() }); Some(0) }
                 x if x == opx::glTexImage3DEXT => { let Some(fp) = self.glTexImage3DEXT else { return Some(0) }; let mut k = 0usize; let p_target = w(k); k += 1; let p_level = w(k) as i32; k += 1; let p_internalformat = w(k); k += 1; let p_width = w(k) as i32; k += 1; let p_height = w(k) as i32; k += 1; let p_depth = w(k) as i32; k += 1; let p_border = w(k) as i32; k += 1; let p_format = w(k); k += 1; let p_type = w(k); k += 1; let pixels_v: Vec<u8> = if w(k) == u32::MAX { let (at, n) = (w(k + 1), w(k + 2) as usize); k += 3; let mut v = vec![0u8; n]; if at != 0 { read(at, &mut v); } v } else { let n = w(k) as usize; let v: Vec<u8> = a.iter().skip(k + 1).flat_map(|x| x.to_le_bytes()).take(n).collect(); k += 1 + n.div_ceil(4); v }; let _ = k; (fp)(p_target, p_level, p_internalformat, p_width, p_height, p_depth, p_border, p_format, p_type, if pixels_v.is_empty() { std::ptr::null() } else { pixels_v.as_ptr().cast::<c_void>() }); Some(0) }

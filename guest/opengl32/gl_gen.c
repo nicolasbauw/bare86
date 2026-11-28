@@ -671,93 +671,98 @@ GLAPI void glapi glPopName(void) { cmd(OP_glPopName, 0); }
 #define OP_glSecondaryColor3ubEXT 0x1006
 #define OP_glSecondaryColor3ubvEXT 0x1007
 #define OP_glSecondaryColorPointerEXT 0x1008
-#define OP_glCompressedTexImage2DARB 0x1009
-#define OP_glCompressedTexSubImage2DARB 0x100A
-#define OP_glTexImage3DEXT 0x100B
-#define OP_glTexSubImage3DEXT 0x100C
-#define OP_glActiveStencilFaceEXT 0x100D
-#define OP_glPointParameteriNV 0x100E
-#define OP_glSampleCoverageARB 0x100F
-#define OP_glIsRenderbufferEXT 0x1010
-#define OP_glBindRenderbufferEXT 0x1011
-#define OP_glDeleteRenderbuffersEXT 0x1012
-#define OP_glGenRenderbuffersEXT 0x1013
-#define OP_glRenderbufferStorageEXT 0x1014
-#define OP_glGetRenderbufferParameterivEXT 0x1015
-#define OP_glIsFramebufferEXT 0x1016
-#define OP_glBindFramebufferEXT 0x1017
-#define OP_glDeleteFramebuffersEXT 0x1018
-#define OP_glGenFramebuffersEXT 0x1019
-#define OP_glCheckFramebufferStatusEXT 0x101A
-#define OP_glFramebufferTexture1DEXT 0x101B
-#define OP_glFramebufferTexture2DEXT 0x101C
-#define OP_glFramebufferTexture3DEXT 0x101D
-#define OP_glFramebufferRenderbufferEXT 0x101E
-#define OP_glGetFramebufferAttachmentParameterivEXT 0x101F
-#define OP_glGenerateMipmapEXT 0x1020
-#define OP_glBlitFramebufferEXT 0x1021
-#define OP_glVertexAttrib1sARB 0x1022
-#define OP_glVertexAttrib1svARB 0x1023
-#define OP_glVertexAttrib1fARB 0x1024
-#define OP_glVertexAttrib1fvARB 0x1025
-#define OP_glVertexAttrib1dARB 0x1026
-#define OP_glVertexAttrib1dvARB 0x1027
-#define OP_glVertexAttrib2sARB 0x1028
-#define OP_glVertexAttrib2svARB 0x1029
-#define OP_glVertexAttrib2fARB 0x102A
-#define OP_glVertexAttrib2fvARB 0x102B
-#define OP_glVertexAttrib2dARB 0x102C
-#define OP_glVertexAttrib2dvARB 0x102D
-#define OP_glVertexAttrib3sARB 0x102E
-#define OP_glVertexAttrib3svARB 0x102F
-#define OP_glVertexAttrib3fARB 0x1030
-#define OP_glVertexAttrib3fvARB 0x1031
-#define OP_glVertexAttrib3dARB 0x1032
-#define OP_glVertexAttrib3dvARB 0x1033
-#define OP_glVertexAttrib4sARB 0x1034
-#define OP_glVertexAttrib4svARB 0x1035
-#define OP_glVertexAttrib4fARB 0x1036
-#define OP_glVertexAttrib4fvARB 0x1037
-#define OP_glVertexAttrib4dARB 0x1038
-#define OP_glVertexAttrib4dvARB 0x1039
-#define OP_glVertexAttrib4bvARB 0x103A
-#define OP_glVertexAttrib4NbvARB 0x103B
-#define OP_glVertexAttrib4ivARB 0x103C
-#define OP_glVertexAttrib4NivARB 0x103D
-#define OP_glVertexAttrib4ubvARB 0x103E
-#define OP_glVertexAttrib4NubvARB 0x103F
-#define OP_glVertexAttrib4usvARB 0x1040
-#define OP_glVertexAttrib4NusvARB 0x1041
-#define OP_glVertexAttrib4uivARB 0x1042
-#define OP_glVertexAttrib4NuivARB 0x1043
-#define OP_glVertexAttrib4NsvARB 0x1044
-#define OP_glVertexAttrib4NubARB 0x1045
-#define OP_glVertexAttribPointerARB 0x1046
-#define OP_glEnableVertexAttribArrayARB 0x1047
-#define OP_glDisableVertexAttribArrayARB 0x1048
-#define OP_glProgramStringARB 0x1049
-#define OP_glBindProgramARB 0x104A
-#define OP_glDeleteProgramsARB 0x104B
-#define OP_glGenProgramsARB 0x104C
-#define OP_glProgramEnvParameter4dARB 0x104D
-#define OP_glProgramEnvParameter4dvARB 0x104E
-#define OP_glProgramEnvParameter4fARB 0x104F
-#define OP_glProgramEnvParameter4fvARB 0x1050
-#define OP_glProgramLocalParameter4dARB 0x1051
-#define OP_glProgramLocalParameter4dvARB 0x1052
-#define OP_glProgramLocalParameter4fARB 0x1053
-#define OP_glProgramLocalParameter4fvARB 0x1054
-#define OP_glProgramEnvParameters4fvEXT 0x1055
-#define OP_glProgramLocalParameters4fvEXT 0x1056
-#define OP_glGetProgramEnvParameterdvARB 0x1057
-#define OP_glGetProgramEnvParameterfvARB 0x1058
-#define OP_glGetProgramLocalParameterdvARB 0x1059
-#define OP_glGetProgramLocalParameterfvARB 0x105A
-#define OP_glGetProgramivARB 0x105B
-#define OP_glGetVertexAttribdvARB 0x105C
-#define OP_glGetVertexAttribfvARB 0x105D
-#define OP_glGetVertexAttribivARB 0x105E
-#define OP_glIsProgramARB 0x105F
+#define OP_glFogCoordfEXT 0x1009
+#define OP_glFogCoordfvEXT 0x100A
+#define OP_glFogCoorddEXT 0x100B
+#define OP_glFogCoorddvEXT 0x100C
+#define OP_glFogCoordPointerEXT 0x100D
+#define OP_glCompressedTexImage2DARB 0x100E
+#define OP_glCompressedTexSubImage2DARB 0x100F
+#define OP_glTexImage3DEXT 0x1010
+#define OP_glTexSubImage3DEXT 0x1011
+#define OP_glActiveStencilFaceEXT 0x1012
+#define OP_glPointParameteriNV 0x1013
+#define OP_glSampleCoverageARB 0x1014
+#define OP_glIsRenderbufferEXT 0x1015
+#define OP_glBindRenderbufferEXT 0x1016
+#define OP_glDeleteRenderbuffersEXT 0x1017
+#define OP_glGenRenderbuffersEXT 0x1018
+#define OP_glRenderbufferStorageEXT 0x1019
+#define OP_glGetRenderbufferParameterivEXT 0x101A
+#define OP_glIsFramebufferEXT 0x101B
+#define OP_glBindFramebufferEXT 0x101C
+#define OP_glDeleteFramebuffersEXT 0x101D
+#define OP_glGenFramebuffersEXT 0x101E
+#define OP_glCheckFramebufferStatusEXT 0x101F
+#define OP_glFramebufferTexture1DEXT 0x1020
+#define OP_glFramebufferTexture2DEXT 0x1021
+#define OP_glFramebufferTexture3DEXT 0x1022
+#define OP_glFramebufferRenderbufferEXT 0x1023
+#define OP_glGetFramebufferAttachmentParameterivEXT 0x1024
+#define OP_glGenerateMipmapEXT 0x1025
+#define OP_glBlitFramebufferEXT 0x1026
+#define OP_glVertexAttrib1sARB 0x1027
+#define OP_glVertexAttrib1svARB 0x1028
+#define OP_glVertexAttrib1fARB 0x1029
+#define OP_glVertexAttrib1fvARB 0x102A
+#define OP_glVertexAttrib1dARB 0x102B
+#define OP_glVertexAttrib1dvARB 0x102C
+#define OP_glVertexAttrib2sARB 0x102D
+#define OP_glVertexAttrib2svARB 0x102E
+#define OP_glVertexAttrib2fARB 0x102F
+#define OP_glVertexAttrib2fvARB 0x1030
+#define OP_glVertexAttrib2dARB 0x1031
+#define OP_glVertexAttrib2dvARB 0x1032
+#define OP_glVertexAttrib3sARB 0x1033
+#define OP_glVertexAttrib3svARB 0x1034
+#define OP_glVertexAttrib3fARB 0x1035
+#define OP_glVertexAttrib3fvARB 0x1036
+#define OP_glVertexAttrib3dARB 0x1037
+#define OP_glVertexAttrib3dvARB 0x1038
+#define OP_glVertexAttrib4sARB 0x1039
+#define OP_glVertexAttrib4svARB 0x103A
+#define OP_glVertexAttrib4fARB 0x103B
+#define OP_glVertexAttrib4fvARB 0x103C
+#define OP_glVertexAttrib4dARB 0x103D
+#define OP_glVertexAttrib4dvARB 0x103E
+#define OP_glVertexAttrib4bvARB 0x103F
+#define OP_glVertexAttrib4NbvARB 0x1040
+#define OP_glVertexAttrib4ivARB 0x1041
+#define OP_glVertexAttrib4NivARB 0x1042
+#define OP_glVertexAttrib4ubvARB 0x1043
+#define OP_glVertexAttrib4NubvARB 0x1044
+#define OP_glVertexAttrib4usvARB 0x1045
+#define OP_glVertexAttrib4NusvARB 0x1046
+#define OP_glVertexAttrib4uivARB 0x1047
+#define OP_glVertexAttrib4NuivARB 0x1048
+#define OP_glVertexAttrib4NsvARB 0x1049
+#define OP_glVertexAttrib4NubARB 0x104A
+#define OP_glVertexAttribPointerARB 0x104B
+#define OP_glEnableVertexAttribArrayARB 0x104C
+#define OP_glDisableVertexAttribArrayARB 0x104D
+#define OP_glProgramStringARB 0x104E
+#define OP_glBindProgramARB 0x104F
+#define OP_glDeleteProgramsARB 0x1050
+#define OP_glGenProgramsARB 0x1051
+#define OP_glProgramEnvParameter4dARB 0x1052
+#define OP_glProgramEnvParameter4dvARB 0x1053
+#define OP_glProgramEnvParameter4fARB 0x1054
+#define OP_glProgramEnvParameter4fvARB 0x1055
+#define OP_glProgramLocalParameter4dARB 0x1056
+#define OP_glProgramLocalParameter4dvARB 0x1057
+#define OP_glProgramLocalParameter4fARB 0x1058
+#define OP_glProgramLocalParameter4fvARB 0x1059
+#define OP_glProgramEnvParameters4fvEXT 0x105A
+#define OP_glProgramLocalParameters4fvEXT 0x105B
+#define OP_glGetProgramEnvParameterdvARB 0x105C
+#define OP_glGetProgramEnvParameterfvARB 0x105D
+#define OP_glGetProgramLocalParameterdvARB 0x105E
+#define OP_glGetProgramLocalParameterfvARB 0x105F
+#define OP_glGetProgramivARB 0x1060
+#define OP_glGetVertexAttribdvARB 0x1061
+#define OP_glGetVertexAttribfvARB 0x1062
+#define OP_glGetVertexAttribivARB 0x1063
+#define OP_glIsProgramARB 0x1064
 static void glapi glBlendColorEXT(GLclampf red, GLclampf green, GLclampf blue, GLclampf alpha) { u32 *p = cmd(OP_glBlendColorEXT, 4); u32 k = 0; (void)p; (void)k; p[k++] = fbits(red); p[k++] = fbits(green); p[k++] = fbits(blue); p[k++] = fbits(alpha); }
 static void glapi glBlendEquationEXT(GLenum mode) { u32 *p = cmd(OP_glBlendEquationEXT, 1); u32 k = 0; (void)p; (void)k; p[k++] = (u32)mode; }
 static void glapi glBlendFuncSeparateEXT(GLenum sfactorRGB, GLenum dfactorRGB, GLenum sfactorAlpha, GLenum dfactorAlpha) { u32 *p = cmd(OP_glBlendFuncSeparateEXT, 4); u32 k = 0; (void)p; (void)k; p[k++] = (u32)sfactorRGB; p[k++] = (u32)dfactorRGB; p[k++] = (u32)sfactorAlpha; p[k++] = (u32)dfactorAlpha; }
@@ -767,6 +772,11 @@ static void glapi glSecondaryColor3fvEXT(const GLfloat *v) { u32 nb_v = v ? (u32
 static void glapi glSecondaryColor3ubEXT(GLubyte red, GLubyte green, GLubyte blue) { u32 *p = cmd(OP_glSecondaryColor3ubEXT, 3); u32 k = 0; (void)p; (void)k; p[k++] = (u32)red; p[k++] = (u32)green; p[k++] = (u32)blue; }
 static void glapi glSecondaryColor3ubvEXT(const GLubyte *v) { u32 nb_v = v ? (u32)(3) * 1 : 0; u32 il_v = nb_v <= 1048576; u32 *p = cmd(OP_glSecondaryColor3ubvEXT, 0 + (il_v ? 1 + (nb_v + 3) / 4 : 3)); u32 k = 0; (void)p; (void)k; if (il_v) { p[k++] = nb_v; vcopy(p + k, v, nb_v); k += (nb_v + 3) / 4; } else { p[k++] = 0xFFFFFFFFu; p[k++] = (u32)v; p[k++] = nb_v; } if (!il_v) flush(); }
 static void glapi glSecondaryColorPointerEXT(GLint size, GLenum type, GLsizei stride, const GLvoid *pointer) { u32 *p = cmd(OP_glSecondaryColorPointerEXT, 4); u32 k = 0; (void)p; (void)k; p[k++] = (u32)size; p[k++] = (u32)type; p[k++] = (u32)stride; p[k++] = (u32)pointer; }
+static void glapi glFogCoordfEXT(GLfloat coord) { u32 *p = cmd(OP_glFogCoordfEXT, 1); u32 k = 0; (void)p; (void)k; p[k++] = fbits(coord); }
+static void glapi glFogCoordfvEXT(const GLfloat *coord) { u32 nb_coord = coord ? (u32)(1) * 4 : 0; u32 il_coord = nb_coord <= 1048576; u32 *p = cmd(OP_glFogCoordfvEXT, 0 + (il_coord ? 1 + (nb_coord + 3) / 4 : 3)); u32 k = 0; (void)p; (void)k; if (il_coord) { p[k++] = nb_coord; vcopy(p + k, coord, nb_coord); k += (nb_coord + 3) / 4; } else { p[k++] = 0xFFFFFFFFu; p[k++] = (u32)coord; p[k++] = nb_coord; } if (!il_coord) flush(); }
+static void glapi glFogCoorddEXT(GLdouble coord) { u32 *p = cmd(OP_glFogCoorddEXT, 2); u32 k = 0; (void)p; (void)k; put64(p + k, dbits(coord)); k += 2; }
+static void glapi glFogCoorddvEXT(const GLdouble *coord) { u32 nb_coord = coord ? (u32)(1) * 8 : 0; u32 il_coord = nb_coord <= 1048576; u32 *p = cmd(OP_glFogCoorddvEXT, 0 + (il_coord ? 1 + (nb_coord + 3) / 4 : 3)); u32 k = 0; (void)p; (void)k; if (il_coord) { p[k++] = nb_coord; vcopy(p + k, coord, nb_coord); k += (nb_coord + 3) / 4; } else { p[k++] = 0xFFFFFFFFu; p[k++] = (u32)coord; p[k++] = nb_coord; } if (!il_coord) flush(); }
+static void glapi glFogCoordPointerEXT(GLenum type, GLsizei stride, const GLvoid *pointer) { u32 *p = cmd(OP_glFogCoordPointerEXT, 3); u32 k = 0; (void)p; (void)k; p[k++] = (u32)type; p[k++] = (u32)stride; p[k++] = (u32)pointer; }
 static void glapi glCompressedTexImage2DARB(GLenum target, GLint level, GLenum internalformat, GLsizei width, GLsizei height, GLint border, GLsizei imageSize, const GLvoid *data) { u32 nb_data = data ? (u32)(imageSize) * 1 : 0; u32 il_data = nb_data <= 1048576; u32 *p = cmd(OP_glCompressedTexImage2DARB, 7 + (il_data ? 1 + (nb_data + 3) / 4 : 3)); u32 k = 0; (void)p; (void)k; p[k++] = (u32)target; p[k++] = (u32)level; p[k++] = (u32)internalformat; p[k++] = (u32)width; p[k++] = (u32)height; p[k++] = (u32)border; p[k++] = (u32)imageSize; if (il_data) { p[k++] = nb_data; vcopy(p + k, data, nb_data); k += (nb_data + 3) / 4; } else { p[k++] = 0xFFFFFFFFu; p[k++] = (u32)data; p[k++] = nb_data; } if (!il_data) flush(); }
 static void glapi glCompressedTexSubImage2DARB(GLenum target, GLint level, GLint xoffset, GLint yoffset, GLsizei width, GLsizei height, GLenum format, GLsizei imageSize, const GLvoid *data) { u32 nb_data = data ? (u32)(imageSize) * 1 : 0; u32 il_data = nb_data <= 1048576; u32 *p = cmd(OP_glCompressedTexSubImage2DARB, 8 + (il_data ? 1 + (nb_data + 3) / 4 : 3)); u32 k = 0; (void)p; (void)k; p[k++] = (u32)target; p[k++] = (u32)level; p[k++] = (u32)xoffset; p[k++] = (u32)yoffset; p[k++] = (u32)width; p[k++] = (u32)height; p[k++] = (u32)format; p[k++] = (u32)imageSize; if (il_data) { p[k++] = nb_data; vcopy(p + k, data, nb_data); k += (nb_data + 3) / 4; } else { p[k++] = 0xFFFFFFFFu; p[k++] = (u32)data; p[k++] = nb_data; } if (!il_data) flush(); }
 static void glapi glTexImage3DEXT(GLenum target, GLint level, GLenum internalformat, GLsizei width, GLsizei height, GLsizei depth, GLint border, GLenum format, GLenum type, const GLvoid *pixels) { u32 nb_pixels = pixels ? (u32)(image_bytes(width, height, format, type) * (depth > 0 ? depth : 0)) * 1 : 0; u32 il_pixels = nb_pixels <= 1048576; u32 *p = cmd(OP_glTexImage3DEXT, 9 + (il_pixels ? 1 + (nb_pixels + 3) / 4 : 3)); u32 k = 0; (void)p; (void)k; p[k++] = (u32)target; p[k++] = (u32)level; p[k++] = (u32)internalformat; p[k++] = (u32)width; p[k++] = (u32)height; p[k++] = (u32)depth; p[k++] = (u32)border; p[k++] = (u32)format; p[k++] = (u32)type; if (il_pixels) { p[k++] = nb_pixels; vcopy(p + k, pixels, nb_pixels); k += (nb_pixels + 3) / 4; } else { p[k++] = 0xFFFFFFFFu; p[k++] = (u32)pixels; p[k++] = nb_pixels; } if (!il_pixels) flush(); }
@@ -864,6 +874,11 @@ static const struct { const char *name; void *fn; } ext_procs[] = {
     {"glSecondaryColor3ubEXT", (void *)glSecondaryColor3ubEXT},
     {"glSecondaryColor3ubvEXT", (void *)glSecondaryColor3ubvEXT},
     {"glSecondaryColorPointerEXT", (void *)glSecondaryColorPointerEXT},
+    {"glFogCoordfEXT", (void *)glFogCoordfEXT},
+    {"glFogCoordfvEXT", (void *)glFogCoordfvEXT},
+    {"glFogCoorddEXT", (void *)glFogCoorddEXT},
+    {"glFogCoorddvEXT", (void *)glFogCoorddvEXT},
+    {"glFogCoordPointerEXT", (void *)glFogCoordPointerEXT},
     {"glCompressedTexImage2DARB", (void *)glCompressedTexImage2DARB},
     {"glCompressedTexSubImage2DARB", (void *)glCompressedTexSubImage2DARB},
     {"glTexImage3DEXT", (void *)glTexImage3DEXT},
@@ -961,6 +976,11 @@ static const struct { const char *name; void *fn; } ext_procs[] = {
     {"glSecondaryColor3fv", (void *)glSecondaryColor3fvEXT},
     {"glSecondaryColor3ub", (void *)glSecondaryColor3ubEXT},
     {"glSecondaryColor3ubv", (void *)glSecondaryColor3ubvEXT},
+    {"glFogCoordf", (void *)glFogCoordfEXT},
+    {"glFogCoordfv", (void *)glFogCoordfvEXT},
+    {"glFogCoordd", (void *)glFogCoorddEXT},
+    {"glFogCoorddv", (void *)glFogCoorddvEXT},
+    {"glFogCoordPointer", (void *)glFogCoordPointerEXT},
     {"glCompressedTexImage2D", (void *)glCompressedTexImage2DARB},
     {"glCompressedTexSubImage2D", (void *)glCompressedTexSubImage2DARB},
     {"glTexImage3D", (void *)glTexImage3DEXT},

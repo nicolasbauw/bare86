@@ -67,7 +67,7 @@ const GL_MAX_TEXTURES_SGIS: u32 = 0x835D;
 /// l'OpenGL hôte, qui connaît `GL_COMBINE` et ses paramètres (mêmes valeurs, cœur d'OpenGL 1.3) ; exigée par `blow_fnb`.
 const EXTENSIONS: &str = "GL_ARB_multitexture GL_SGIS_multitexture GL_EXT_abgr GL_EXT_bgra GL_EXT_compiled_vertex_array \
 GL_EXT_packed_pixels GL_EXT_point_parameters GL_EXT_texture_env_add GL_EXT_texture_env_combine GL_ARB_texture_env_combine \
-GL_EXT_secondary_color GL_EXT_blend_color GL_EXT_blend_minmax GL_EXT_blend_subtract GL_EXT_blend_func_separate GL_EXT_blend_equation_separate \
+GL_EXT_secondary_color GL_EXT_fog_coord GL_EXT_blend_color GL_EXT_blend_minmax GL_EXT_blend_subtract GL_EXT_blend_func_separate GL_EXT_blend_equation_separate \
 GL_ARB_texture_compression GL_EXT_texture_compression_s3tc GL_ARB_depth_texture GL_EXT_packed_depth_stencil \
 GL_EXT_texture_edge_clamp GL_SGIS_texture_edge_clamp GL_ARB_texture_border_clamp GL_ARB_texture_mirrored_repeat \
 GL_EXT_texture_lod_bias GL_EXT_stencil_wrap GL_ARB_texture_cube_map GL_EXT_texture_filter_anisotropic \
@@ -113,8 +113,10 @@ const TEXCOORD: usize = 4;
 const EDGE: usize = 5;
 /// Couleur secondaire (GL_EXT_secondary_color : couleur spéculaire de Direct3D).
 const SECONDARY: usize = 6;
-/// GL_VERTEX_ARRAY… GL_EDGE_FLAG_ARRAY.
-const CAPS: [u32; 7] = [0x8074, 0x8075, 0x8076, 0x8077, 0x8078, 0x8079, 0x845E];
+/// Coordonnée de brouillard (GL_EXT_fog_coord).
+const FOG: usize = 7;
+/// GL_VERTEX_ARRAY… GL_EDGE_FLAG_ARRAY, GL_SECONDARY_COLOR_ARRAY, GL_FOG_COORDINATE_ARRAY.
+const CAPS: [u32; 8] = [0x8074, 0x8075, 0x8076, 0x8077, 0x8078, 0x8079, 0x845E, 0x8457];
 /// GL_VERTEX_ARRAY_POINTER… GL_EDGE_FLAG_ARRAY_POINTER.
 const POINTERS: [u32; 6] = [0x808E, 0x808F, 0x8090, 0x8091, 0x8092, 0x8093];
 
@@ -150,8 +152,8 @@ impl Array {
 #[derive(Clone, Debug, Default)]
 struct Client {
     /// `TEXCOORD` : tableau de l'unité choisie par glClientActiveTextureARB.
-    arrays: [Array; 7],
-    enabled: [bool; 7],
+    arrays: [Array; 8],
+    enabled: [bool; 8],
     unit: usize,
     /// Tableaux de coordonnées de texture des autres unités (celui de
     /// l'unité choisie est dans `arrays`).
@@ -446,6 +448,10 @@ impl OpenGl {
                 // SAFETY: indice d'attribut transmis tel quel.
                 unsafe { f(w(0)) };
             }
+            return 0;
+        }
+        if op == opx::glFogCoordPointerEXT {
+            self.client.arrays[FOG] = Array { size: 1, ty: w(0), stride: w(1) as i32, ptr: w(2) };
             return 0;
         }
         if op == opx::glSecondaryColorPointerEXT {
@@ -1137,6 +1143,11 @@ impl OpenGl {
                     SECONDARY => {
                         if let Some(sp) = self.gpu.as_ref().and_then(|g| g.x.glSecondaryColorPointerEXT) {
                             sp(arr.size, arr.ty, stride, p);
+                        }
+                    }
+                    FOG => {
+                        if let Some(fp) = self.gpu.as_ref().and_then(|g| g.x.glFogCoordPointerEXT) {
+                            fp(arr.ty, stride, p);
                         }
                     }
                     _ => (f.glEdgeFlagPointer)(stride, p),

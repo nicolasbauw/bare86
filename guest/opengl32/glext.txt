@@ -30,6 +30,18 @@ alias glSecondaryColor3fv = glSecondaryColor3fvEXT
 alias glSecondaryColor3ub = glSecondaryColor3ubEXT
 alias glSecondaryColor3ubv = glSecondaryColor3ubvEXT
 
+# --- GL_EXT_fog_coord
+void glFogCoordfEXT(GLfloat coord);
+void glFogCoordfvEXT(const GLfloat *coord[in:1]);
+void glFogCoorddEXT(GLdouble coord);
+void glFogCoorddvEXT(const GLdouble *coord[in:1]);
+host void glFogCoordPointerEXT(GLenum type, GLsizei stride, const GLvoid *pointer);
+alias glFogCoordf = glFogCoordfEXT
+alias glFogCoordfv = glFogCoordfvEXT
+alias glFogCoordd = glFogCoorddEXT
+alias glFogCoorddv = glFogCoorddvEXT
+alias glFogCoordPointer = glFogCoordPointerEXT
+
 # --- GL_ARB_texture_compression (S3TC : textures DXT de Direct3D)
 void glCompressedTexImage2DARB(GLenum target, GLint level, GLenum internalformat, GLsizei width, GLsizei height, GLint border, GLsizei imageSize, const GLvoid *data[inb:imageSize]);
 void glCompressedTexSubImage2DARB(GLenum target, GLint level, GLint xoffset, GLint yoffset, GLsizei width, GLsizei height, GLenum format, GLsizei imageSize, const GLvoid *data[inb:imageSize]);
