@@ -57,11 +57,11 @@ for o in glob.glob('*.obj'):
 out=['OPTION MODNAME=KERNEL32','EXPORT {']
 miss=[]
 for l in open('../src/dkrnl32.rsp',errors='replace'):
-    m=re.fullmatch(r'\s*(\w+)(?:\.(\d+))?(\s+NONAME)?\s*',l)
+    m=re.fullmatch(r'\s*(\w+)(?:=(\w+))?(?:\.(\d+))?(\s+NONAME)?\s*',l)
     if not m or m.group(1) in ('EXPORT','OPTION','OP'): continue
-    n=m.group(1)
-    if n not in syms: miss.append(n); continue
-    out.append(" %s%s='%s'%s"%(n,('.'+m.group(2)) if m.group(2) else '',syms[n],' NONAME' if m.group(3) else ''))
+    n=m.group(1); target=m.group(2) or n
+    if target not in syms: miss.append(n); continue
+    out.append(" %s%s='%s'%s"%(n,('.'+m.group(3)) if m.group(3) else '',syms[target],' NONAME' if m.group(4) else ''))
 out.append('}')
 open('dkrnl32.exp','w').write('\n'.join(out)+'\n')
 if miss: print('exports without a symbol:',' '.join(miss),file=sys.stderr)

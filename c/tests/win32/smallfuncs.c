@@ -127,6 +127,27 @@ int main(void)
                     gr, rb.right > rb.left && rb.bottom > rb.top);
             DeleteObject(r);
         }
+        {   /* DrawTextW (moteur demol.dll : tatsu, silents, kings), TrackPopupMenuEx (fosfaatti), _hread/_hwrite
+               (radiance, spacemess ; alias de _lread/_lwrite que la DKRNL32 du fork avait perdus) */
+            HMODULE u = GetModuleHandle("USER32.DLL"), k = GetModuleHandle("KERNEL32.DLL");
+            int (WINAPI *dtw)(HDC, const WCHAR *, int, RECT *, UINT) = (int (WINAPI *)(HDC, const WCHAR *, int, RECT *, UINT))GetProcAddress(u, "DrawTextW");
+            long (WINAPI *hw)(HFILE, const void *, long) = (long (WINAPI *)(HFILE, const void *, long))GetProcAddress(k, "_hwrite");
+            long (WINAPI *hr)(HFILE, void *, long) = (long (WINAPI *)(HFILE, void *, long))GetProcAddress(k, "_hread");
+            static const WCHAR hello[] = { 'H', 'i', 0 };
+            RECT tr;
+            char back[8] = "";
+            HFILE hf2;
+            int drawn = -1, rw = 0;
+            tr.left = 500; tr.top = 520; tr.right = 600; tr.bottom = 560;
+            if (dtw) drawn = dtw(hdc, hello, -1, &tr, 0);
+            if (hw && hr) {
+                hf2 = _lcreat("HREAD.TMP", 0);
+                if (hf2 != HFILE_ERROR) { rw = hw(hf2, "abc", 3) == 3; _lclose(hf2); }
+                hf2 = _lopen("HREAD.TMP", OF_READ);
+                if (hf2 != HFILE_ERROR) { rw = rw && hr(hf2, back, 3) == 3 && !memcmp(back, "abc", 3); _lclose(hf2); }
+            }
+            fprintf(f, "user2=drawtextw:%d tpmex:%d hread:%d\n", drawn > 0, GetProcAddress(u, "TrackPopupMenuEx") != NULL, rw);
+        }
         if (hf) DeleteObject(hf);
         if (hb) DeleteObject(hb);
     }

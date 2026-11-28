@@ -75,7 +75,7 @@ pub fn hx_dir() -> Option<PathBuf> {
 /// `StretchBlt` et `StretchDIBits`. On ne remplace un fichier que s'il est le binaire officiel (celui de
 /// `DGDI32.DLL` a deux empreintes : brut, ou corrigé par `HX_PATCHES`) ; un fichier que HX n'a pas (`MSVFW32.DLL`, liste
 /// vide) est installé s'il manque ; un échec n'est pas fatal.
-const HX_FORK_RELEASE: &str = "https://github.com/nicolasbauw/HX/releases/download/v2.24-bare86.23";
+const HX_FORK_RELEASE: &str = "https://github.com/nicolasbauw/HX/releases/download/v2.24-bare86.24";
 const HX_FORK_FILES: [(&str, &str, &[&str]); 12] = [
     (
         "DPMILD32.EXE",
@@ -111,8 +111,9 @@ const HX_FORK_FILES: [(&str, &str, &[&str]); 12] = [
     ),
     (
         "DUSER32.DLL",
-        "bf9bb4891b28b90c52be3bcd17147499282c4a20cb1a1008755ac8fd26f5daae",
+        "270b6dbdfce754db0117345883e6af00ffa2523d6d3b1de62e82050d1b0e3df8",
         &[
+            "bf9bb4891b28b90c52be3bcd17147499282c4a20cb1a1008755ac8fd26f5daae",
             "336fef50fe826d73ac26e7bd872b23736d8d6cde8117bc463ba5e7a6ab06e411",
             "9c95d23a3b3f06bb682416b89693b16e87931788076660fb48c50fee826f4f92",
             "74f4bd51669a1949caa992778a2d618ac1424407752348d71d8f20d925f31dd3",
@@ -166,8 +167,8 @@ const HX_FORK_FILES: [(&str, &str, &[&str]); 12] = [
     // DKRNL32 : MulDiv comme Windows (erreur de division dans HX 2.23)
     (
         "DKRNL32.DLL",
-        "21df5dcdb11bed38024a7a1b421a87a000f02d77caf96371aa015f640e63ac65",
-        &["e49cc88f16d44e486693c88950454f012335a271252a2e8c3f97b61809691251"],
+        "9dbe3d381c144184176fa1f0d6f61bfd9220988310c2b22d68e074e02e253e1a",
+        &["21df5dcdb11bed38024a7a1b421a87a000f02d77caf96371aa015f640e63ac65", "e49cc88f16d44e486693c88950454f012335a271252a2e8c3f97b61809691251"],
     ),
     // WININET.DLL : HX n'en a pas (accès Internet absent : les fonctions répondent « non connecté ») ; installée si elle manque
     (
