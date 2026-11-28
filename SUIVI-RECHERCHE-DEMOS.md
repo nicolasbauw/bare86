@@ -731,7 +731,7 @@ Pourquoi : Gemma relit chaque image à chaque question (lent, hallucine : « don
 
 ## Trous dans la collection des CD (vérifié le 2026-11-25)
 - **CD 76** : INTROUVABLE sur le serveur (abandonware-magazines.org renvoie 404) : vrai trou entre les CD 75 et 77. À chercher ailleurs (autre miroir, archive.org, ou chez l'utilisateur).
-- **CD 25 et 26** : jamais téléchargés (la plage commençait à 27) ; CD 24 : FAUX, il a une section `DEMOSGRP` (Juhla 4, TG97, Hype 97, Scene Us 97, CD Ace 4), extraite le 2026-11-28 (voir « Audit de complétude »). À tenter si besoin (période antérieure à sept. 1997).
+- **CD 25 et 26** : jamais téléchargés (la plage commençait à 27) ; CD 24 : il a une section `DEMOSGRP` (Juhla 4, TG97, Hype 97, Scene Us 97, CD Ace 4), extraite le 2026-11-28 mais HORS PÉRIMÈTRE : on commence volontairement au CD 27, le plus ancien dont l'utilisateur se souvienne ; extension vers les CD plus anciens seulement si la démo aux cochons reste introuvable. À tenter si besoin (période antérieure à sept. 1997).
 - **CD 61** : une seule image dans l'archive, « Ludi CD 61.iso » (CD jeux) : le **CD PRO (celui des démos) semble absent de l'archive** : second vrai trou possible, à confirmer.
 - **CD 45** : l'ISO PRO est vide (listage), seul le CD Ludi a un contenu : même suspicion.
 - **CD 41, 44, 51, 68, 81, 84, 85** : téléchargés ; leurs dossiers « Demos » sont des démos de JEUX du commerce (CD Ludi) ou des images/musiques/logiciels (CD PRO) : pas de demoscene, ce n'est pas un trou.
@@ -747,10 +747,12 @@ Pourquoi : Gemma relit chaque image à chaque question (lent, hallucine : « don
   CD 45 ≈ avril 1999 ; CD 61 ≈ août 2000 ; CD 76 ≈ novembre 2001. À recouper avec les parties de ces mois (pouet.net : calendrier des parties) pour savoir quelles démos ces CD ont pu contenir.
   Parties à regarder (à VÉRIFIER sur pouet, non vérifié) : printemps 1999 (The Gathering est à Pâques), été 2000 (Assembly, début août), automne 2001. Les démos de ces parties peuvent se retrouver sur d'autres CD voisins (64-75 pour 2001).
 
+**Dates données par l'utilisateur (2026-11-28, font foi sur les estimations ci-dessus)** : CD 51 = novembre 1999, CD 61 = octobre 2000, CD 76 = février 2002.
+
 ### Décision (2026-11-25) : parties manquées — SEULEMENT si la démo aux cochons reste introuvable
-- Les CD 61 (≈ août 2000) et 76 (≈ novembre 2001) manquent, plus les CD 25/26 (avant sept. 1997). Statistiquement peu probable que la démo aux cochons soit sur l'un d'eux (2 CD sur ≈ 60) : **ne pas s'y consacrer maintenant**.
+- Les CD PRO 51 (novembre 1999), 61 (octobre 2000) et 76 (février 2002) manquent, plus les CD 25/26 (avant sept. 1997). Statistiquement peu probable que la démo aux cochons soit sur l'un d'eux (2 CD sur ≈ 60) : **ne pas s'y consacrer maintenant**.
 - Si, et seulement si, la démo reste introuvable après les chantiers prioritaires (exécutables jamais lancés, peu de scènes, Windows/HX, recherche CLIP) :
-  recouper les mois de ces CD avec les parties de l'époque (pouet.net, calendrier des parties), lister les démos sorties à ces dates absentes de nos CD voisins, et les chercher (pouet.net, scene.org, demozoo).
+  recouper les mois de ces CD avec les parties de l'époque (pouet.net, calendrier des parties), vérifier si leurs démos ne figurent pas sur des CD ultérieurs, lister celles qui manquent et les télécharger (pouet.net, scene.org, demozoo). Confirmé par l'utilisateur le 2026-11-28 (à faire sous Sonnet).
 - Noté pour mémoire, on ne sait jamais.
 
 ### VÉRIFIÉ (2026-11-26) : le traducteur dynamique n'est jamais utilisé par les programmes Windows sous HX
@@ -1146,3 +1148,6 @@ Doute de l'utilisateur : des dossiers de `DEMOSGRP` oubliés (exemple : CD 28, C
   3. **Faux « no-exe »** du premier balayage court (`scan`, avant les correctifs de survey : `.BAT`, noms en majuscules…), jamais relancés : AZULI, HENRIQUE, PIZZ (RUNME.BAT), PHOENKY, MEGACITY (.BAT), XTC_AQUA (START.BAT), insanity, kaarina, solids, korruptio, wamma « hei lopeta », bh-02.
   4. **7 cibles jamais lancées** (CD 66 à 83) : drdesign, mkd_codepolice, flowerpower, paradox2001/demo, banjo, zenvache, propaganda ; + 2 intros 64k de Party 2000 (666-tp10, slamsoft).
 - Règle tirée : le passage `scan-full` n'a repris que les éléments qui avaient « marché » au balayage court ; tout échec d'extraction du premier passage est resté sur le carreau.
+- **À FAIRE (sous Sonnet, confirmé le 2026-11-28)** : rattrapage des 27 éléments hors CD 24 de `items-completude.txt` ; `arj` est installé
+  (`arj x` gère les volumes `.A01`… ; brancher dans `survey.extract` pour `.arj` à la place de 7z), puis balayage complet avec sonde et revue des planches.
+  Les 25 éléments du CD 24 restent hors périmètre pour l'instant (voir « Trous dans la collection »).
