@@ -1124,3 +1124,14 @@ Les démos DOS sont majoritaires jusqu'à fin 1998 (tableau « Part des démos W
 - **Contextes** : `wglCreateContext` rend un identifiant par contexte ; l'hôte garde pour chacun tampons de dessin/lecture et FBO liés (wined3d crée plusieurs contextes ; un FBO lié par son contexte de test restait lié, la présentation finissait dans le tampon arrière).
 - **Bogue corrigé** : `glGetTexImage` d'une texture 3D écrivait au-delà du tampon de l'hôte (corruption du tas de Bare86, SIGSEGV dans Mesa). Outil : `BARE86_GLTRACE=1` (chaque commande OpenGL nommée sur la sortie d'erreur) ; gdb : `handle SIG34/35/36 nostop pass`, `--no-jit` et `BARE86_JIT_NO_FASTMEM=1` pour arrêter sur une vraie SIGSEGV.
 - **Résultat du palier** : **flt_vodka (Fairlight) tourne** (9/9) ; tatsu, kings, blakn, neveragain passent la création du périphérique et vont plus loin ; species mieux qu'avant (9–10 contre 3–5) ; Doom, GLQuake, Quake II inchangés. Encore en mode « sommet par sommet » : sommets pré-transformés (RHW) sans programmes de sommets (prochain palier : ARB_vertex_program / GLSL).
+
+### Suite du chantier OpenGL (2026-11-28, soir)
+
+- FBO à la taille de la zone cliente de la fenêtre du DC (`3f019c4`) : raised, reason plein écran.
+- GL_EXT_fog_coord : `6thjune` tourne (13/13 distinctes).
+- Famille FMOD réglée dans le fork HX (commit `03e20d2`, PAS encore publié : release `.25` à faire avec accord) : DSOUND
+  `GetCurrentPosition` borné à `[0, longueur)` + une page de plus après chaque tampon. `kings` et `silents` tournent avec
+  le son. Attention : l'Entrée à 4 s de batch.py ferme kings (utiliser `{wait:900000}`).
+  DSOUND doit entrer dans `HX_FORK_FILES` (`build-simple.sh dsound DKRNL32.lib`).
+- Non-régression : Doom 152 tics, GLQuake 59.7 fps, Quake II 3571 swaps, 9 démos D3D stables, 185 tests.
+- Reste : VBO (neveragain, lbt), tatsu, retained mode, DINPUT8, AVIFIL32, plastique, flush.
