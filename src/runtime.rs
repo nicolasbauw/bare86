@@ -75,8 +75,8 @@ pub fn hx_dir() -> Option<PathBuf> {
 /// `StretchBlt` et `StretchDIBits`. On ne remplace un fichier que s'il est le binaire officiel (celui de
 /// `DGDI32.DLL` a deux empreintes : brut, ou corrigé par `HX_PATCHES`) ; un fichier que HX n'a pas (`MSVFW32.DLL`, liste
 /// vide) est installé s'il manque ; un échec n'est pas fatal.
-const HX_FORK_RELEASE: &str = "https://github.com/nicolasbauw/HX/releases/download/v2.24-bare86.24";
-const HX_FORK_FILES: [(&str, &str, &[&str]); 12] = [
+const HX_FORK_RELEASE: &str = "https://github.com/nicolasbauw/HX/releases/download/v2.24-bare86.25";
+const HX_FORK_FILES: [(&str, &str, &[&str]); 13] = [
     (
         "DPMILD32.EXE",
         "5db83c24b9a39b0213eb440c2f6f091ade109c015fa70e4e1a07752f18fba643",
@@ -181,6 +181,12 @@ const HX_FORK_FILES: [(&str, &str, &[&str]); 12] = [
         "MSVFW32.DLL",
         "c97a7a5e0e1691d83e9873eaa41ca1c1168eaf8dc5202b2a1799ec1578253f7c",
         &[],
+    ),
+    // DSOUND.DLL : curseurs bornés à la longueur du tampon, une page de marge après chaque tampon (FMOD lit au-delà)
+    (
+        "DSOUND.DLL",
+        "fe0e44c63ad888d97efd358df9cf941176559120f24aa3d9e87e7a1415841be7",
+        &["bb192fa2157621b2da75aa2acaff6076dfeb6767abda9ce86e7fc3e004e64bcc"],
     ),
 ];
 
