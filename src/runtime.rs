@@ -33,6 +33,16 @@ const MSRT_SHA256: &str = "cf9d0dd968e78d5e685a6ea6ab58ec438ac0ac24316b14d271b02
 /// DLL retenues du paquet (HX a déjà ses OLEAUT32, etc.).
 const MSRT_FILES: [&str; 6] = ["msvcrt.dll", "msvcirt.dll", "msvcp60.dll", "mfc42.dll", "mfc42u.dll", "olepro32.dll"];
 
+/// Direct3D « retained mode » (`d3drm.dll`) et son lecteur de fichiers `.x` (`d3dxof.dll`) : DLL de Microsoft que
+/// wine9x n'a pas (celles de Wine ne dessinent presque rien) ; elles tournent au-dessus de la DirectDraw de wine9x.
+/// Paquet DirectX 7.0a pour Windows 9x (`DX7Aeng.exe`, décembre 1999), copie de la Wayback Machine de
+/// `download.microsoft.com` ; les deux DLL sont identiques, octet pour octet, à celles du DirectX 7a français d'un
+/// CD-ROM de magazine de l'époque.
+const DX7_URL: &str =
+    "https://web.archive.org/web/20040611183440id_/http://download.microsoft.com:80/download/win98SE/Update/7.0a/W9X/EN-US/DX7Aeng.exe";
+const DX7_SHA256: &str = "564de93dcc50691480332e2ccb5565908760b295faa70f8c68854f69dad87189";
+const DX7_FILES: [&str; 2] = ["d3drm.dll", "d3dxof.dll"];
+
 /// wine9x (https://github.com/JHRobotics/wine9x, LGPL) : WineD3D de Wine 1.7.55 porté sur Windows 9x, qui donne
 /// DirectDraw et Direct3D 1 à 7 (`winedd.dll`), Direct3D 8 (`wined8.dll`) et 9 (`wined9.dll`) au-dessus d'OpenGL
 /// (`wined3d.dll`), donc de l'`opengl32.dll` de Bare86. HX n'a ni Direct3D ni `d3d8.dll`/`d3d9.dll`.
@@ -79,8 +89,8 @@ pub fn hx_dir() -> Option<PathBuf> {
 /// `StretchBlt` et `StretchDIBits`. On ne remplace un fichier que s'il est le binaire officiel (celui de
 /// `DGDI32.DLL` a deux empreintes : brut, ou corrigé par `HX_PATCHES`) ; un fichier que HX n'a pas (`MSVFW32.DLL`, liste
 /// vide) est installé s'il manque ; un échec n'est pas fatal.
-const HX_FORK_RELEASE: &str = "https://github.com/nicolasbauw/HX/releases/download/v2.24-bare86.26";
-const HX_FORK_FILES: [(&str, &str, &[&str]); 13] = [
+const HX_FORK_RELEASE: &str = "https://github.com/nicolasbauw/HX/releases/download/v2.24-bare86.27";
+const HX_FORK_FILES: [(&str, &str, &[&str]); 14] = [
     (
         "DPMILD32.EXE",
         "5db83c24b9a39b0213eb440c2f6f091ade109c015fa70e4e1a07752f18fba643",
@@ -134,8 +144,9 @@ const HX_FORK_FILES: [(&str, &str, &[&str]); 13] = [
     ),
     (
         "WINMM.DLL",
-        "9d56c7d5501d6e3a85b78f028b6272d03fb950e4ffd40cb85499d7f9f2dce800",
+        "c1757d8dc2a4005ed47e6c00d70db83eb46298f10c001e25a927c071dad37bdf",
         &[
+            "9d56c7d5501d6e3a85b78f028b6272d03fb950e4ffd40cb85499d7f9f2dce800",
             "feef20a07d4cff7201dc828a1e039e767756cb36a6cd6e16004785f316595b74",
             "569ecc69f6300dd646a14e28a920eb504e7a14ca0f8076693640ea913a9c6048",
         ],
@@ -172,8 +183,8 @@ const HX_FORK_FILES: [(&str, &str, &[&str]); 13] = [
     // DKRNL32 : MulDiv comme Windows (erreur de division dans HX 2.23)
     (
         "DKRNL32.DLL",
-        "9dbe3d381c144184176fa1f0d6f61bfd9220988310c2b22d68e074e02e253e1a",
-        &["21df5dcdb11bed38024a7a1b421a87a000f02d77caf96371aa015f640e63ac65", "e49cc88f16d44e486693c88950454f012335a271252a2e8c3f97b61809691251"],
+        "cee01c83bdb37f8b95e482328c766c76889b2589508a00322b7d07ed705e44e3",
+        &["9dbe3d381c144184176fa1f0d6f61bfd9220988310c2b22d68e074e02e253e1a", "21df5dcdb11bed38024a7a1b421a87a000f02d77caf96371aa015f640e63ac65", "e49cc88f16d44e486693c88950454f012335a271252a2e8c3f97b61809691251"],
     ),
     // WININET.DLL : HX n'en a pas (accès Internet absent : les fonctions répondent « non connecté ») ; installée si elle manque
     (
@@ -184,8 +195,8 @@ const HX_FORK_FILES: [(&str, &str, &[&str]); 13] = [
     // sans équivalent dans HX : installée si elle manque (liste de binaires officiels vide)
     (
         "MSVFW32.DLL",
-        "c97a7a5e0e1691d83e9873eaa41ca1c1168eaf8dc5202b2a1799ec1578253f7c",
-        &[],
+        "df9f5a6a3df890bc24f5999c15ebbdc13979b31c24d1fdf0e5b054672bbcbeb6",
+        &["c97a7a5e0e1691d83e9873eaa41ca1c1168eaf8dc5202b2a1799ec1578253f7c"],
     ),
     // DSOUND.DLL : curseurs bornés à la longueur du tampon, une page de marge après chaque tampon (FMOD lit au-delà)
     (
@@ -193,6 +204,8 @@ const HX_FORK_FILES: [(&str, &str, &[&str]); 13] = [
         "fe0e44c63ad888d97efd358df9cf941176559120f24aa3d9e87e7a1415841be7",
         &["bb192fa2157621b2da75aa2acaff6076dfeb6767abda9ce86e7fc3e004e64bcc"],
     ),
+    // Absente de HX : installée si elle manque.
+    ("AVIFIL32.DLL", "5466a34896c06f2884d13b5bd348827a2e53a952fd30c52842dcb6a48b6f7233", &[]),
 ];
 
 /// Corrections ponctuelles des binaires de HX 2.23 : fichier, décalage,
@@ -266,6 +279,7 @@ pub fn hx_dir_or_install() -> Result<PathBuf, String> {
         ensure_fork_files(&d);
         ensure_ms_runtime(&d);
         ensure_wine9x(&d);
+        ensure_dx7(&d);
         ensure_desktop_16bpp(&d);
         return Ok(d);
     }
@@ -276,6 +290,7 @@ pub fn hx_dir_or_install() -> Result<PathBuf, String> {
     ensure_fork_files(&dir);
     ensure_ms_runtime(&dir);
     ensure_wine9x(&dir);
+    ensure_dx7(&dir);
     ensure_desktop_16bpp(&dir);
     Ok(dir)
 }
@@ -292,6 +307,44 @@ fn ensure_ms_runtime(hx: &Path) {
     if let Err(e) = install_ms_runtime(&bin) {
         eprintln!("[win32] Visual C++ runtime: {e} (programs that need MSVCRT.DLL will not start)");
     }
+}
+
+/// Ajoute à `hx/BIN` `D3DRM.DLL` et `D3DXOF.DLL` de DirectX 7a si elles y manquent (un échec n'empêche pas de lancer
+/// le programme : message seulement).
+fn ensure_dx7(hx: &Path) {
+    let bin = hx.join("BIN");
+    if DX7_FILES.iter().all(|f| bin.join(f.to_ascii_uppercase()).exists()) {
+        return;
+    }
+    eprintln!("[win32] downloading DirectX 7.0a (Direct3D retained mode: D3DRM, D3DXOF, Microsoft) from {DX7_URL}");
+    if let Err(e) = install_dx7(&bin) {
+        eprintln!("[win32] DirectX 7.0a: {e} (programs that need D3DRM.DLL will not start)");
+    }
+}
+
+/// Télécharge `DX7Aeng.exe`, vérifie son empreinte et en extrait (cabinet) les DLL de `DX7_FILES`.
+fn install_dx7(bin: &Path) -> Result<(), String> {
+    let tmp = std::env::temp_dir().join(format!("bare86-dx7{}.exe", std::process::id()));
+    let status = std::process::Command::new("curl").args(["-fsSL", "--retry", "2", "-o"]).arg(&tmp).arg(DX7_URL).status().map_err(|e| format!("curl: {e}"))?;
+    let data = std::fs::read(&tmp);
+    let _ = std::fs::remove_file(&tmp);
+    if !status.success() {
+        return Err(format!("download failed ({status})"));
+    }
+    let data = data.map_err(|e| format!("{}: {e}", tmp.display()))?;
+    let got = format!("{:x}", Sha256::digest(&data));
+    if got != DX7_SHA256 {
+        return Err(format!("unexpected SHA-256 {got}"));
+    }
+    let cab = &data[find_cab(&data).ok_or("no cabinet in the package")?..];
+    for name in DX7_FILES {
+        let content = cab_file(cab, name)?;
+        let out = bin.join(name.to_ascii_uppercase());
+        if !out.exists() {
+            std::fs::write(&out, &content).map_err(|e| format!("{}: {e}", out.display()))?;
+        }
+    }
+    Ok(())
 }
 
 /// Installe wine9x dans `hx/BIN` si `WINED3D.DLL` y manque ou n'est pas celle de `WINE9X_URL` (un échec n'empêche

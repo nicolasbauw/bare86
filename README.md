@@ -107,7 +107,11 @@ difference is under the hood, and shows with demanding late-90s games.
   the identifier of a Direct3D interface; `--ddraw wine` or `hx` forces the
   choice, e.g. for packed executables); the others keep HX's, better for
   DirectDraw in 2D. HX's desktop is set to 16 bits (Direct3D does not render
-  in 256 colors). Direct3D 2, 7 and 8 demos of 1999–2002 run. There is no Windows itself: no Windows 95/98 desktop.
+  in 256 colors). Direct3D 2, 7 and 8 demos of 1999–2002 run. Direct3D's
+  retained mode (`d3drm.dll`, with `d3dxof.dll` for `.x` files) is
+  Microsoft's, from the DirectX 7.0a package, downloaded once like the
+  Visual C++ runtime (Wayback Machine copy of `download.microsoft.com`,
+  SHA-256 checked); it runs over wine9x's DirectDraw. There is no Windows itself: no Windows 95/98 desktop.
 - **3dfx Glide, drawn by the host's graphics card.** Bare86's own
   `glide2x.dll` (`guest/glide2x/`, prebuilt) passes the Glide 2 calls of a
   Win32 game to the host, which replays them with OpenGL (offscreen, through
@@ -1008,7 +1012,7 @@ license files; its embedded FM banks carry their own terms), and the Terminus
 font (SIL Open Font License 1.1) in `fonts/`.
 
 When needed, Bare86 downloads third-party software that it does not include:
-HX DOS Extender (freeware, with a fork of seven of its files and one more), wine9x
+HX DOS Extender (freeware, with a fork of some of its files and a few DLLs it lacks), wine9x
 (LGPL 2.1 or later, the Wine project's authors and JHRobotics; its licence is copied next to it as `WINE9X.TXT`) and
 DOS/32A. This product uses DOS/32 Advanced DOS
 Extender technology.
