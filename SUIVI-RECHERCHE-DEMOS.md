@@ -1148,6 +1148,9 @@ Doute de l'utilisateur : des dossiers de `DEMOSGRP` oubliés (exemple : CD 28, C
   3. **Faux « no-exe »** du premier balayage court (`scan`, avant les correctifs de survey : `.BAT`, noms en majuscules…), jamais relancés : AZULI, HENRIQUE, PIZZ (RUNME.BAT), PHOENKY, MEGACITY (.BAT), XTC_AQUA (START.BAT), insanity, kaarina, solids, korruptio, wamma « hei lopeta », bh-02.
   4. **7 cibles jamais lancées** (CD 66 à 83) : drdesign, mkd_codepolice, flowerpower, paradox2001/demo, banjo, zenvache, propaganda ; + 2 intros 64k de Party 2000 (666-tp10, slamsoft).
 - Règle tirée : le passage `scan-full` n'a repris que les éléments qui avaient « marché » au balayage court ; tout échec d'extraction du premier passage est resté sur le carreau.
+- **Extension du périmètre (décidée par l'utilisateur le 2026-11-28, si la démo aux cochons reste introuvable)** :
+  pousser la recherche jusqu'en 2004 (télécharger les CD PC Team correspondants, au-delà du CD 85) ; pour les CD manquants
+  (51, 61, 76…), source préférée : **https://files.scene.org/browse/parties** (parties triées par année), mieux que pouet.
 - **À FAIRE (sous Sonnet, confirmé le 2026-11-28)** : rattrapage des 27 éléments hors CD 24 de `items-completude.txt` ; `arj` est installé
   (`arj x` gère les volumes `.A01`… ; brancher dans `survey.extract` pour `.arj` à la place de 7z), puis balayage complet avec sonde et revue des planches.
   Les 25 éléments du CD 24 restent hors périmètre pour l'instant (voir « Trous dans la collection »).
