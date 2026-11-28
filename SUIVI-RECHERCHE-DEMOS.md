@@ -1159,7 +1159,24 @@ Les démos DOS sont majoritaires jusqu'à fin 1998 (tableau « Part des démos W
 - Méthode : `tools/tryitem.py --out DOSSIER` garde le dossier de travail ; y déposer `winedd.dll` (sous `dddraw.dll`) et
   `wined3d.dll` du fork wine9x (`ddraw_98.dll` n'est qu'une enveloppe), ou `/tmp/hx-build/dkrnl32dbg/out/DKRNL32.DLL`
   (trace des API dans `hxstderr.log`). Comparer un recul en relançant UNE démo à la fois (`--jobs 1`).
-- Reste : publier le fork wine9x (neveragain), lbt, tatsu, retained mode, DINPUT8, AVIFIL32, plastique, flush.
+- **Fork wine9x publié** : release `v1.7.55.45-bare86.1` (github.com/nicolasbauw/wine9x, zip des 4 DLL + licence, MinGW,
+  `WINED3D_SILENT=1` : aucun `proc_*.log`) ; Bare86 la télécharge et remplace une installation officielle (empreinte de
+  `WINED3D.DLL`). Contrôle `scan-d3d3` contre `scan-d3d2` (27 démos D3D) : aucun recul ; neveragain 1 → 13 (jusqu'à la fin),
+  plastique 18 → 41. Config de débogage de wine9x gardée dans `~/Dev/wine9x/config.mk.debug`.
+- **Point ouvert** : neveragain va trop vite (1 500 images en ≈ 10 s) : sa présentation (D3D7, Flip) ne passe pas par
+  `SwapBuffers` (`opengl_swaps: 0`), donc pas de cadence à 60 Hz.
+- Reste : lbt, tatsu, retained mode, DINPUT8, AVIFIL32, flush ; puis la base de profils par empreinte (ci-dessous).
+
+### Base de profils par empreinte d'exécutable (approche validée par l'utilisateur le 2026-11-28, à faire)
+- But : lancer directement l'exécutable d'une démo testée, sans commutateur, avec ses réglages de profil.
+- Base intégrée au binaire (`include_str!`, versionnée) + fichier local facultatif `~/.local/share/bare86/profiles.txt`
+  (prioritaire). Priorité : ligne de commande > `bare86.conf` > profil > défauts ; ligne `[profile] NOM: options` au lancement.
+- Clé : taille (filtre) + 16 premiers caractères hexadécimaux du SHA-256 de l'exécutable lancé (le programme, pas DOS4GW ;
+  le `.BAT` pour un `.BAT`) ; jamais les exécutables communs (DOS4GW, lanceurs génériques).
+- Format texte, une ligne : `taille empreinte options # démo`, options à la syntaxe de la ligne de commande.
+- Contenu : options d'exécution seulement (mips, ddraw, ems, carte son, DOS4GW, arguments, prep) ; les touches des
+  balayages restent hors base (ou option désactivée par défaut). ≈ 20 profils sur 959 ont de vraies options.
+- Outil `tools/make-profiles.py` : profil → exécutable réellement lancé (résultats des balayages) → empreinte.
 
 ## Audit de complétude des balayages (2026-11-28)
 Doute de l'utilisateur : des dossiers de `DEMOSGRP` oubliés (exemple : CD 28, COV97, EUS97, IO97, SATURNE).
