@@ -42,6 +42,7 @@ mod ne2000;
 mod net;
 mod opl;
 mod pic;
+mod profiles;
 mod pit;
 mod render;
 mod realtime;
@@ -69,6 +70,10 @@ usage: bare86 [options] [program [arguments…]]
                  ~/.config/bare86/bare86.conf); one \"option = value\" per
                  line, as on the command line, which takes precedence;
                  \"program = …\" and \"args = …\" give the program to run
+  --no-profile   ignore the profile of the program: a program Bare86 knows
+                 (by a fingerprint of its executable: demos tried with it)
+                 gets the settings it was tried with, before those of the
+                 configuration file and of the command line
   --mount DIR    host directory mounted as C: (default: the program's
                  directory, or the current directory for the shell)
   --fda IMG      floppy image for drive A: (also --fdb for B:); repeat
@@ -88,7 +93,7 @@ usage: bare86 [options] [program [arguments…]]
                  (also pro: DSP 3.02, OPL3), Pro 1 (two OPL2 chips), or ESS
                  AudioDrive ES1688 (Sound Blaster Pro compatible, ESFM FM)
   --gus          Gravis UltraSound (240h, DMA 3, IRQ 7, ULTRASND set) in
-                 addition to the Sound Blaster
+                 addition to the Sound Blaster (--no-gus: without)
   --opl opl2|dualopl2|opl3|cqm|esfm   FM chip, instead of the card's own:
                  OPL2 (YM3812, AdLib and early Sound Blasters), two OPL2, OPL3,
                  Creative's CQM (Sound Blaster 16 Vibra, AWE64) or ESS's ESFM
@@ -106,7 +111,7 @@ usage: bare86 [options] [program [arguments…]]
                  (default: wine9x if the program asks for Direct3D 1 to 7)
   --dpmi         load a DPMI host (HDPMI32, from HX) resident before the
                  program, for programs that need one (Void 3); HX is
-                 downloaded on first use
+                 downloaded on first use (--no-dpmi: without)
   --mips N       throttle to N million instructions per second
   --mem MB       total memory in MB (default 64)
   --ems MB       EMS memory in MB, in addition (default 4, 0 to 32)
@@ -273,8 +278,23 @@ fn main() -> ExitCode {
     };
     // Options du fichier d'abord : la ligne de commande l'emporte.
     let skip_config = cli.iter().position(|a| a == "--config").map(|i| [i, i + 1]);
-    let cli_args = cli.iter().enumerate().filter(|(i, _)| !skip_config.is_some_and(|s| s.contains(i))).map(|(_, a)| a.clone());
-    let mut args = conf.options.clone().into_iter().chain(cli_args);
+    let cli_args: Vec<String> = cli.iter().enumerate().filter(|(i, _)| !skip_config.is_some_and(|s| s.contains(i))).map(|(_, a)| a.clone()).collect();
+    // Profil de l'exécutable (reconnu à son empreinte) : ses options passent en premier, le fichier et la ligne de
+    // commande l'emportent.
+    let profile = if cli_args.iter().any(|a| a == "--no-profile") {
+        None
+    } else {
+        let all: Vec<String> = conf.options.iter().chain(&cli_args).cloned().collect();
+        profiles::program_in(&all)
+            .or_else(|| conf.program.clone().map(|p| (p, conf.args.is_some())))
+            .and_then(|(prog, has_args)| profiles::lookup(std::path::Path::new(&prog)).map(|p| (has_args, p)))
+    };
+    if let Some((_, p)) = &profile {
+        let run = p.run.as_ref().map(|r| format!(" | {}", r.join(" "))).unwrap_or_default();
+        eprintln!("[profile] {}: {}{run}", p.name, p.options.join(" "));
+    }
+    let profile_options = profile.as_ref().map(|(_, p)| p.options.clone()).unwrap_or_default();
+    let mut args = profile_options.into_iter().chain(conf.options.clone()).chain(cli_args);
     while let Some(a) = args.next() {
         let bench = match a.as_str() {
             "--bench" => Some(bench::run as fn() -> _),
@@ -341,6 +361,8 @@ fn main() -> ExitCode {
             },
             "--boot" => boot = true,
             "--gus" => cfg.gus = true,
+            "--no-gus" => cfg.gus = false,
+            "--no-profile" => {}
             "--sb" => match args.next().as_deref() {
                 // SB Pro 2 (OPL3), SB Pro 1 (deux OPL2), SB16 (OPL3).
                 Some("pro" | "pro2") => (cfg.sb_pro, cfg.sb_ess, card_opl) = (true, false, opl::OplModel::Opl3),
@@ -456,6 +478,7 @@ fn main() -> ExitCode {
             }
             "--stats" => stats = true,
             "--dpmi" => dpmi = true,
+            "--no-dpmi" => dpmi = false,
             "--ddraw" => match args.next().as_deref() {
                 Some("auto") => crate::dos::win32::set_ddraw(crate::dos::win32::Ddraw::Auto),
                 Some("hx") => crate::dos::win32::set_ddraw(crate::dos::win32::Ddraw::Hx),
@@ -522,6 +545,30 @@ fn main() -> ExitCode {
         if let Some(a) = conf.args {
             tail.push(b' ');
             tail.extend_from_slice(a.as_bytes());
+        }
+    }
+    // Commande du profil (extendeur, fichier de commandes, paramètres), quand le programme est lancé sans argument.
+    if let Some((false, p)) = &profile
+        && let Some(run) = &p.run
+        && let Some(prog) = &program
+        && tail.is_empty()
+    {
+        let dir = std::path::Path::new(prog).parent().map(std::path::Path::to_path_buf).unwrap_or_default();
+        // Nom sans tenir compte de la casse (fichiers de CD en majuscules, commande en minuscules ou l'inverse).
+        let found = std::fs::read_dir(if dir.as_os_str().is_empty() { std::path::Path::new(".") } else { &dir })
+            .ok()
+            .and_then(|d| d.flatten().find(|e| e.file_name().to_string_lossy().eq_ignore_ascii_case(&run[0])))
+            .map(|e| dir.join(e.file_name()));
+        match found {
+            Some(path) => {
+                program = Some(path.to_string_lossy().into_owned());
+                for a in &run[1..] {
+                    tail.push(b' ');
+                    tail.extend_from_slice(a.as_bytes());
+                    program_args.push(a.clone());
+                }
+            }
+            None => eprintln!("[profile] {}: not found next to the program", run[0]),
         }
     }
     cfg.opl = opl_choice.unwrap_or(card_opl);
@@ -710,3 +757,29 @@ fn is_djgpp(path: &std::path::Path) -> bool {
     let n = f.read(&mut head).unwrap_or(0);
     head[..n].starts_with(b"MZ") && head[..n].windows(8).any(|w| w == b"go32stub")
 }
+
+#[cfg(test)]
+mod usage_tests {
+    /// `profiles::VALUE_OPTIONS` : exactement les options de l'aide suivies d'une valeur.
+    #[test]
+    fn value_options_match_the_usage() {
+        let mut from_usage: Vec<&str> = super::USAGE
+            .lines()
+            .filter_map(|l| {
+                // « --opt VALEUR  description » : la valeur suit après une espace, la description après deux.
+                let head = l.strip_prefix("  --")?.split("  ").next()?;
+                let mut w = head.split(' ');
+                let opt = w.next()?;
+                let value = w.next()?;
+                (!value.starts_with('[') && !value.starts_with('|')).then_some(&l[2..4 + opt.len()])
+            })
+            .collect();
+        from_usage.extend(["--fdb", "--shot-every"]);
+        from_usage.sort_unstable();
+        from_usage.dedup();
+        let mut known = crate::profiles::VALUE_OPTIONS.to_vec();
+        known.sort_unstable();
+        assert_eq!(from_usage, known);
+    }
+}
+

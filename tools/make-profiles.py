@@ -1,0 +1,159 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Base de profils de Bare86 (`data/profiles.txt`, lue par src/profiles.rs) à partir des balayages de survey.py :
+pour chaque élément, le meilleur résultat (le plus de scènes) de tous les dossiers `scan*/results.jsonl` donne
+l'exécutable lancé et les réglages de l'essai ; l'empreinte se calcule sur l'exécutable ré-extrait de l'archive.
+
+  python3 -I tools/make-profiles.py --pc "CD PC Team" [--min-scenes 1] > data/profiles.txt
+
+Réglages : ceux des balayages (`--mips 200 --gus`, règle des démos) remplacés ou complétés par les options du profil
+(`profiles.json`) et par ce que survey a décidé seul (`--dpmi`, `--ems 0`, sans GUS) ; commande (`| …`) quand l'essai
+n'a pas lancé l'exécutable seul (extendeur, fichier de commandes, paramètres). Touches et préparations (SETUP à passer,
+fichiers à écrire) ne s'appliquent pas : elles sont signalées dans le nom.
+"""
+import argparse
+import glob
+import hashlib
+import json
+import os
+import shutil
+import sys
+import tempfile
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import survey  # noqa: E402
+
+DEFAULT_MIPS = "200"  # survey.py --mips (défaut des balayages)
+EXTENDERS = ("dos4gw", "dos32a", "dos4g", "pmodew")
+
+
+def best_results(pc):
+    """(élément, exécutable demandé) -> (scènes, résultat), le meilleur de tous les balayages."""
+    best = {}
+    for f in sorted(glob.glob(os.path.join(pc, "scan*", "results.jsonl")), key=os.path.getmtime):
+        for line in open(f, errors="replace"):
+            try:
+                r = json.loads(line)
+            except ValueError:
+                continue
+            if not r.get("item") or not r.get("exe"):
+                continue
+            k = (r["item"], r.get("only"))
+            kept = int(r.get("kept") or 0)
+            if k not in best or kept >= best[k][0]:  # à égalité, le plus récent
+                best[k] = (kept, r)
+    return best
+
+
+def find_ci(root, rel):
+    """Chemin `rel` sous `root` sans tenir compte de la casse (unzip -LL met les noms en minuscules)."""
+    cur = root
+    for part in rel.split("/"):
+        try:
+            names = os.listdir(cur)
+        except OSError:
+            return None
+        hit = next((n for n in names if n.lower() == part.lower()), None)
+        if hit is None:
+            return None
+        cur = os.path.join(cur, hit)
+    return cur
+
+
+def options(r, profile):
+    opts = list(profile.get("opts", []))
+    out = []
+    if "--mips" not in opts:
+        out += ["--mips", DEFAULT_MIPS]
+    if "--no-gus" not in opts and not r.get("no_gus"):
+        out.append("--gus")
+    if r.get("dpmi") and "--dpmi" not in opts:
+        out.append("--dpmi")
+    if r.get("ems0") and "--ems" not in opts:
+        out += ["--ems", "0"]
+    return out + [o for o in opts if o != "--no-gus"]
+
+
+def command(r, shared_bats=()):
+    """Commande de l'essai quand ce n'était pas l'exécutable seul (mots), sinon None."""
+    if r.get("bat"):
+        # Exécutable demandé précisément, ou .BAT commun à plusieurs démos de l'élément : il lance toute la série
+        # (RUNIT.BAT d'ebobr).
+        return None if r.get("only") or r["bat"] in shared_bats else [r["bat"]]
+    args = r.get("args") or []
+    if not args:
+        return None
+    if os.path.splitext(args[0].lower())[0] in EXTENDERS:
+        return list(args)
+    return [os.path.basename(r["exe"])] + list(args)
+
+
+def quote(w):
+    return f'"{w}"' if any(c.isspace() for c in w) or not w else w
+
+
+def name_of(item, exe, profile):
+    parts = item.split("/")
+    cd = parts[0].replace("pcteam_cd", "PC Team ")
+    party = parts[1] if len(parts) > 2 else ""
+    label = f"{os.path.basename(exe)} — {parts[-1]} ({party + ', ' if party else ''}{cd})"
+    if profile.get("prep"):
+        label += " ; essayée après préparation (SETUP, fichiers)"
+    return label.replace("#", "")
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--pc", required=True, help="dossier « CD PC Team » (dos-demos/, scan*/, profiles.json)")
+    ap.add_argument("--min-scenes", type=int, default=1, help="scènes minimales du meilleur essai (défaut 1)")
+    args = ap.parse_args()
+    src = os.path.join(args.pc, "dos-demos")
+    profiles = json.load(open(os.path.join(args.pc, "profiles.json")))
+    best = best_results(args.pc)
+    entries = {}  # (taille, empreinte) -> (scènes, ligne)
+    tmp = tempfile.mkdtemp(prefix="make-profiles-")
+    try:
+        by_item = {}
+        for (item, only), (kept, r) in best.items():
+            if kept >= args.min_scenes:
+                by_item.setdefault(item, []).append((only, kept, r))
+        for n, (item, runs) in enumerate(sorted(by_item.items()), 1):
+            path = os.path.join(src, item)
+            if os.path.isdir(path):
+                root = path
+            else:
+                root = os.path.join(tmp, "x")
+                shutil.rmtree(root, ignore_errors=True)
+                if not os.path.isfile(path) or not survey.extract(path, root):
+                    print(f"{item}: archive illisible", file=sys.stderr)
+                    continue
+            bats = [r.get("bat") for _, _, r in runs if r.get("bat")]
+            shared = {b for b in bats if bats.count(b) > 1}
+            for only, kept, r in runs:
+                exe = find_ci(root, r["exe"])
+                if not exe or not os.path.isfile(exe):
+                    print(f"{item}: {r['exe']} introuvable", file=sys.stderr)
+                    continue
+                data = open(exe, "rb").read()
+                key = (len(data), hashlib.sha256(data).hexdigest()[:16])
+                profile = profiles.get(f"{item}|{only}" if only else item) or {}
+                line = f"{key[0]} {key[1]} {' '.join(quote(o) for o in options(r, profile))}"
+                cmd = command(r, shared)
+                if cmd:
+                    line += " | " + " ".join(quote(w) for w in cmd)
+                line += f" # {name_of(item, r['exe'], profile)}"
+                if key not in entries or kept > entries[key][0]:
+                    entries[key] = (kept, line)
+            if n % 50 == 0:
+                print(f"{n}/{len(by_item)}", file=sys.stderr)
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    print("# Profils de programmes reconnus à leur empreinte (src/profiles.rs) : produit par tools/make-profiles.py.")
+    print("# TAILLE EMPREINTE OPTIONS… [| COMMANDE] # NOM")
+    for _, line in sorted(entries.values(), key=lambda e: e[1].split(" # ", 1)[1].lower()):
+        print(line)
+    print(len(entries), "profils", file=sys.stderr)
+
+
+if __name__ == "__main__":
+    main()

@@ -59,7 +59,7 @@ const DOS32A_URL: &str = "https://www.ibiblio.org/pub/micro/pc-stuff/freedos/fil
 const DOS32A_SHA256: &str = "f9094975c61d03a5c3fffc778f49f46995d4a9ade0ec0c9b2e9750f987198f86";
 
 /// Répertoire de données de Bare86.
-fn data_dir() -> Option<PathBuf> {
+pub fn data_dir() -> Option<PathBuf> {
     match std::env::var_os("XDG_DATA_HOME").filter(|d| !d.is_empty()) {
         Some(d) => Some(PathBuf::from(d).join("bare86")),
         None => std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".local/share/bare86")),

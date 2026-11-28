@@ -260,6 +260,7 @@ sound need the window (or `--shot` and `--wav`).
 | Option | Effect |
 |---|---|
 | `--config FILE` | Configuration file to read instead of `./bare86.conf` or `~/.config/bare86/bare86.conf`, see [Configuration file](#configuration-file) |
+| `--no-profile` | Ignore the profile of a known program, see [Program profiles](#program-profiles) |
 | `--mount DIR` | Host directory mounted as C: (default: the program's directory, or the current directory for the shell) |
 | `--fda IMG`, `--fdb IMG` | Floppy image for A: or B:. Repeat `--fda` for a set of floppies, swapped with Ctrl+Alt+D or the menu |
 | `--hda IMG` | Hard disk image for C: (written in place: work on a copy) |
@@ -276,12 +277,14 @@ sound need the window (or `--shot` and `--wav`).
 | `--ems MB` | EMS memory in MB, in addition (default 4, 0 to 32) |
 | `--ddraw MODE` | DirectDraw of Win32 programs under Bare86's HX: `hx` (HX's, 2D), `wine` (wine9x's, which also gives Direct3D 1 to 7) or `auto` (default: wine9x when the executable holds the identifier of a Direct3D 1–7 interface); `ddraw = wine` in a profile |
 | `--dpmi` | Load a DPMI host (HDPMI32, from HX) resident before the program, for programs that need one (the 4k intro Void 3); HX is downloaded on first use; `dpmi = on` in a profile |
+| `--no-dpmi` | No DPMI host (undoes `--dpmi` of a profile) |
 | `--shot-every S` | With `--shot F.png`: also `F-SSSS.png` every S seconds (seconds since the start), rendered at the same safe moments as `--video`; for unattended surveys (`tools/survey.py`) |
 | `--mips N` | Throttle to N million instructions per second (default, and 0: full speed; many period programs, demos especially, need a limit, 200 being a good start); needs `kernel.perf_event_paranoid` at 1 or less, see [Requirements](#requirements) |
 | `--vbe1` | VESA 1.2 card: banked windows only, no linear framebuffer |
 | `--set NAME=VALUE` | Environment variable for the built-in DOS (repeatable; in a profile, one `set = NAME=VALUE` line each), e.g. `DPMILDR=16` for Heretic II under HX |
 | `--sb 16\|pro2\|pro1\|ess` | Sound card: Sound Blaster 16 (default), Sound Blaster Pro 2 (`pro` too: DSP 3.02, OPL3), Pro 1 (two OPL2 chips), or ESS AudioDrive ES1688 (Sound Blaster Pro compatible, ESS identification, ESFM FM: the aggressive, saturated FM sound of many cheap mid-90s PCs); the Creative Pro models filter their output like the real cards |
 | `--gus` | Gravis UltraSound (GF1) at 240h, DMA 3, IRQ 7, in addition to the Sound Blaster; `gus = on` in a profile |
+| `--no-gus` | No Gravis UltraSound (undoes `--gus` of a profile) |
 | `--opl opl2\|dualopl2\|opl3\|cqm\|esfm` | FM chip, instead of the card's own: OPL2 (YM3812, AdLib and Sound Blaster 1.x/2.0), two OPL2, OPL3 (YMF262), Creative's CQM (Sound Blaster 16 Vibra and AWE64, with its metallic sound) or ESS's ESFM (AudioDrive cards); the last two are OPL3-compatible clones found on many cheap cards |
 | `--midi opl3\|off` | General MIDI music played on OPL3 FM chips (default), or not played |
 | `--midi-bank N` | FM instrument bank (default 58, the Windows 9x FM synthesizer; 14 is the bank of Doom); `--midi-bank list` prints them |
@@ -341,6 +344,38 @@ args = -nosound
 Bare86 reads `--config FILE` if given, otherwise `./bare86.conf`, otherwise
 `~/.config/bare86/bare86.conf`; only one file is read. Options given on the
 command line take precedence over the file.
+
+## Program profiles
+
+Bare86 knows the demos it was tried with: about a thousand DOS and Win32
+demos of 1997–2002 (the demoscene sections of the PC Team CD-ROMs), each
+recognized by a fingerprint of its executable (size and SHA-256). Started
+directly, by `bare86 DEMO.EXE` or `./DEMO.EXE`, such a program gets the
+settings it was tried with: speed (`--mips 200`, or lower for demos that
+need it), Gravis UltraSound, DPMI host, EMS, DirectDraw. When it was tried
+another way than on its own (through `DOS4GW.EXE`, a `.BAT` file, with
+arguments) and is started without arguments, that command runs instead. A
+line on the terminal names the profile:
+
+```
+[profile] movie.exe — rpl_star.zip (ICING99, PC Team 48): --mips 200 --gus | dos4gw.exe movie.exe
+```
+
+The profile comes first: `bare86.conf` and the command line take
+precedence (`--no-gus`, `--no-dpmi` and `--mips 0` undo its settings), and
+`--no-profile` ignores it. The base is built into Bare86 (`data/profiles.txt`,
+made by `tools/make-profiles.py` from the test runs); a `profiles.txt` file in
+Bare86's data directory (`~/.local/share/bare86`), in the same format, comes
+before it:
+
+```
+# SIZE FINGERPRINT OPTIONS… [| COMMAND] # NAME
+258048 0123456789abcdef --mips 100 --gus # my demo
+```
+
+The fingerprint is the first 16 hexadecimal digits of the file's SHA-256
+(`sha256sum DEMO.EXE | cut -c1-16`). Key presses of setup screens are not part
+of a profile: a demo asking for its sound card waits for the answer.
 
 ## Window, keys and menu
 
