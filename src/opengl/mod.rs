@@ -529,7 +529,11 @@ impl OpenGl {
                     self.frame.clear();
                     return 1;
                 }
-                let (w, h) = (screen.0.max(1), screen.1.max(1));
+                // Taille de la zone cliente de la fenêtre du DC (0 : inconnue, celle de l'écran).
+                let (w, h) = match arg(1) {
+                    0 => (screen.0.max(1), screen.1.max(1)),
+                    s => ((s & 0xFFFF) as usize, (s >> 16) as usize),
+                };
                 if self.gpu.is_none() && self.failed.is_none() {
                     match Offscreen::new_compat(w, h).and_then(|off| {
                         let f = Fns::load(&|name| off.proc_address(name))?;
@@ -633,6 +637,17 @@ impl OpenGl {
             }
             self.last_swap = Some(Instant::now());
             self.back ^= 1;
+            let s = arg(1);
+            let (ww, wh) = ((s & 0xFFFF) as usize, (s >> 16) as usize);
+            if s != 0
+                && (ww, wh) != (self.width, self.height)
+                && let Some(g) = &mut self.gpu
+            {
+                g.off.resize(ww, wh);
+                self.width = ww;
+                self.height = wh;
+                self.frame.clear();
+            }
             self.apply_buffers();
             self.frame_dirty = true;
             self.swaps += 1;

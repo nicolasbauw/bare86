@@ -8,6 +8,16 @@ set -e
 cd "$(dirname "$0")"
 python3 -I gen.py
 CFLAGS="-O2 -ffreestanding -fno-builtin -nostdlib -mno-sse -fno-stack-protector -Wall -Wextra -Wno-unused-parameter"
+# USER32 : taille de la fenêtre d'un DC (le FBO de l'hôte a la taille de la zone cliente de la fenêtre).
+TMP=$(mktemp -d)
+trap 'rm -rf "$TMP"' EXIT
+cat > "$TMP/user32.def" <<'D'
+LIBRARY user32
+EXPORTS
+    WindowFromDC@4
+    GetClientRect@8
+D
+llvm-dlltool -m i386 -k -d "$TMP/user32.def" -l "$TMP/user32.lib"
 clang --target=i686-pc-windows-msvc $CFLAGS \
     -fuse-ld=lld -shared -Wl,/entry:_DllMainCRTStartup@12 -Wl,/noimplib -Wl,/def:opengl32.def \
-    -o opengl32.dll opengl32.c
+    -o opengl32.dll opengl32.c "$TMP/user32.lib"

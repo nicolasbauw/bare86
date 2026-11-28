@@ -306,10 +306,24 @@ GLAPI int glapi wglDeleteContext(u32 rc) {
     }
     return 1;
 }
+/* Zone cliente de la fenêtre du DC : le FBO de l'hôte en prend la taille (une démo en fenêtre rend dans sa
+ * fenêtre, pas dans tout l'écran ; en plein écran, la fenêtre fait l'écran). 0 si inconnue. */
+typedef struct { int left, top, right, bottom; } RECT32;
+__declspec(dllimport) void *__stdcall WindowFromDC(void *dc);
+__declspec(dllimport) int __stdcall GetClientRect(void *wnd, RECT32 *r);
+static u32 dc_size(void *dc) {
+    RECT32 r;
+    void *w = dc ? WindowFromDC(dc) : 0;
+    if (!w || !GetClientRect(w, &r) || r.right <= r.left || r.bottom <= r.top) return 0;
+    return (u32)(r.right - r.left) | (u32)(r.bottom - r.top) << 16;
+}
+
 GLAPI int glapi wglMakeCurrent(void *dc, u32 rc) {
     if (rc && !valid_context(rc)) return 0;
-    /* identifiant du contexte : l'hôte garde par contexte les tampons et les FBO liés */
-    cmd(OP_MAKE_CURRENT, 1)[0] = rc;
+    /* identifiant du contexte (l'hôte garde par contexte les tampons et les FBO liés), taille de la fenêtre */
+    u32 *mc = cmd(OP_MAKE_CURRENT, 2);
+    mc[0] = rc;
+    mc[1] = rc ? dc_size(dc) : 0;
     u32 ok = flush();
     if (rc && !ok) return 0;
     current = rc;
@@ -322,8 +336,9 @@ GLAPI int glapi wglCopyContext(u32 src, u32 dst, u32 mask) { (void)src; (void)ds
 GLAPI int glapi wglShareLists(u32 a, u32 b) { (void)a; (void)b; return 1; }
 
 GLAPI int glapi wglSwapBuffers(void *dc) {
-    (void)dc;
-    cmd(OP_SWAP, 1)[0] = (u32)swap_interval;
+    u32 *p = cmd(OP_SWAP, 2);
+    p[0] = (u32)swap_interval;
+    p[1] = dc_size(dc);   /* fenêtre redimensionnée depuis wglMakeCurrent */
     flush();
     return 1;
 }
