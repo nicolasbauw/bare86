@@ -85,3 +85,67 @@ alias glFramebufferRenderbuffer = glFramebufferRenderbufferEXT
 alias glGetFramebufferAttachmentParameteriv = glGetFramebufferAttachmentParameterivEXT
 alias glGenerateMipmap = glGenerateMipmapEXT
 alias glBlitFramebuffer = glBlitFramebufferEXT
+
+# --- GL_ARB_vertex_program, GL_ARB_fragment_program, GL_EXT_gpu_program_parameters (shaders de Direct3D 8)
+void glVertexAttrib1sARB(GLuint index, GLshort x);
+void glVertexAttrib1svARB(GLuint index, const GLshort *v[in:1]);
+void glVertexAttrib1fARB(GLuint index, GLfloat x);
+void glVertexAttrib1fvARB(GLuint index, const GLfloat *v[in:1]);
+void glVertexAttrib1dARB(GLuint index, GLdouble x);
+void glVertexAttrib1dvARB(GLuint index, const GLdouble *v[in:1]);
+void glVertexAttrib2sARB(GLuint index, GLshort x, GLshort y);
+void glVertexAttrib2svARB(GLuint index, const GLshort *v[in:2]);
+void glVertexAttrib2fARB(GLuint index, GLfloat x, GLfloat y);
+void glVertexAttrib2fvARB(GLuint index, const GLfloat *v[in:2]);
+void glVertexAttrib2dARB(GLuint index, GLdouble x, GLdouble y);
+void glVertexAttrib2dvARB(GLuint index, const GLdouble *v[in:2]);
+void glVertexAttrib3sARB(GLuint index, GLshort x, GLshort y, GLshort z);
+void glVertexAttrib3svARB(GLuint index, const GLshort *v[in:3]);
+void glVertexAttrib3fARB(GLuint index, GLfloat x, GLfloat y, GLfloat z);
+void glVertexAttrib3fvARB(GLuint index, const GLfloat *v[in:3]);
+void glVertexAttrib3dARB(GLuint index, GLdouble x, GLdouble y, GLdouble z);
+void glVertexAttrib3dvARB(GLuint index, const GLdouble *v[in:3]);
+void glVertexAttrib4sARB(GLuint index, GLshort x, GLshort y, GLshort z, GLshort w);
+void glVertexAttrib4svARB(GLuint index, const GLshort *v[in:4]);
+void glVertexAttrib4fARB(GLuint index, GLfloat x, GLfloat y, GLfloat z, GLfloat w);
+void glVertexAttrib4fvARB(GLuint index, const GLfloat *v[in:4]);
+void glVertexAttrib4dARB(GLuint index, GLdouble x, GLdouble y, GLdouble z, GLdouble w);
+void glVertexAttrib4dvARB(GLuint index, const GLdouble *v[in:4]);
+void glVertexAttrib4bvARB(GLuint index, const GLbyte *v[in:4]);
+void glVertexAttrib4NbvARB(GLuint index, const GLbyte *v[in:4]);
+void glVertexAttrib4ivARB(GLuint index, const GLint *v[in:4]);
+void glVertexAttrib4NivARB(GLuint index, const GLint *v[in:4]);
+void glVertexAttrib4ubvARB(GLuint index, const GLubyte *v[in:4]);
+void glVertexAttrib4NubvARB(GLuint index, const GLubyte *v[in:4]);
+void glVertexAttrib4usvARB(GLuint index, const GLushort *v[in:4]);
+void glVertexAttrib4NusvARB(GLuint index, const GLushort *v[in:4]);
+void glVertexAttrib4uivARB(GLuint index, const GLuint *v[in:4]);
+void glVertexAttrib4NuivARB(GLuint index, const GLuint *v[in:4]);
+void glVertexAttrib4NsvARB(GLuint index, const GLshort *v[in:4]);
+void glVertexAttrib4NubARB(GLuint index, GLubyte x, GLubyte y, GLubyte z, GLubyte w);
+host void glVertexAttribPointerARB(GLuint index, GLint size, GLenum type, GLboolean normalized, GLsizei stride, const GLvoid *pointer);
+host void glEnableVertexAttribArrayARB(GLuint index);
+host void glDisableVertexAttribArrayARB(GLuint index);
+void glProgramStringARB(GLenum target, GLenum format, GLsizei len, const GLvoid *string[inb:len]);
+void glBindProgramARB(GLenum target, GLuint program);
+void glDeleteProgramsARB(GLsizei n, const GLuint *programs[in:n]);
+void glGenProgramsARB(GLsizei n, GLuint *programs[out:n]);
+void glProgramEnvParameter4dARB(GLenum target, GLuint index, GLdouble x, GLdouble y, GLdouble z, GLdouble w);
+void glProgramEnvParameter4dvARB(GLenum target, GLuint index, const GLdouble *params[in:4]);
+void glProgramEnvParameter4fARB(GLenum target, GLuint index, GLfloat x, GLfloat y, GLfloat z, GLfloat w);
+void glProgramEnvParameter4fvARB(GLenum target, GLuint index, const GLfloat *params[in:4]);
+void glProgramLocalParameter4dARB(GLenum target, GLuint index, GLdouble x, GLdouble y, GLdouble z, GLdouble w);
+void glProgramLocalParameter4dvARB(GLenum target, GLuint index, const GLdouble *params[in:4]);
+void glProgramLocalParameter4fARB(GLenum target, GLuint index, GLfloat x, GLfloat y, GLfloat z, GLfloat w);
+void glProgramLocalParameter4fvARB(GLenum target, GLuint index, const GLfloat *params[in:4]);
+void glProgramEnvParameters4fvEXT(GLenum target, GLuint index, GLsizei count, const GLfloat *params[in:count*4]);
+void glProgramLocalParameters4fvEXT(GLenum target, GLuint index, GLsizei count, const GLfloat *params[in:count*4]);
+void glGetProgramEnvParameterdvARB(GLenum target, GLuint index, GLdouble *params[out:4]);
+void glGetProgramEnvParameterfvARB(GLenum target, GLuint index, GLfloat *params[out:4]);
+void glGetProgramLocalParameterdvARB(GLenum target, GLuint index, GLdouble *params[out:4]);
+void glGetProgramLocalParameterfvARB(GLenum target, GLuint index, GLfloat *params[out:4]);
+void glGetProgramivARB(GLenum target, GLenum pname, GLint *params[out:1]);
+void glGetVertexAttribdvARB(GLuint index, GLenum pname, GLdouble *params[out:4]);
+void glGetVertexAttribfvARB(GLuint index, GLenum pname, GLfloat *params[out:4]);
+void glGetVertexAttribivARB(GLuint index, GLenum pname, GLint *params[out:4]);
+GLboolean glIsProgramARB(GLuint program);

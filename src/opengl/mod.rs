@@ -72,6 +72,7 @@ GL_ARB_texture_compression GL_EXT_texture_compression_s3tc GL_ARB_depth_texture 
 GL_EXT_texture_edge_clamp GL_SGIS_texture_edge_clamp GL_ARB_texture_border_clamp GL_ARB_texture_mirrored_repeat \
 GL_EXT_texture_lod_bias GL_EXT_stencil_wrap GL_ARB_texture_cube_map GL_EXT_texture_filter_anisotropic \
 GL_ARB_texture_env_dot3 GL_EXT_framebuffer_object GL_EXT_framebuffer_blit \
+GL_ARB_vertex_program GL_ARB_fragment_program GL_EXT_gpu_program_parameters \
 GL_ARB_texture_non_power_of_two GL_ARB_texture_rectangle GL_EXT_texture_rectangle GL_EXT_texture3D \
 WGL_EXT_swap_control ";
 
@@ -155,7 +156,12 @@ struct Client {
     /// Tableaux de coordonnées de texture des autres unités (celui de
     /// l'unité choisie est dans `arrays`).
     tex: [(Array, bool); UNITS],
+    /// Attributs de sommets génériques (GL_ARB_vertex_program) : tableau, actif, normalisé.
+    attribs: [(Array, bool, bool); ATTRIBS],
 }
+
+/// Attributs de sommets génériques suivis.
+const ATTRIBS: usize = 16;
 
 /// Pixels d'une image : (composantes par pixel, octets par composante),
 /// les types « tassés » comptant pour une seule composante.
@@ -422,6 +428,26 @@ impl OpenGl {
         let w = |k: usize| a.get(k).copied().unwrap_or(0);
         let Some(g) = &self.gpu else { return 0 };
         let own = g.off.fbo_name();
+        if op == opx::glVertexAttribPointerARB {
+            let i = w(0) as usize;
+            if i < ATTRIBS {
+                self.client.attribs[i].0 = Array { size: w(1) as i32, ty: w(2), stride: w(4) as i32, ptr: w(5) };
+                self.client.attribs[i].2 = w(3) != 0;
+            }
+            return 0;
+        }
+        if op == opx::glEnableVertexAttribArrayARB || op == opx::glDisableVertexAttribArrayARB {
+            let on = op == opx::glEnableVertexAttribArrayARB;
+            if (w(0) as usize) < ATTRIBS {
+                self.client.attribs[w(0) as usize].1 = on;
+            }
+            let f = if on { g.x.glEnableVertexAttribArrayARB } else { g.x.glDisableVertexAttribArrayARB };
+            if let Some(f) = f {
+                // SAFETY: indice d'attribut transmis tel quel.
+                unsafe { f(w(0)) };
+            }
+            return 0;
+        }
         if op == opx::glSecondaryColorPointerEXT {
             self.client.arrays[SECONDARY] = Array { size: w(0) as i32, ty: w(1), stride: w(2) as i32, ptr: w(3) };
             return 0;
@@ -1056,6 +1082,20 @@ impl OpenGl {
         let mut list: Vec<(usize, usize, Array)> = (0..CAPS.len()).filter(|&k| c.enabled[k]).map(|k| (k, c.unit, c.arrays[k])).collect();
         list.extend((0..UNITS).filter(|&u| u != c.unit && c.tex[u].1).map(|u| (TEXCOORD, u, c.tex[u].0)));
         let unit = c.unit;
+        let attribs: Vec<(usize, Array, bool)> =
+            (0..ATTRIBS).filter(|&i| c.attribs[i].1 && c.attribs[i].0.ptr != 0).map(|i| (i, c.attribs[i].0, c.attribs[i].2)).collect();
+        let attrib_ptr = self.gpu.as_ref().and_then(|g| g.x.glVertexAttribPointerARB);
+        for (index, arr, normalized) in attribs {
+            let step = arr.step();
+            let start = arr.ptr.wrapping_add((lo * step) as u32);
+            let data = fetch(start, (hi - lo) * step + arr.elem());
+            let p = data.as_ptr().wrapping_sub(lo * step).cast::<c_void>();
+            if let Some(ap) = attrib_ptr {
+                // SAFETY: comme les autres tableaux, éléments lo..=hi copiés dans `data`, gardé jusqu'au dessin.
+                unsafe { ap(index as u32, arr.size, arr.ty, u8::from(normalized), step as i32, p) };
+            }
+            self.scratch.push(data);
+        }
         for (k, u, arr) in list {
             if arr.ptr == 0 {
                 continue;

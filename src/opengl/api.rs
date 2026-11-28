@@ -1693,8 +1693,70 @@ pub mod opx {
     pub const glGetFramebufferAttachmentParameterivEXT: u16 = 0x101F;
     pub const glGenerateMipmapEXT: u16 = 0x1020;
     pub const glBlitFramebufferEXT: u16 = 0x1021;
+    pub const glVertexAttrib1sARB: u16 = 0x1022;
+    pub const glVertexAttrib1svARB: u16 = 0x1023;
+    pub const glVertexAttrib1fARB: u16 = 0x1024;
+    pub const glVertexAttrib1fvARB: u16 = 0x1025;
+    pub const glVertexAttrib1dARB: u16 = 0x1026;
+    pub const glVertexAttrib1dvARB: u16 = 0x1027;
+    pub const glVertexAttrib2sARB: u16 = 0x1028;
+    pub const glVertexAttrib2svARB: u16 = 0x1029;
+    pub const glVertexAttrib2fARB: u16 = 0x102A;
+    pub const glVertexAttrib2fvARB: u16 = 0x102B;
+    pub const glVertexAttrib2dARB: u16 = 0x102C;
+    pub const glVertexAttrib2dvARB: u16 = 0x102D;
+    pub const glVertexAttrib3sARB: u16 = 0x102E;
+    pub const glVertexAttrib3svARB: u16 = 0x102F;
+    pub const glVertexAttrib3fARB: u16 = 0x1030;
+    pub const glVertexAttrib3fvARB: u16 = 0x1031;
+    pub const glVertexAttrib3dARB: u16 = 0x1032;
+    pub const glVertexAttrib3dvARB: u16 = 0x1033;
+    pub const glVertexAttrib4sARB: u16 = 0x1034;
+    pub const glVertexAttrib4svARB: u16 = 0x1035;
+    pub const glVertexAttrib4fARB: u16 = 0x1036;
+    pub const glVertexAttrib4fvARB: u16 = 0x1037;
+    pub const glVertexAttrib4dARB: u16 = 0x1038;
+    pub const glVertexAttrib4dvARB: u16 = 0x1039;
+    pub const glVertexAttrib4bvARB: u16 = 0x103A;
+    pub const glVertexAttrib4NbvARB: u16 = 0x103B;
+    pub const glVertexAttrib4ivARB: u16 = 0x103C;
+    pub const glVertexAttrib4NivARB: u16 = 0x103D;
+    pub const glVertexAttrib4ubvARB: u16 = 0x103E;
+    pub const glVertexAttrib4NubvARB: u16 = 0x103F;
+    pub const glVertexAttrib4usvARB: u16 = 0x1040;
+    pub const glVertexAttrib4NusvARB: u16 = 0x1041;
+    pub const glVertexAttrib4uivARB: u16 = 0x1042;
+    pub const glVertexAttrib4NuivARB: u16 = 0x1043;
+    pub const glVertexAttrib4NsvARB: u16 = 0x1044;
+    pub const glVertexAttrib4NubARB: u16 = 0x1045;
+    pub const glVertexAttribPointerARB: u16 = 0x1046;
+    pub const glEnableVertexAttribArrayARB: u16 = 0x1047;
+    pub const glDisableVertexAttribArrayARB: u16 = 0x1048;
+    pub const glProgramStringARB: u16 = 0x1049;
+    pub const glBindProgramARB: u16 = 0x104A;
+    pub const glDeleteProgramsARB: u16 = 0x104B;
+    pub const glGenProgramsARB: u16 = 0x104C;
+    pub const glProgramEnvParameter4dARB: u16 = 0x104D;
+    pub const glProgramEnvParameter4dvARB: u16 = 0x104E;
+    pub const glProgramEnvParameter4fARB: u16 = 0x104F;
+    pub const glProgramEnvParameter4fvARB: u16 = 0x1050;
+    pub const glProgramLocalParameter4dARB: u16 = 0x1051;
+    pub const glProgramLocalParameter4dvARB: u16 = 0x1052;
+    pub const glProgramLocalParameter4fARB: u16 = 0x1053;
+    pub const glProgramLocalParameter4fvARB: u16 = 0x1054;
+    pub const glProgramEnvParameters4fvEXT: u16 = 0x1055;
+    pub const glProgramLocalParameters4fvEXT: u16 = 0x1056;
+    pub const glGetProgramEnvParameterdvARB: u16 = 0x1057;
+    pub const glGetProgramEnvParameterfvARB: u16 = 0x1058;
+    pub const glGetProgramLocalParameterdvARB: u16 = 0x1059;
+    pub const glGetProgramLocalParameterfvARB: u16 = 0x105A;
+    pub const glGetProgramivARB: u16 = 0x105B;
+    pub const glGetVertexAttribdvARB: u16 = 0x105C;
+    pub const glGetVertexAttribfvARB: u16 = 0x105D;
+    pub const glGetVertexAttribivARB: u16 = 0x105E;
+    pub const glIsProgramARB: u16 = 0x105F;
     pub const BASE: u16 = 0x1000;
-    pub const END: u16 = 0x1022;
+    pub const END: u16 = 0x1060;
 }
 
 /// Fonctions d'extension de l'hôte (absentes : `None`, l'appel est ignoré).
@@ -1734,6 +1796,68 @@ pub struct ExtFns {
     pub glGetFramebufferAttachmentParameterivEXT: Option<unsafe extern "C" fn(u32, u32, u32, *const c_void)>,
     pub glGenerateMipmapEXT: Option<unsafe extern "C" fn(u32)>,
     pub glBlitFramebufferEXT: Option<unsafe extern "C" fn(i32, i32, i32, i32, i32, i32, i32, i32, u32, u32)>,
+    pub glVertexAttrib1sARB: Option<unsafe extern "C" fn(u32, i16)>,
+    pub glVertexAttrib1svARB: Option<unsafe extern "C" fn(u32, *const c_void)>,
+    pub glVertexAttrib1fARB: Option<unsafe extern "C" fn(u32, f32)>,
+    pub glVertexAttrib1fvARB: Option<unsafe extern "C" fn(u32, *const c_void)>,
+    pub glVertexAttrib1dARB: Option<unsafe extern "C" fn(u32, f64)>,
+    pub glVertexAttrib1dvARB: Option<unsafe extern "C" fn(u32, *const c_void)>,
+    pub glVertexAttrib2sARB: Option<unsafe extern "C" fn(u32, i16, i16)>,
+    pub glVertexAttrib2svARB: Option<unsafe extern "C" fn(u32, *const c_void)>,
+    pub glVertexAttrib2fARB: Option<unsafe extern "C" fn(u32, f32, f32)>,
+    pub glVertexAttrib2fvARB: Option<unsafe extern "C" fn(u32, *const c_void)>,
+    pub glVertexAttrib2dARB: Option<unsafe extern "C" fn(u32, f64, f64)>,
+    pub glVertexAttrib2dvARB: Option<unsafe extern "C" fn(u32, *const c_void)>,
+    pub glVertexAttrib3sARB: Option<unsafe extern "C" fn(u32, i16, i16, i16)>,
+    pub glVertexAttrib3svARB: Option<unsafe extern "C" fn(u32, *const c_void)>,
+    pub glVertexAttrib3fARB: Option<unsafe extern "C" fn(u32, f32, f32, f32)>,
+    pub glVertexAttrib3fvARB: Option<unsafe extern "C" fn(u32, *const c_void)>,
+    pub glVertexAttrib3dARB: Option<unsafe extern "C" fn(u32, f64, f64, f64)>,
+    pub glVertexAttrib3dvARB: Option<unsafe extern "C" fn(u32, *const c_void)>,
+    pub glVertexAttrib4sARB: Option<unsafe extern "C" fn(u32, i16, i16, i16, i16)>,
+    pub glVertexAttrib4svARB: Option<unsafe extern "C" fn(u32, *const c_void)>,
+    pub glVertexAttrib4fARB: Option<unsafe extern "C" fn(u32, f32, f32, f32, f32)>,
+    pub glVertexAttrib4fvARB: Option<unsafe extern "C" fn(u32, *const c_void)>,
+    pub glVertexAttrib4dARB: Option<unsafe extern "C" fn(u32, f64, f64, f64, f64)>,
+    pub glVertexAttrib4dvARB: Option<unsafe extern "C" fn(u32, *const c_void)>,
+    pub glVertexAttrib4bvARB: Option<unsafe extern "C" fn(u32, *const c_void)>,
+    pub glVertexAttrib4NbvARB: Option<unsafe extern "C" fn(u32, *const c_void)>,
+    pub glVertexAttrib4ivARB: Option<unsafe extern "C" fn(u32, *const c_void)>,
+    pub glVertexAttrib4NivARB: Option<unsafe extern "C" fn(u32, *const c_void)>,
+    pub glVertexAttrib4ubvARB: Option<unsafe extern "C" fn(u32, *const c_void)>,
+    pub glVertexAttrib4NubvARB: Option<unsafe extern "C" fn(u32, *const c_void)>,
+    pub glVertexAttrib4usvARB: Option<unsafe extern "C" fn(u32, *const c_void)>,
+    pub glVertexAttrib4NusvARB: Option<unsafe extern "C" fn(u32, *const c_void)>,
+    pub glVertexAttrib4uivARB: Option<unsafe extern "C" fn(u32, *const c_void)>,
+    pub glVertexAttrib4NuivARB: Option<unsafe extern "C" fn(u32, *const c_void)>,
+    pub glVertexAttrib4NsvARB: Option<unsafe extern "C" fn(u32, *const c_void)>,
+    pub glVertexAttrib4NubARB: Option<unsafe extern "C" fn(u32, u8, u8, u8, u8)>,
+    pub glVertexAttribPointerARB: Option<unsafe extern "C" fn(u32, i32, u32, u8, i32, *const c_void)>,
+    pub glEnableVertexAttribArrayARB: Option<unsafe extern "C" fn(u32)>,
+    pub glDisableVertexAttribArrayARB: Option<unsafe extern "C" fn(u32)>,
+    pub glProgramStringARB: Option<unsafe extern "C" fn(u32, u32, i32, *const c_void)>,
+    pub glBindProgramARB: Option<unsafe extern "C" fn(u32, u32)>,
+    pub glDeleteProgramsARB: Option<unsafe extern "C" fn(i32, *const c_void)>,
+    pub glGenProgramsARB: Option<unsafe extern "C" fn(i32, *const c_void)>,
+    pub glProgramEnvParameter4dARB: Option<unsafe extern "C" fn(u32, u32, f64, f64, f64, f64)>,
+    pub glProgramEnvParameter4dvARB: Option<unsafe extern "C" fn(u32, u32, *const c_void)>,
+    pub glProgramEnvParameter4fARB: Option<unsafe extern "C" fn(u32, u32, f32, f32, f32, f32)>,
+    pub glProgramEnvParameter4fvARB: Option<unsafe extern "C" fn(u32, u32, *const c_void)>,
+    pub glProgramLocalParameter4dARB: Option<unsafe extern "C" fn(u32, u32, f64, f64, f64, f64)>,
+    pub glProgramLocalParameter4dvARB: Option<unsafe extern "C" fn(u32, u32, *const c_void)>,
+    pub glProgramLocalParameter4fARB: Option<unsafe extern "C" fn(u32, u32, f32, f32, f32, f32)>,
+    pub glProgramLocalParameter4fvARB: Option<unsafe extern "C" fn(u32, u32, *const c_void)>,
+    pub glProgramEnvParameters4fvEXT: Option<unsafe extern "C" fn(u32, u32, i32, *const c_void)>,
+    pub glProgramLocalParameters4fvEXT: Option<unsafe extern "C" fn(u32, u32, i32, *const c_void)>,
+    pub glGetProgramEnvParameterdvARB: Option<unsafe extern "C" fn(u32, u32, *const c_void)>,
+    pub glGetProgramEnvParameterfvARB: Option<unsafe extern "C" fn(u32, u32, *const c_void)>,
+    pub glGetProgramLocalParameterdvARB: Option<unsafe extern "C" fn(u32, u32, *const c_void)>,
+    pub glGetProgramLocalParameterfvARB: Option<unsafe extern "C" fn(u32, u32, *const c_void)>,
+    pub glGetProgramivARB: Option<unsafe extern "C" fn(u32, u32, *const c_void)>,
+    pub glGetVertexAttribdvARB: Option<unsafe extern "C" fn(u32, u32, *const c_void)>,
+    pub glGetVertexAttribfvARB: Option<unsafe extern "C" fn(u32, u32, *const c_void)>,
+    pub glGetVertexAttribivARB: Option<unsafe extern "C" fn(u32, u32, *const c_void)>,
+    pub glIsProgramARB: Option<unsafe extern "C" fn(u32) -> u8>,
 }
 
 /// Noms essayés chez l'hôte : le nom, puis sans suffixe de fabricant (cœur d'OpenGL).
@@ -1785,6 +1909,68 @@ impl ExtFns {
             s.glGetFramebufferAttachmentParameterivEXT = f("glGetFramebufferAttachmentParameterivEXT").map(|p| std::mem::transmute::<*const c_void, _>(p));
             s.glGenerateMipmapEXT = f("glGenerateMipmapEXT").map(|p| std::mem::transmute::<*const c_void, _>(p));
             s.glBlitFramebufferEXT = f("glBlitFramebufferEXT").map(|p| std::mem::transmute::<*const c_void, _>(p));
+            s.glVertexAttrib1sARB = f("glVertexAttrib1sARB").map(|p| std::mem::transmute::<*const c_void, _>(p));
+            s.glVertexAttrib1svARB = f("glVertexAttrib1svARB").map(|p| std::mem::transmute::<*const c_void, _>(p));
+            s.glVertexAttrib1fARB = f("glVertexAttrib1fARB").map(|p| std::mem::transmute::<*const c_void, _>(p));
+            s.glVertexAttrib1fvARB = f("glVertexAttrib1fvARB").map(|p| std::mem::transmute::<*const c_void, _>(p));
+            s.glVertexAttrib1dARB = f("glVertexAttrib1dARB").map(|p| std::mem::transmute::<*const c_void, _>(p));
+            s.glVertexAttrib1dvARB = f("glVertexAttrib1dvARB").map(|p| std::mem::transmute::<*const c_void, _>(p));
+            s.glVertexAttrib2sARB = f("glVertexAttrib2sARB").map(|p| std::mem::transmute::<*const c_void, _>(p));
+            s.glVertexAttrib2svARB = f("glVertexAttrib2svARB").map(|p| std::mem::transmute::<*const c_void, _>(p));
+            s.glVertexAttrib2fARB = f("glVertexAttrib2fARB").map(|p| std::mem::transmute::<*const c_void, _>(p));
+            s.glVertexAttrib2fvARB = f("glVertexAttrib2fvARB").map(|p| std::mem::transmute::<*const c_void, _>(p));
+            s.glVertexAttrib2dARB = f("glVertexAttrib2dARB").map(|p| std::mem::transmute::<*const c_void, _>(p));
+            s.glVertexAttrib2dvARB = f("glVertexAttrib2dvARB").map(|p| std::mem::transmute::<*const c_void, _>(p));
+            s.glVertexAttrib3sARB = f("glVertexAttrib3sARB").map(|p| std::mem::transmute::<*const c_void, _>(p));
+            s.glVertexAttrib3svARB = f("glVertexAttrib3svARB").map(|p| std::mem::transmute::<*const c_void, _>(p));
+            s.glVertexAttrib3fARB = f("glVertexAttrib3fARB").map(|p| std::mem::transmute::<*const c_void, _>(p));
+            s.glVertexAttrib3fvARB = f("glVertexAttrib3fvARB").map(|p| std::mem::transmute::<*const c_void, _>(p));
+            s.glVertexAttrib3dARB = f("glVertexAttrib3dARB").map(|p| std::mem::transmute::<*const c_void, _>(p));
+            s.glVertexAttrib3dvARB = f("glVertexAttrib3dvARB").map(|p| std::mem::transmute::<*const c_void, _>(p));
+            s.glVertexAttrib4sARB = f("glVertexAttrib4sARB").map(|p| std::mem::transmute::<*const c_void, _>(p));
+            s.glVertexAttrib4svARB = f("glVertexAttrib4svARB").map(|p| std::mem::transmute::<*const c_void, _>(p));
+            s.glVertexAttrib4fARB = f("glVertexAttrib4fARB").map(|p| std::mem::transmute::<*const c_void, _>(p));
+            s.glVertexAttrib4fvARB = f("glVertexAttrib4fvARB").map(|p| std::mem::transmute::<*const c_void, _>(p));
+            s.glVertexAttrib4dARB = f("glVertexAttrib4dARB").map(|p| std::mem::transmute::<*const c_void, _>(p));
+            s.glVertexAttrib4dvARB = f("glVertexAttrib4dvARB").map(|p| std::mem::transmute::<*const c_void, _>(p));
+            s.glVertexAttrib4bvARB = f("glVertexAttrib4bvARB").map(|p| std::mem::transmute::<*const c_void, _>(p));
+            s.glVertexAttrib4NbvARB = f("glVertexAttrib4NbvARB").map(|p| std::mem::transmute::<*const c_void, _>(p));
+            s.glVertexAttrib4ivARB = f("glVertexAttrib4ivARB").map(|p| std::mem::transmute::<*const c_void, _>(p));
+            s.glVertexAttrib4NivARB = f("glVertexAttrib4NivARB").map(|p| std::mem::transmute::<*const c_void, _>(p));
+            s.glVertexAttrib4ubvARB = f("glVertexAttrib4ubvARB").map(|p| std::mem::transmute::<*const c_void, _>(p));
+            s.glVertexAttrib4NubvARB = f("glVertexAttrib4NubvARB").map(|p| std::mem::transmute::<*const c_void, _>(p));
+            s.glVertexAttrib4usvARB = f("glVertexAttrib4usvARB").map(|p| std::mem::transmute::<*const c_void, _>(p));
+            s.glVertexAttrib4NusvARB = f("glVertexAttrib4NusvARB").map(|p| std::mem::transmute::<*const c_void, _>(p));
+            s.glVertexAttrib4uivARB = f("glVertexAttrib4uivARB").map(|p| std::mem::transmute::<*const c_void, _>(p));
+            s.glVertexAttrib4NuivARB = f("glVertexAttrib4NuivARB").map(|p| std::mem::transmute::<*const c_void, _>(p));
+            s.glVertexAttrib4NsvARB = f("glVertexAttrib4NsvARB").map(|p| std::mem::transmute::<*const c_void, _>(p));
+            s.glVertexAttrib4NubARB = f("glVertexAttrib4NubARB").map(|p| std::mem::transmute::<*const c_void, _>(p));
+            s.glVertexAttribPointerARB = f("glVertexAttribPointerARB").map(|p| std::mem::transmute::<*const c_void, _>(p));
+            s.glEnableVertexAttribArrayARB = f("glEnableVertexAttribArrayARB").map(|p| std::mem::transmute::<*const c_void, _>(p));
+            s.glDisableVertexAttribArrayARB = f("glDisableVertexAttribArrayARB").map(|p| std::mem::transmute::<*const c_void, _>(p));
+            s.glProgramStringARB = f("glProgramStringARB").map(|p| std::mem::transmute::<*const c_void, _>(p));
+            s.glBindProgramARB = f("glBindProgramARB").map(|p| std::mem::transmute::<*const c_void, _>(p));
+            s.glDeleteProgramsARB = f("glDeleteProgramsARB").map(|p| std::mem::transmute::<*const c_void, _>(p));
+            s.glGenProgramsARB = f("glGenProgramsARB").map(|p| std::mem::transmute::<*const c_void, _>(p));
+            s.glProgramEnvParameter4dARB = f("glProgramEnvParameter4dARB").map(|p| std::mem::transmute::<*const c_void, _>(p));
+            s.glProgramEnvParameter4dvARB = f("glProgramEnvParameter4dvARB").map(|p| std::mem::transmute::<*const c_void, _>(p));
+            s.glProgramEnvParameter4fARB = f("glProgramEnvParameter4fARB").map(|p| std::mem::transmute::<*const c_void, _>(p));
+            s.glProgramEnvParameter4fvARB = f("glProgramEnvParameter4fvARB").map(|p| std::mem::transmute::<*const c_void, _>(p));
+            s.glProgramLocalParameter4dARB = f("glProgramLocalParameter4dARB").map(|p| std::mem::transmute::<*const c_void, _>(p));
+            s.glProgramLocalParameter4dvARB = f("glProgramLocalParameter4dvARB").map(|p| std::mem::transmute::<*const c_void, _>(p));
+            s.glProgramLocalParameter4fARB = f("glProgramLocalParameter4fARB").map(|p| std::mem::transmute::<*const c_void, _>(p));
+            s.glProgramLocalParameter4fvARB = f("glProgramLocalParameter4fvARB").map(|p| std::mem::transmute::<*const c_void, _>(p));
+            s.glProgramEnvParameters4fvEXT = f("glProgramEnvParameters4fvEXT").map(|p| std::mem::transmute::<*const c_void, _>(p));
+            s.glProgramLocalParameters4fvEXT = f("glProgramLocalParameters4fvEXT").map(|p| std::mem::transmute::<*const c_void, _>(p));
+            s.glGetProgramEnvParameterdvARB = f("glGetProgramEnvParameterdvARB").map(|p| std::mem::transmute::<*const c_void, _>(p));
+            s.glGetProgramEnvParameterfvARB = f("glGetProgramEnvParameterfvARB").map(|p| std::mem::transmute::<*const c_void, _>(p));
+            s.glGetProgramLocalParameterdvARB = f("glGetProgramLocalParameterdvARB").map(|p| std::mem::transmute::<*const c_void, _>(p));
+            s.glGetProgramLocalParameterfvARB = f("glGetProgramLocalParameterfvARB").map(|p| std::mem::transmute::<*const c_void, _>(p));
+            s.glGetProgramivARB = f("glGetProgramivARB").map(|p| std::mem::transmute::<*const c_void, _>(p));
+            s.glGetVertexAttribdvARB = f("glGetVertexAttribdvARB").map(|p| std::mem::transmute::<*const c_void, _>(p));
+            s.glGetVertexAttribfvARB = f("glGetVertexAttribfvARB").map(|p| std::mem::transmute::<*const c_void, _>(p));
+            s.glGetVertexAttribivARB = f("glGetVertexAttribivARB").map(|p| std::mem::transmute::<*const c_void, _>(p));
+            s.glIsProgramARB = f("glIsProgramARB").map(|p| std::mem::transmute::<*const c_void, _>(p));
         }
         s
     }
@@ -1831,6 +2017,65 @@ impl ExtFns {
                 x if x == opx::glGetFramebufferAttachmentParameterivEXT => { let Some(fp) = self.glGetFramebufferAttachmentParameterivEXT else { return Some(0) }; let mut k = 0usize; let p_target = w(k); k += 1; let p_attachment = w(k); k += 1; let p_pname = w(k); k += 1; let params_at = w(k); k += 1; let mut params_out = vec![0u8; ((1).max(0) as usize) * 4]; let _ = k; (fp)(p_target, p_attachment, p_pname, params_out.as_mut_ptr().cast::<c_void>().cast_const()); if params_at != 0 { write(params_at, &params_out); } Some(0) }
                 x if x == opx::glGenerateMipmapEXT => { let Some(fp) = self.glGenerateMipmapEXT else { return Some(0) }; let mut k = 0usize; let p_target = w(k); k += 1; let _ = k; (fp)(p_target); Some(0) }
                 x if x == opx::glBlitFramebufferEXT => { let Some(fp) = self.glBlitFramebufferEXT else { return Some(0) }; let mut k = 0usize; let p_srcX0 = w(k) as i32; k += 1; let p_srcY0 = w(k) as i32; k += 1; let p_srcX1 = w(k) as i32; k += 1; let p_srcY1 = w(k) as i32; k += 1; let p_dstX0 = w(k) as i32; k += 1; let p_dstY0 = w(k) as i32; k += 1; let p_dstX1 = w(k) as i32; k += 1; let p_dstY1 = w(k) as i32; k += 1; let p_mask = w(k); k += 1; let p_filter = w(k); k += 1; let _ = k; (fp)(p_srcX0, p_srcY0, p_srcX1, p_srcY1, p_dstX0, p_dstY0, p_dstX1, p_dstY1, p_mask, p_filter); Some(0) }
+                x if x == opx::glVertexAttrib1sARB => { let Some(fp) = self.glVertexAttrib1sARB else { return Some(0) }; let mut k = 0usize; let p_index = w(k); k += 1; let p_x = w(k) as i16; k += 1; let _ = k; (fp)(p_index, p_x); Some(0) }
+                x if x == opx::glVertexAttrib1svARB => { let Some(fp) = self.glVertexAttrib1svARB else { return Some(0) }; let mut k = 0usize; let p_index = w(k); k += 1; let v_v: Vec<u8> = if w(k) == u32::MAX { let (at, n) = (w(k + 1), w(k + 2) as usize); k += 3; let mut v = vec![0u8; n]; if at != 0 { read(at, &mut v); } v } else { let n = w(k) as usize; let v: Vec<u8> = a.iter().skip(k + 1).flat_map(|x| x.to_le_bytes()).take(n).collect(); k += 1 + n.div_ceil(4); v }; let _ = k; (fp)(p_index, if v_v.is_empty() { std::ptr::null() } else { v_v.as_ptr().cast::<c_void>() }); Some(0) }
+                x if x == opx::glVertexAttrib1fARB => { let Some(fp) = self.glVertexAttrib1fARB else { return Some(0) }; let mut k = 0usize; let p_index = w(k); k += 1; let p_x = f32::from_bits(w(k)); k += 1; let _ = k; (fp)(p_index, p_x); Some(0) }
+                x if x == opx::glVertexAttrib1fvARB => { let Some(fp) = self.glVertexAttrib1fvARB else { return Some(0) }; let mut k = 0usize; let p_index = w(k); k += 1; let v_v: Vec<u8> = if w(k) == u32::MAX { let (at, n) = (w(k + 1), w(k + 2) as usize); k += 3; let mut v = vec![0u8; n]; if at != 0 { read(at, &mut v); } v } else { let n = w(k) as usize; let v: Vec<u8> = a.iter().skip(k + 1).flat_map(|x| x.to_le_bytes()).take(n).collect(); k += 1 + n.div_ceil(4); v }; let _ = k; (fp)(p_index, if v_v.is_empty() { std::ptr::null() } else { v_v.as_ptr().cast::<c_void>() }); Some(0) }
+                x if x == opx::glVertexAttrib1dARB => { let Some(fp) = self.glVertexAttrib1dARB else { return Some(0) }; let mut k = 0usize; let p_index = w(k); k += 1; let p_x = f64::from_bits(u64::from(w(k)) | u64::from(w(k + 1)) << 32); k += 2; let _ = k; (fp)(p_index, p_x); Some(0) }
+                x if x == opx::glVertexAttrib1dvARB => { let Some(fp) = self.glVertexAttrib1dvARB else { return Some(0) }; let mut k = 0usize; let p_index = w(k); k += 1; let v_v: Vec<u8> = if w(k) == u32::MAX { let (at, n) = (w(k + 1), w(k + 2) as usize); k += 3; let mut v = vec![0u8; n]; if at != 0 { read(at, &mut v); } v } else { let n = w(k) as usize; let v: Vec<u8> = a.iter().skip(k + 1).flat_map(|x| x.to_le_bytes()).take(n).collect(); k += 1 + n.div_ceil(4); v }; let _ = k; (fp)(p_index, if v_v.is_empty() { std::ptr::null() } else { v_v.as_ptr().cast::<c_void>() }); Some(0) }
+                x if x == opx::glVertexAttrib2sARB => { let Some(fp) = self.glVertexAttrib2sARB else { return Some(0) }; let mut k = 0usize; let p_index = w(k); k += 1; let p_x = w(k) as i16; k += 1; let p_y = w(k) as i16; k += 1; let _ = k; (fp)(p_index, p_x, p_y); Some(0) }
+                x if x == opx::glVertexAttrib2svARB => { let Some(fp) = self.glVertexAttrib2svARB else { return Some(0) }; let mut k = 0usize; let p_index = w(k); k += 1; let v_v: Vec<u8> = if w(k) == u32::MAX { let (at, n) = (w(k + 1), w(k + 2) as usize); k += 3; let mut v = vec![0u8; n]; if at != 0 { read(at, &mut v); } v } else { let n = w(k) as usize; let v: Vec<u8> = a.iter().skip(k + 1).flat_map(|x| x.to_le_bytes()).take(n).collect(); k += 1 + n.div_ceil(4); v }; let _ = k; (fp)(p_index, if v_v.is_empty() { std::ptr::null() } else { v_v.as_ptr().cast::<c_void>() }); Some(0) }
+                x if x == opx::glVertexAttrib2fARB => { let Some(fp) = self.glVertexAttrib2fARB else { return Some(0) }; let mut k = 0usize; let p_index = w(k); k += 1; let p_x = f32::from_bits(w(k)); k += 1; let p_y = f32::from_bits(w(k)); k += 1; let _ = k; (fp)(p_index, p_x, p_y); Some(0) }
+                x if x == opx::glVertexAttrib2fvARB => { let Some(fp) = self.glVertexAttrib2fvARB else { return Some(0) }; let mut k = 0usize; let p_index = w(k); k += 1; let v_v: Vec<u8> = if w(k) == u32::MAX { let (at, n) = (w(k + 1), w(k + 2) as usize); k += 3; let mut v = vec![0u8; n]; if at != 0 { read(at, &mut v); } v } else { let n = w(k) as usize; let v: Vec<u8> = a.iter().skip(k + 1).flat_map(|x| x.to_le_bytes()).take(n).collect(); k += 1 + n.div_ceil(4); v }; let _ = k; (fp)(p_index, if v_v.is_empty() { std::ptr::null() } else { v_v.as_ptr().cast::<c_void>() }); Some(0) }
+                x if x == opx::glVertexAttrib2dARB => { let Some(fp) = self.glVertexAttrib2dARB else { return Some(0) }; let mut k = 0usize; let p_index = w(k); k += 1; let p_x = f64::from_bits(u64::from(w(k)) | u64::from(w(k + 1)) << 32); k += 2; let p_y = f64::from_bits(u64::from(w(k)) | u64::from(w(k + 1)) << 32); k += 2; let _ = k; (fp)(p_index, p_x, p_y); Some(0) }
+                x if x == opx::glVertexAttrib2dvARB => { let Some(fp) = self.glVertexAttrib2dvARB else { return Some(0) }; let mut k = 0usize; let p_index = w(k); k += 1; let v_v: Vec<u8> = if w(k) == u32::MAX { let (at, n) = (w(k + 1), w(k + 2) as usize); k += 3; let mut v = vec![0u8; n]; if at != 0 { read(at, &mut v); } v } else { let n = w(k) as usize; let v: Vec<u8> = a.iter().skip(k + 1).flat_map(|x| x.to_le_bytes()).take(n).collect(); k += 1 + n.div_ceil(4); v }; let _ = k; (fp)(p_index, if v_v.is_empty() { std::ptr::null() } else { v_v.as_ptr().cast::<c_void>() }); Some(0) }
+                x if x == opx::glVertexAttrib3sARB => { let Some(fp) = self.glVertexAttrib3sARB else { return Some(0) }; let mut k = 0usize; let p_index = w(k); k += 1; let p_x = w(k) as i16; k += 1; let p_y = w(k) as i16; k += 1; let p_z = w(k) as i16; k += 1; let _ = k; (fp)(p_index, p_x, p_y, p_z); Some(0) }
+                x if x == opx::glVertexAttrib3svARB => { let Some(fp) = self.glVertexAttrib3svARB else { return Some(0) }; let mut k = 0usize; let p_index = w(k); k += 1; let v_v: Vec<u8> = if w(k) == u32::MAX { let (at, n) = (w(k + 1), w(k + 2) as usize); k += 3; let mut v = vec![0u8; n]; if at != 0 { read(at, &mut v); } v } else { let n = w(k) as usize; let v: Vec<u8> = a.iter().skip(k + 1).flat_map(|x| x.to_le_bytes()).take(n).collect(); k += 1 + n.div_ceil(4); v }; let _ = k; (fp)(p_index, if v_v.is_empty() { std::ptr::null() } else { v_v.as_ptr().cast::<c_void>() }); Some(0) }
+                x if x == opx::glVertexAttrib3fARB => { let Some(fp) = self.glVertexAttrib3fARB else { return Some(0) }; let mut k = 0usize; let p_index = w(k); k += 1; let p_x = f32::from_bits(w(k)); k += 1; let p_y = f32::from_bits(w(k)); k += 1; let p_z = f32::from_bits(w(k)); k += 1; let _ = k; (fp)(p_index, p_x, p_y, p_z); Some(0) }
+                x if x == opx::glVertexAttrib3fvARB => { let Some(fp) = self.glVertexAttrib3fvARB else { return Some(0) }; let mut k = 0usize; let p_index = w(k); k += 1; let v_v: Vec<u8> = if w(k) == u32::MAX { let (at, n) = (w(k + 1), w(k + 2) as usize); k += 3; let mut v = vec![0u8; n]; if at != 0 { read(at, &mut v); } v } else { let n = w(k) as usize; let v: Vec<u8> = a.iter().skip(k + 1).flat_map(|x| x.to_le_bytes()).take(n).collect(); k += 1 + n.div_ceil(4); v }; let _ = k; (fp)(p_index, if v_v.is_empty() { std::ptr::null() } else { v_v.as_ptr().cast::<c_void>() }); Some(0) }
+                x if x == opx::glVertexAttrib3dARB => { let Some(fp) = self.glVertexAttrib3dARB else { return Some(0) }; let mut k = 0usize; let p_index = w(k); k += 1; let p_x = f64::from_bits(u64::from(w(k)) | u64::from(w(k + 1)) << 32); k += 2; let p_y = f64::from_bits(u64::from(w(k)) | u64::from(w(k + 1)) << 32); k += 2; let p_z = f64::from_bits(u64::from(w(k)) | u64::from(w(k + 1)) << 32); k += 2; let _ = k; (fp)(p_index, p_x, p_y, p_z); Some(0) }
+                x if x == opx::glVertexAttrib3dvARB => { let Some(fp) = self.glVertexAttrib3dvARB else { return Some(0) }; let mut k = 0usize; let p_index = w(k); k += 1; let v_v: Vec<u8> = if w(k) == u32::MAX { let (at, n) = (w(k + 1), w(k + 2) as usize); k += 3; let mut v = vec![0u8; n]; if at != 0 { read(at, &mut v); } v } else { let n = w(k) as usize; let v: Vec<u8> = a.iter().skip(k + 1).flat_map(|x| x.to_le_bytes()).take(n).collect(); k += 1 + n.div_ceil(4); v }; let _ = k; (fp)(p_index, if v_v.is_empty() { std::ptr::null() } else { v_v.as_ptr().cast::<c_void>() }); Some(0) }
+                x if x == opx::glVertexAttrib4sARB => { let Some(fp) = self.glVertexAttrib4sARB else { return Some(0) }; let mut k = 0usize; let p_index = w(k); k += 1; let p_x = w(k) as i16; k += 1; let p_y = w(k) as i16; k += 1; let p_z = w(k) as i16; k += 1; let p_w = w(k) as i16; k += 1; let _ = k; (fp)(p_index, p_x, p_y, p_z, p_w); Some(0) }
+                x if x == opx::glVertexAttrib4svARB => { let Some(fp) = self.glVertexAttrib4svARB else { return Some(0) }; let mut k = 0usize; let p_index = w(k); k += 1; let v_v: Vec<u8> = if w(k) == u32::MAX { let (at, n) = (w(k + 1), w(k + 2) as usize); k += 3; let mut v = vec![0u8; n]; if at != 0 { read(at, &mut v); } v } else { let n = w(k) as usize; let v: Vec<u8> = a.iter().skip(k + 1).flat_map(|x| x.to_le_bytes()).take(n).collect(); k += 1 + n.div_ceil(4); v }; let _ = k; (fp)(p_index, if v_v.is_empty() { std::ptr::null() } else { v_v.as_ptr().cast::<c_void>() }); Some(0) }
+                x if x == opx::glVertexAttrib4fARB => { let Some(fp) = self.glVertexAttrib4fARB else { return Some(0) }; let mut k = 0usize; let p_index = w(k); k += 1; let p_x = f32::from_bits(w(k)); k += 1; let p_y = f32::from_bits(w(k)); k += 1; let p_z = f32::from_bits(w(k)); k += 1; let p_w = f32::from_bits(w(k)); k += 1; let _ = k; (fp)(p_index, p_x, p_y, p_z, p_w); Some(0) }
+                x if x == opx::glVertexAttrib4fvARB => { let Some(fp) = self.glVertexAttrib4fvARB else { return Some(0) }; let mut k = 0usize; let p_index = w(k); k += 1; let v_v: Vec<u8> = if w(k) == u32::MAX { let (at, n) = (w(k + 1), w(k + 2) as usize); k += 3; let mut v = vec![0u8; n]; if at != 0 { read(at, &mut v); } v } else { let n = w(k) as usize; let v: Vec<u8> = a.iter().skip(k + 1).flat_map(|x| x.to_le_bytes()).take(n).collect(); k += 1 + n.div_ceil(4); v }; let _ = k; (fp)(p_index, if v_v.is_empty() { std::ptr::null() } else { v_v.as_ptr().cast::<c_void>() }); Some(0) }
+                x if x == opx::glVertexAttrib4dARB => { let Some(fp) = self.glVertexAttrib4dARB else { return Some(0) }; let mut k = 0usize; let p_index = w(k); k += 1; let p_x = f64::from_bits(u64::from(w(k)) | u64::from(w(k + 1)) << 32); k += 2; let p_y = f64::from_bits(u64::from(w(k)) | u64::from(w(k + 1)) << 32); k += 2; let p_z = f64::from_bits(u64::from(w(k)) | u64::from(w(k + 1)) << 32); k += 2; let p_w = f64::from_bits(u64::from(w(k)) | u64::from(w(k + 1)) << 32); k += 2; let _ = k; (fp)(p_index, p_x, p_y, p_z, p_w); Some(0) }
+                x if x == opx::glVertexAttrib4dvARB => { let Some(fp) = self.glVertexAttrib4dvARB else { return Some(0) }; let mut k = 0usize; let p_index = w(k); k += 1; let v_v: Vec<u8> = if w(k) == u32::MAX { let (at, n) = (w(k + 1), w(k + 2) as usize); k += 3; let mut v = vec![0u8; n]; if at != 0 { read(at, &mut v); } v } else { let n = w(k) as usize; let v: Vec<u8> = a.iter().skip(k + 1).flat_map(|x| x.to_le_bytes()).take(n).collect(); k += 1 + n.div_ceil(4); v }; let _ = k; (fp)(p_index, if v_v.is_empty() { std::ptr::null() } else { v_v.as_ptr().cast::<c_void>() }); Some(0) }
+                x if x == opx::glVertexAttrib4bvARB => { let Some(fp) = self.glVertexAttrib4bvARB else { return Some(0) }; let mut k = 0usize; let p_index = w(k); k += 1; let v_v: Vec<u8> = if w(k) == u32::MAX { let (at, n) = (w(k + 1), w(k + 2) as usize); k += 3; let mut v = vec![0u8; n]; if at != 0 { read(at, &mut v); } v } else { let n = w(k) as usize; let v: Vec<u8> = a.iter().skip(k + 1).flat_map(|x| x.to_le_bytes()).take(n).collect(); k += 1 + n.div_ceil(4); v }; let _ = k; (fp)(p_index, if v_v.is_empty() { std::ptr::null() } else { v_v.as_ptr().cast::<c_void>() }); Some(0) }
+                x if x == opx::glVertexAttrib4NbvARB => { let Some(fp) = self.glVertexAttrib4NbvARB else { return Some(0) }; let mut k = 0usize; let p_index = w(k); k += 1; let v_v: Vec<u8> = if w(k) == u32::MAX { let (at, n) = (w(k + 1), w(k + 2) as usize); k += 3; let mut v = vec![0u8; n]; if at != 0 { read(at, &mut v); } v } else { let n = w(k) as usize; let v: Vec<u8> = a.iter().skip(k + 1).flat_map(|x| x.to_le_bytes()).take(n).collect(); k += 1 + n.div_ceil(4); v }; let _ = k; (fp)(p_index, if v_v.is_empty() { std::ptr::null() } else { v_v.as_ptr().cast::<c_void>() }); Some(0) }
+                x if x == opx::glVertexAttrib4ivARB => { let Some(fp) = self.glVertexAttrib4ivARB else { return Some(0) }; let mut k = 0usize; let p_index = w(k); k += 1; let v_v: Vec<u8> = if w(k) == u32::MAX { let (at, n) = (w(k + 1), w(k + 2) as usize); k += 3; let mut v = vec![0u8; n]; if at != 0 { read(at, &mut v); } v } else { let n = w(k) as usize; let v: Vec<u8> = a.iter().skip(k + 1).flat_map(|x| x.to_le_bytes()).take(n).collect(); k += 1 + n.div_ceil(4); v }; let _ = k; (fp)(p_index, if v_v.is_empty() { std::ptr::null() } else { v_v.as_ptr().cast::<c_void>() }); Some(0) }
+                x if x == opx::glVertexAttrib4NivARB => { let Some(fp) = self.glVertexAttrib4NivARB else { return Some(0) }; let mut k = 0usize; let p_index = w(k); k += 1; let v_v: Vec<u8> = if w(k) == u32::MAX { let (at, n) = (w(k + 1), w(k + 2) as usize); k += 3; let mut v = vec![0u8; n]; if at != 0 { read(at, &mut v); } v } else { let n = w(k) as usize; let v: Vec<u8> = a.iter().skip(k + 1).flat_map(|x| x.to_le_bytes()).take(n).collect(); k += 1 + n.div_ceil(4); v }; let _ = k; (fp)(p_index, if v_v.is_empty() { std::ptr::null() } else { v_v.as_ptr().cast::<c_void>() }); Some(0) }
+                x if x == opx::glVertexAttrib4ubvARB => { let Some(fp) = self.glVertexAttrib4ubvARB else { return Some(0) }; let mut k = 0usize; let p_index = w(k); k += 1; let v_v: Vec<u8> = if w(k) == u32::MAX { let (at, n) = (w(k + 1), w(k + 2) as usize); k += 3; let mut v = vec![0u8; n]; if at != 0 { read(at, &mut v); } v } else { let n = w(k) as usize; let v: Vec<u8> = a.iter().skip(k + 1).flat_map(|x| x.to_le_bytes()).take(n).collect(); k += 1 + n.div_ceil(4); v }; let _ = k; (fp)(p_index, if v_v.is_empty() { std::ptr::null() } else { v_v.as_ptr().cast::<c_void>() }); Some(0) }
+                x if x == opx::glVertexAttrib4NubvARB => { let Some(fp) = self.glVertexAttrib4NubvARB else { return Some(0) }; let mut k = 0usize; let p_index = w(k); k += 1; let v_v: Vec<u8> = if w(k) == u32::MAX { let (at, n) = (w(k + 1), w(k + 2) as usize); k += 3; let mut v = vec![0u8; n]; if at != 0 { read(at, &mut v); } v } else { let n = w(k) as usize; let v: Vec<u8> = a.iter().skip(k + 1).flat_map(|x| x.to_le_bytes()).take(n).collect(); k += 1 + n.div_ceil(4); v }; let _ = k; (fp)(p_index, if v_v.is_empty() { std::ptr::null() } else { v_v.as_ptr().cast::<c_void>() }); Some(0) }
+                x if x == opx::glVertexAttrib4usvARB => { let Some(fp) = self.glVertexAttrib4usvARB else { return Some(0) }; let mut k = 0usize; let p_index = w(k); k += 1; let v_v: Vec<u8> = if w(k) == u32::MAX { let (at, n) = (w(k + 1), w(k + 2) as usize); k += 3; let mut v = vec![0u8; n]; if at != 0 { read(at, &mut v); } v } else { let n = w(k) as usize; let v: Vec<u8> = a.iter().skip(k + 1).flat_map(|x| x.to_le_bytes()).take(n).collect(); k += 1 + n.div_ceil(4); v }; let _ = k; (fp)(p_index, if v_v.is_empty() { std::ptr::null() } else { v_v.as_ptr().cast::<c_void>() }); Some(0) }
+                x if x == opx::glVertexAttrib4NusvARB => { let Some(fp) = self.glVertexAttrib4NusvARB else { return Some(0) }; let mut k = 0usize; let p_index = w(k); k += 1; let v_v: Vec<u8> = if w(k) == u32::MAX { let (at, n) = (w(k + 1), w(k + 2) as usize); k += 3; let mut v = vec![0u8; n]; if at != 0 { read(at, &mut v); } v } else { let n = w(k) as usize; let v: Vec<u8> = a.iter().skip(k + 1).flat_map(|x| x.to_le_bytes()).take(n).collect(); k += 1 + n.div_ceil(4); v }; let _ = k; (fp)(p_index, if v_v.is_empty() { std::ptr::null() } else { v_v.as_ptr().cast::<c_void>() }); Some(0) }
+                x if x == opx::glVertexAttrib4uivARB => { let Some(fp) = self.glVertexAttrib4uivARB else { return Some(0) }; let mut k = 0usize; let p_index = w(k); k += 1; let v_v: Vec<u8> = if w(k) == u32::MAX { let (at, n) = (w(k + 1), w(k + 2) as usize); k += 3; let mut v = vec![0u8; n]; if at != 0 { read(at, &mut v); } v } else { let n = w(k) as usize; let v: Vec<u8> = a.iter().skip(k + 1).flat_map(|x| x.to_le_bytes()).take(n).collect(); k += 1 + n.div_ceil(4); v }; let _ = k; (fp)(p_index, if v_v.is_empty() { std::ptr::null() } else { v_v.as_ptr().cast::<c_void>() }); Some(0) }
+                x if x == opx::glVertexAttrib4NuivARB => { let Some(fp) = self.glVertexAttrib4NuivARB else { return Some(0) }; let mut k = 0usize; let p_index = w(k); k += 1; let v_v: Vec<u8> = if w(k) == u32::MAX { let (at, n) = (w(k + 1), w(k + 2) as usize); k += 3; let mut v = vec![0u8; n]; if at != 0 { read(at, &mut v); } v } else { let n = w(k) as usize; let v: Vec<u8> = a.iter().skip(k + 1).flat_map(|x| x.to_le_bytes()).take(n).collect(); k += 1 + n.div_ceil(4); v }; let _ = k; (fp)(p_index, if v_v.is_empty() { std::ptr::null() } else { v_v.as_ptr().cast::<c_void>() }); Some(0) }
+                x if x == opx::glVertexAttrib4NsvARB => { let Some(fp) = self.glVertexAttrib4NsvARB else { return Some(0) }; let mut k = 0usize; let p_index = w(k); k += 1; let v_v: Vec<u8> = if w(k) == u32::MAX { let (at, n) = (w(k + 1), w(k + 2) as usize); k += 3; let mut v = vec![0u8; n]; if at != 0 { read(at, &mut v); } v } else { let n = w(k) as usize; let v: Vec<u8> = a.iter().skip(k + 1).flat_map(|x| x.to_le_bytes()).take(n).collect(); k += 1 + n.div_ceil(4); v }; let _ = k; (fp)(p_index, if v_v.is_empty() { std::ptr::null() } else { v_v.as_ptr().cast::<c_void>() }); Some(0) }
+                x if x == opx::glVertexAttrib4NubARB => { let Some(fp) = self.glVertexAttrib4NubARB else { return Some(0) }; let mut k = 0usize; let p_index = w(k); k += 1; let p_x = w(k) as u8; k += 1; let p_y = w(k) as u8; k += 1; let p_z = w(k) as u8; k += 1; let p_w = w(k) as u8; k += 1; let _ = k; (fp)(p_index, p_x, p_y, p_z, p_w); Some(0) }
+                x if x == opx::glProgramStringARB => { let Some(fp) = self.glProgramStringARB else { return Some(0) }; let mut k = 0usize; let p_target = w(k); k += 1; let p_format = w(k); k += 1; let p_len = w(k) as i32; k += 1; let string_v: Vec<u8> = if w(k) == u32::MAX { let (at, n) = (w(k + 1), w(k + 2) as usize); k += 3; let mut v = vec![0u8; n]; if at != 0 { read(at, &mut v); } v } else { let n = w(k) as usize; let v: Vec<u8> = a.iter().skip(k + 1).flat_map(|x| x.to_le_bytes()).take(n).collect(); k += 1 + n.div_ceil(4); v }; let _ = k; (fp)(p_target, p_format, p_len, if string_v.is_empty() { std::ptr::null() } else { string_v.as_ptr().cast::<c_void>() }); Some(0) }
+                x if x == opx::glBindProgramARB => { let Some(fp) = self.glBindProgramARB else { return Some(0) }; let mut k = 0usize; let p_target = w(k); k += 1; let p_program = w(k); k += 1; let _ = k; (fp)(p_target, p_program); Some(0) }
+                x if x == opx::glDeleteProgramsARB => { let Some(fp) = self.glDeleteProgramsARB else { return Some(0) }; let mut k = 0usize; let p_n = w(k) as i32; k += 1; let programs_v: Vec<u8> = if w(k) == u32::MAX { let (at, n) = (w(k + 1), w(k + 2) as usize); k += 3; let mut v = vec![0u8; n]; if at != 0 { read(at, &mut v); } v } else { let n = w(k) as usize; let v: Vec<u8> = a.iter().skip(k + 1).flat_map(|x| x.to_le_bytes()).take(n).collect(); k += 1 + n.div_ceil(4); v }; let _ = k; (fp)(p_n, if programs_v.is_empty() { std::ptr::null() } else { programs_v.as_ptr().cast::<c_void>() }); Some(0) }
+                x if x == opx::glGenProgramsARB => { let Some(fp) = self.glGenProgramsARB else { return Some(0) }; let mut k = 0usize; let p_n = w(k) as i32; k += 1; let programs_at = w(k); k += 1; let mut programs_out = vec![0u8; (((p_n as i64)).max(0) as usize) * 4]; let _ = k; (fp)(p_n, programs_out.as_mut_ptr().cast::<c_void>().cast_const()); if programs_at != 0 { write(programs_at, &programs_out); } Some(0) }
+                x if x == opx::glProgramEnvParameter4dARB => { let Some(fp) = self.glProgramEnvParameter4dARB else { return Some(0) }; let mut k = 0usize; let p_target = w(k); k += 1; let p_index = w(k); k += 1; let p_x = f64::from_bits(u64::from(w(k)) | u64::from(w(k + 1)) << 32); k += 2; let p_y = f64::from_bits(u64::from(w(k)) | u64::from(w(k + 1)) << 32); k += 2; let p_z = f64::from_bits(u64::from(w(k)) | u64::from(w(k + 1)) << 32); k += 2; let p_w = f64::from_bits(u64::from(w(k)) | u64::from(w(k + 1)) << 32); k += 2; let _ = k; (fp)(p_target, p_index, p_x, p_y, p_z, p_w); Some(0) }
+                x if x == opx::glProgramEnvParameter4dvARB => { let Some(fp) = self.glProgramEnvParameter4dvARB else { return Some(0) }; let mut k = 0usize; let p_target = w(k); k += 1; let p_index = w(k); k += 1; let params_v: Vec<u8> = if w(k) == u32::MAX { let (at, n) = (w(k + 1), w(k + 2) as usize); k += 3; let mut v = vec![0u8; n]; if at != 0 { read(at, &mut v); } v } else { let n = w(k) as usize; let v: Vec<u8> = a.iter().skip(k + 1).flat_map(|x| x.to_le_bytes()).take(n).collect(); k += 1 + n.div_ceil(4); v }; let _ = k; (fp)(p_target, p_index, if params_v.is_empty() { std::ptr::null() } else { params_v.as_ptr().cast::<c_void>() }); Some(0) }
+                x if x == opx::glProgramEnvParameter4fARB => { let Some(fp) = self.glProgramEnvParameter4fARB else { return Some(0) }; let mut k = 0usize; let p_target = w(k); k += 1; let p_index = w(k); k += 1; let p_x = f32::from_bits(w(k)); k += 1; let p_y = f32::from_bits(w(k)); k += 1; let p_z = f32::from_bits(w(k)); k += 1; let p_w = f32::from_bits(w(k)); k += 1; let _ = k; (fp)(p_target, p_index, p_x, p_y, p_z, p_w); Some(0) }
+                x if x == opx::glProgramEnvParameter4fvARB => { let Some(fp) = self.glProgramEnvParameter4fvARB else { return Some(0) }; let mut k = 0usize; let p_target = w(k); k += 1; let p_index = w(k); k += 1; let params_v: Vec<u8> = if w(k) == u32::MAX { let (at, n) = (w(k + 1), w(k + 2) as usize); k += 3; let mut v = vec![0u8; n]; if at != 0 { read(at, &mut v); } v } else { let n = w(k) as usize; let v: Vec<u8> = a.iter().skip(k + 1).flat_map(|x| x.to_le_bytes()).take(n).collect(); k += 1 + n.div_ceil(4); v }; let _ = k; (fp)(p_target, p_index, if params_v.is_empty() { std::ptr::null() } else { params_v.as_ptr().cast::<c_void>() }); Some(0) }
+                x if x == opx::glProgramLocalParameter4dARB => { let Some(fp) = self.glProgramLocalParameter4dARB else { return Some(0) }; let mut k = 0usize; let p_target = w(k); k += 1; let p_index = w(k); k += 1; let p_x = f64::from_bits(u64::from(w(k)) | u64::from(w(k + 1)) << 32); k += 2; let p_y = f64::from_bits(u64::from(w(k)) | u64::from(w(k + 1)) << 32); k += 2; let p_z = f64::from_bits(u64::from(w(k)) | u64::from(w(k + 1)) << 32); k += 2; let p_w = f64::from_bits(u64::from(w(k)) | u64::from(w(k + 1)) << 32); k += 2; let _ = k; (fp)(p_target, p_index, p_x, p_y, p_z, p_w); Some(0) }
+                x if x == opx::glProgramLocalParameter4dvARB => { let Some(fp) = self.glProgramLocalParameter4dvARB else { return Some(0) }; let mut k = 0usize; let p_target = w(k); k += 1; let p_index = w(k); k += 1; let params_v: Vec<u8> = if w(k) == u32::MAX { let (at, n) = (w(k + 1), w(k + 2) as usize); k += 3; let mut v = vec![0u8; n]; if at != 0 { read(at, &mut v); } v } else { let n = w(k) as usize; let v: Vec<u8> = a.iter().skip(k + 1).flat_map(|x| x.to_le_bytes()).take(n).collect(); k += 1 + n.div_ceil(4); v }; let _ = k; (fp)(p_target, p_index, if params_v.is_empty() { std::ptr::null() } else { params_v.as_ptr().cast::<c_void>() }); Some(0) }
+                x if x == opx::glProgramLocalParameter4fARB => { let Some(fp) = self.glProgramLocalParameter4fARB else { return Some(0) }; let mut k = 0usize; let p_target = w(k); k += 1; let p_index = w(k); k += 1; let p_x = f32::from_bits(w(k)); k += 1; let p_y = f32::from_bits(w(k)); k += 1; let p_z = f32::from_bits(w(k)); k += 1; let p_w = f32::from_bits(w(k)); k += 1; let _ = k; (fp)(p_target, p_index, p_x, p_y, p_z, p_w); Some(0) }
+                x if x == opx::glProgramLocalParameter4fvARB => { let Some(fp) = self.glProgramLocalParameter4fvARB else { return Some(0) }; let mut k = 0usize; let p_target = w(k); k += 1; let p_index = w(k); k += 1; let params_v: Vec<u8> = if w(k) == u32::MAX { let (at, n) = (w(k + 1), w(k + 2) as usize); k += 3; let mut v = vec![0u8; n]; if at != 0 { read(at, &mut v); } v } else { let n = w(k) as usize; let v: Vec<u8> = a.iter().skip(k + 1).flat_map(|x| x.to_le_bytes()).take(n).collect(); k += 1 + n.div_ceil(4); v }; let _ = k; (fp)(p_target, p_index, if params_v.is_empty() { std::ptr::null() } else { params_v.as_ptr().cast::<c_void>() }); Some(0) }
+                x if x == opx::glProgramEnvParameters4fvEXT => { let Some(fp) = self.glProgramEnvParameters4fvEXT else { return Some(0) }; let mut k = 0usize; let p_target = w(k); k += 1; let p_index = w(k); k += 1; let p_count = w(k) as i32; k += 1; let params_v: Vec<u8> = if w(k) == u32::MAX { let (at, n) = (w(k + 1), w(k + 2) as usize); k += 3; let mut v = vec![0u8; n]; if at != 0 { read(at, &mut v); } v } else { let n = w(k) as usize; let v: Vec<u8> = a.iter().skip(k + 1).flat_map(|x| x.to_le_bytes()).take(n).collect(); k += 1 + n.div_ceil(4); v }; let _ = k; (fp)(p_target, p_index, p_count, if params_v.is_empty() { std::ptr::null() } else { params_v.as_ptr().cast::<c_void>() }); Some(0) }
+                x if x == opx::glProgramLocalParameters4fvEXT => { let Some(fp) = self.glProgramLocalParameters4fvEXT else { return Some(0) }; let mut k = 0usize; let p_target = w(k); k += 1; let p_index = w(k); k += 1; let p_count = w(k) as i32; k += 1; let params_v: Vec<u8> = if w(k) == u32::MAX { let (at, n) = (w(k + 1), w(k + 2) as usize); k += 3; let mut v = vec![0u8; n]; if at != 0 { read(at, &mut v); } v } else { let n = w(k) as usize; let v: Vec<u8> = a.iter().skip(k + 1).flat_map(|x| x.to_le_bytes()).take(n).collect(); k += 1 + n.div_ceil(4); v }; let _ = k; (fp)(p_target, p_index, p_count, if params_v.is_empty() { std::ptr::null() } else { params_v.as_ptr().cast::<c_void>() }); Some(0) }
+                x if x == opx::glGetProgramEnvParameterdvARB => { let Some(fp) = self.glGetProgramEnvParameterdvARB else { return Some(0) }; let mut k = 0usize; let p_target = w(k); k += 1; let p_index = w(k); k += 1; let params_at = w(k); k += 1; let mut params_out = vec![0u8; ((4).max(0) as usize) * 8]; let _ = k; (fp)(p_target, p_index, params_out.as_mut_ptr().cast::<c_void>().cast_const()); if params_at != 0 { write(params_at, &params_out); } Some(0) }
+                x if x == opx::glGetProgramEnvParameterfvARB => { let Some(fp) = self.glGetProgramEnvParameterfvARB else { return Some(0) }; let mut k = 0usize; let p_target = w(k); k += 1; let p_index = w(k); k += 1; let params_at = w(k); k += 1; let mut params_out = vec![0u8; ((4).max(0) as usize) * 4]; let _ = k; (fp)(p_target, p_index, params_out.as_mut_ptr().cast::<c_void>().cast_const()); if params_at != 0 { write(params_at, &params_out); } Some(0) }
+                x if x == opx::glGetProgramLocalParameterdvARB => { let Some(fp) = self.glGetProgramLocalParameterdvARB else { return Some(0) }; let mut k = 0usize; let p_target = w(k); k += 1; let p_index = w(k); k += 1; let params_at = w(k); k += 1; let mut params_out = vec![0u8; ((4).max(0) as usize) * 8]; let _ = k; (fp)(p_target, p_index, params_out.as_mut_ptr().cast::<c_void>().cast_const()); if params_at != 0 { write(params_at, &params_out); } Some(0) }
+                x if x == opx::glGetProgramLocalParameterfvARB => { let Some(fp) = self.glGetProgramLocalParameterfvARB else { return Some(0) }; let mut k = 0usize; let p_target = w(k); k += 1; let p_index = w(k); k += 1; let params_at = w(k); k += 1; let mut params_out = vec![0u8; ((4).max(0) as usize) * 4]; let _ = k; (fp)(p_target, p_index, params_out.as_mut_ptr().cast::<c_void>().cast_const()); if params_at != 0 { write(params_at, &params_out); } Some(0) }
+                x if x == opx::glGetProgramivARB => { let Some(fp) = self.glGetProgramivARB else { return Some(0) }; let mut k = 0usize; let p_target = w(k); k += 1; let p_pname = w(k); k += 1; let params_at = w(k); k += 1; let mut params_out = vec![0u8; ((1).max(0) as usize) * 4]; let _ = k; (fp)(p_target, p_pname, params_out.as_mut_ptr().cast::<c_void>().cast_const()); if params_at != 0 { write(params_at, &params_out); } Some(0) }
+                x if x == opx::glGetVertexAttribdvARB => { let Some(fp) = self.glGetVertexAttribdvARB else { return Some(0) }; let mut k = 0usize; let p_index = w(k); k += 1; let p_pname = w(k); k += 1; let params_at = w(k); k += 1; let mut params_out = vec![0u8; ((4).max(0) as usize) * 8]; let _ = k; (fp)(p_index, p_pname, params_out.as_mut_ptr().cast::<c_void>().cast_const()); if params_at != 0 { write(params_at, &params_out); } Some(0) }
+                x if x == opx::glGetVertexAttribfvARB => { let Some(fp) = self.glGetVertexAttribfvARB else { return Some(0) }; let mut k = 0usize; let p_index = w(k); k += 1; let p_pname = w(k); k += 1; let params_at = w(k); k += 1; let mut params_out = vec![0u8; ((4).max(0) as usize) * 4]; let _ = k; (fp)(p_index, p_pname, params_out.as_mut_ptr().cast::<c_void>().cast_const()); if params_at != 0 { write(params_at, &params_out); } Some(0) }
+                x if x == opx::glGetVertexAttribivARB => { let Some(fp) = self.glGetVertexAttribivARB else { return Some(0) }; let mut k = 0usize; let p_index = w(k); k += 1; let p_pname = w(k); k += 1; let params_at = w(k); k += 1; let mut params_out = vec![0u8; ((4).max(0) as usize) * 4]; let _ = k; (fp)(p_index, p_pname, params_out.as_mut_ptr().cast::<c_void>().cast_const()); if params_at != 0 { write(params_at, &params_out); } Some(0) }
+                x if x == opx::glIsProgramARB => { let Some(fp) = self.glIsProgramARB else { return Some(0) }; let mut k = 0usize; let p_program = w(k); k += 1; let _ = k; let r = (fp)(p_program); Some(u32::from(r)) }
                 _ => None,
             }
         }
