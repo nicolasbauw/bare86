@@ -1206,3 +1206,21 @@ Doute de l'utilisateur : des dossiers de `DEMOSGRP` oubliés (exemple : CD 28, C
   (sauf collection : `.BAT` partagé ou exécutable demandé précisément) ou des paramètres. Prép. (SETUP) signalée dans le nom.
 - Vérifié : R_TV (`--mips 60`), rpl_star (`| dos4gw.exe movie.exe` → écran IMS ; sans profil « No DPMI host present »),
   `./movie.exe` par binfmt. À régénérer après de nouveaux balayages.
+
+### Retained mode, AVIFIL32, DKRNL32 (2026-11-28, nuit) — fork HX .27, DirectX 7a
+- **lbt** : PAS réglé. D3DX 7 (lié statiquement) crée un 2e périphérique Direct3D sur le même objet DirectDraw (contexte de rendu
+  dans une texture) ; la DirectDraw de Wine refuse (« Only one Direct3D device per DirectDraw object supported », encore dans Wine
+  actuel). Méthode : point d'arrêt `BARE86_HWBP` sur `_CxxThrowException`, objet levé = « _Create3DDevice - Could not create D3D
+  device » ; puis wine9x de débogage (`git worktree` + `config.mk.debug`, sous-modules nocrt/pthread9x à copier).
+- **Gagnées (0 → …)** : radiance 103 (jusqu'au bout), spacemess 33, orion « Purple » 208 (jusqu'au bout, profil `--ddraw wine` :
+  exe compressé), MADNESS 29.
+  * `d3drm.dll`/`d3dxof.dll` natives de Microsoft (DirectX 7.0a, `DX7Aeng.exe`, copie Wayback de download.microsoft.com, identiques
+    au DX7a français du CD 55) au-dessus de la DirectDraw de wine9x ; Bare86 les télécharge (`ensure_dx7`).
+  * Fork HX **.27** : DKRNL32 (projection de fichier : le pointeur du handle dupliqué est partagé avec le programme → sauvé/rétabli ;
+    `FindResource` d'un nom illisible → introuvable), MSVFW32 (`IC…` sans compresseur), WINMM (`mixerGetID`), AVIFIL32 (nouvelle,
+    sans AVI). Bare86 `c93a7d0`.
+- Non-régression (`scan-win12reg`, `scan-d3d12`, puis relances une à une `scan-reg5old`/`scan-reg5new`) : pas de recul imputable ;
+  rzr-fn2 ne fait plus de triple faute (45). tatsu : « HLT with IF=0 » aussi avant (à instruire).
+- Profils : orion (Entrée, `--ddraw wine`), radiance, spacemess (Entrée) ; base de profils 964.
+- Sauvegarde des téléchargements tiers : `tools/archive-downloads.py`, sur le Seagate et SamData (« Bare86 - archives tierces »).
+- Reste : lbt (2e périphérique D3D), tatsu, DINPUT8, flush ; neveragain trop rapide.
