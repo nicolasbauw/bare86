@@ -1138,6 +1138,29 @@ Les démos DOS sont majoritaires jusqu'à fin 1998 (tableau « Part des démos W
 - Non-régression : Doom 152 tics, GLQuake 59.7 fps, Quake II 3571 swaps, 9 démos D3D stables, 185 tests.
 - Reste : VBO (neveragain, lbt), tatsu, retained mode, DINPUT8, AVIFIL32, plastique, flush.
 
+### VBO et WM_PAINT (2026-11-28, soir)
+- **GL_ARB_vertex_buffer_object** (`f30aa88`) : émulé dans l'`opengl32.dll` invitée (tampons dans le tas du programme ;
+  décalages convertis en adresses avant l'envoi, `XLATE` de gen.py ; `glMapBuffer`/`MapBufferRange` rendent la mémoire même ;
+  liaisons servies par `glGetIntegerv` de la DLL). wined3d s'en sert. Limite : un tampon agrandi par `glBufferData` peut
+  changer d'adresse (pointeurs donnés avant périmés).
+- **neveragain tourne jusqu'au bout** (journal `3dbklog.txt` identique à celui de l'auteur, présent dans l'archive). Les VBO
+  n'étaient pas son verrou : (1) `Lock` de wine9x (corrigé dans NOTRE fork de wine9x, `winedd.dll`, PAS ENCORE PUBLIÉ : Bare86
+  télécharge l'officiel → neveragain échoue encore en balayage, « error!: locking surface ») ; (2) sa boucle
+  `GetMessage`/`DispatchMessage`/image compte sur le WM_PAINT que Windows régénère tant que la fenêtre n'est pas validée
+  (sa WndProc rend 1 sans `DefWindowProc`) : fork HX **.26** (`f8d20c3`, Bare86 `137483a`), `GetMessage` rend WM_PAINT
+  à nouveau quand la file est vide. Première version (repost dans `DispatchMessage`) REFUSÉE : elle affamait les boucles
+  `PeekMessage` (relances une à une, `scan-reg4old`/`scan-reg4new` : taste 57 → 10, whiskey 36 → 3, yxskaft 56 → 17) ;
+  version retenue : 56/34/57/59 (`scan-reg4new2`), comme la .25.
+- Balayages : `scan-win10reg` (81 démos, première version de DUSER32 : à ne pas prendre comme référence) ; `scan-d3d2`
+  (27 démos D3D, nouvelle opengl32) : flt_vodka 59, fosfaatti 48, species 59, blakn 33, kings 30, plastique 18, tatsu 5 ;
+  silents « HLT with IF=0 » à 97 s après 36 scènes, rzr-fn2 triple faute (connue).
+- **lbt** (anal_probejection) : inchangé ; D3DX 7 lié statiquement, son contexte échoue juste après les surfaces 640×480
+  (messages par `OutputDebugString`) : à instruire avec la DKRNL32 de débogage.
+- Méthode : `tools/tryitem.py --out DOSSIER` garde le dossier de travail ; y déposer `winedd.dll` (sous `dddraw.dll`) et
+  `wined3d.dll` du fork wine9x (`ddraw_98.dll` n'est qu'une enveloppe), ou `/tmp/hx-build/dkrnl32dbg/out/DKRNL32.DLL`
+  (trace des API dans `hxstderr.log`). Comparer un recul en relançant UNE démo à la fois (`--jobs 1`).
+- Reste : publier le fork wine9x (neveragain), lbt, tatsu, retained mode, DINPUT8, AVIFIL32, plastique, flush.
+
 ## Audit de complétude des balayages (2026-11-28)
 Doute de l'utilisateur : des dossiers de `DEMOSGRP` oubliés (exemple : CD 28, COV97, EUS97, IO97, SATURNE).
 - **ISO → `dos-demos/`** : listage 7z de chaque image comparé à l'extraction. Complet pour tous les CD extraits, sauf CD 28 : 3 fichiers de `ASM97/DEMO/YIE` aux noms corrompus dans l'ISO (non extractibles).
