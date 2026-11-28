@@ -18,6 +18,17 @@ EXPORTS
     GetClientRect@8
 D
 llvm-dlltool -m i386 -k -d "$TMP/user32.def" -l "$TMP/user32.lib"
+# KERNEL32 : tas des tampons de sommets (GL_ARB_vertex_buffer_object émulé dans la DLL).
+cat > "$TMP/kernel32.def" <<'D'
+LIBRARY kernel32
+EXPORTS
+    GetProcessHeap@0
+    HeapAlloc@12
+    HeapReAlloc@16
+    HeapFree@12
+D
+llvm-dlltool -m i386 -k -d "$TMP/kernel32.def" -l "$TMP/kernel32.lib"
+
 clang --target=i686-pc-windows-msvc $CFLAGS \
     -fuse-ld=lld -shared -Wl,/entry:_DllMainCRTStartup@12 -Wl,/noimplib -Wl,/def:opengl32.def \
-    -o opengl32.dll opengl32.c "$TMP/user32.lib"
+    -o opengl32.dll opengl32.c "$TMP/user32.lib" "$TMP/kernel32.lib"

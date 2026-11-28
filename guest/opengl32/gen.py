@@ -83,9 +83,26 @@ HOST = {
     'glPopClientAttrib', 'glDrawBuffer', 'glReadBuffer',
 }
 # Écrites à la main dans la DLL invitée.
-GUEST = {'glGetString', 'glArrayElement', 'glPixelStorei', 'glPixelStoref', 'glPushClientAttrib',
+GUEST = {'glGetString', 'glGetIntegerv', 'glGetError', 'glArrayElement', 'glPixelStorei', 'glPixelStoref', 'glPushClientAttrib',
          'glPopClientAttrib', 'glTexImage1D', 'glTexImage2D', 'glTexSubImage1D', 'glTexSubImage2D',
          'glDrawPixels', 'glBitmap'}
+
+# Pointeurs traduits par la DLL avant l'envoi (GL_ARB_vertex_buffer_object, émulé dans la DLL) : décalage
+# dans le tampon lié converti en adresse. (fonction, paramètre) -> fonction C de opengl32.c.
+XLATE = {
+    ('glVertexPointer', 'ptr'): 'vbo_array', ('glNormalPointer', 'ptr'): 'vbo_array',
+    ('glColorPointer', 'ptr'): 'vbo_array', ('glIndexPointer', 'ptr'): 'vbo_array',
+    ('glTexCoordPointer', 'ptr'): 'vbo_array', ('glEdgeFlagPointer', 'ptr'): 'vbo_array',
+    ('glInterleavedArrays', 'pointer'): 'vbo_array', ('glDrawElements', 'indices'): 'vbo_index',
+    ('glSecondaryColorPointerEXT', 'pointer'): 'vbo_array', ('glFogCoordPointerEXT', 'pointer'): 'vbo_array',
+    ('glVertexAttribPointerARB', 'pointer'): 'vbo_array',
+}
+
+
+def ptr_expr(fname, pname):
+    x = XLATE.get((fname, pname))
+    return f'(u32){x}({pname})' if x else f'(u32){pname}'
+
 
 # Vecteurs : nombre de valeurs lues par pointeur.
 PARAM4 = re.compile(r'^gl(Light|LightModel|Material|TexGen|TexEnv|TexParameter|Fog)[dfi]v$')
@@ -170,7 +187,7 @@ def gen_c(funcs):
                 nbytes = cnt * ELEM[p['type']]
                 vecs.append((p['name'], nbytes))
             elif p['ptr']:
-                words.append((f'(u32){p["name"]}', 1))
+                words.append((ptr_expr(n, p['name']), 1))
             elif SCALAR[p['type']][0] == 8:
                 words.append((f'dbits({p["name"]})', 2))
             elif p['type'] in ('GLfloat', 'GLclampf'):
@@ -394,7 +411,7 @@ def gen_c_ext(funcs, aliases):
                             f' else {{ p[k++] = 0xFFFFFFFFu; p[k++] = (u32){nm}; p[k++] = nb_{nm}; }}')
                 sync_ptr.append(f'!il_{nm}')
             elif p['ptr']:
-                body.append(f'p[k++] = (u32){nm};')
+                body.append(f'p[k++] = {ptr_expr(n, nm)};')
             elif SCALAR[p['type']][0] == 8:
                 body.append(f'put64(p + k, dbits({nm})); k += 2;')
             elif p['type'] in ('GLfloat', 'GLclampf'):

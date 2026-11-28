@@ -94,6 +94,32 @@ static void vcopy(u32 *p, const void *v, u32 n) {
 }
 
 static u32 image_bytes(GLsizei w, GLsizei h, GLenum format, GLenum type);
+
+/* --- GL_ARB_vertex_buffer_object, émulé dans la DLL --------------------
+ * Les tampons vivent dans le tas du programme ; un pointeur de tableau
+ * (ou d'indices) donné pendant qu'un tampon est lié est un décalage dans ce
+ * tampon : la DLL le convertit en adresse avant l'envoi (gen.py, XLATE), et
+ * l'hôte lit les sommets au dessin comme ceux d'un tableau ordinaire. Limite :
+ * un tampon agrandi par glBufferData peut changer d'adresse ; les pointeurs
+ * donnés avant restent sur l'ancienne (les programmes les redonnent en
+ * général à chaque dessin). */
+typedef unsigned long SIZE_T32;
+__declspec(dllimport) void *__stdcall GetProcessHeap(void);
+__declspec(dllimport) void *__stdcall HeapAlloc(void *heap, u32 flags, SIZE_T32 n);
+__declspec(dllimport) void *__stdcall HeapReAlloc(void *heap, u32 flags, void *p, SIZE_T32 n);
+__declspec(dllimport) int __stdcall HeapFree(void *heap, u32 flags, void *p);
+#define MAX_BUFFERS 8192u
+typedef struct { u8 *data; u32 size, cap, usage, access; u8 used, mapped; } Vbo;
+static Vbo vbos[MAX_BUFFERS];
+static u32 array_buffer, element_buffer, pack_buffer, unpack_buffer;
+
+static const void *vbo_at(u32 name, const void *p) {
+    if (name && name < MAX_BUFFERS && vbos[name].data) return vbos[name].data + (u32)p;
+    return p;
+}
+static const void *vbo_array(const void *p) { return vbo_at(array_buffer, p); }
+static const void *vbo_index(const void *p) { return vbo_at(element_buffer, p); }
+
 #include "gl_gen.c"
 
 /* --- glArrayElement : synchrone, sauf tableaux verrouillés ------------ */
@@ -114,7 +140,8 @@ GLAPI void glapi glArrayElement(GLint i) {
 #define GL_CLIENT_PIXEL_STORE_BIT 1u
 enum { ROW_LENGTH, SKIP_ROWS, SKIP_PIXELS, ALIGNMENT };
 static GLint unpack[4] = {0, 0, 0, 4};
-static struct { GLbitfield mask; GLint unpack[4]; } client_stack[16];
+#define GL_CLIENT_VERTEX_ARRAY_BIT 2u
+static struct { GLbitfield mask; GLint unpack[4]; u32 array_buffer, element_buffer; } client_stack[16];
 static u32 client_depth;
 
 GLAPI void glapi glPixelStorei(GLenum pname, GLint param) {
@@ -127,6 +154,8 @@ GLAPI void glapi glPushClientAttrib(GLbitfield mask) {
     if (client_depth < 16) {
         client_stack[client_depth].mask = mask;
         memcpy(client_stack[client_depth].unpack, unpack, sizeof unpack);
+        client_stack[client_depth].array_buffer = array_buffer;
+        client_stack[client_depth].element_buffer = element_buffer;
         client_depth++;
     }
     cmd(OP_glPushClientAttrib, 1)[0] = mask;
@@ -136,6 +165,10 @@ GLAPI void glapi glPopClientAttrib(void) {
         client_depth--;
         if (client_stack[client_depth].mask & GL_CLIENT_PIXEL_STORE_BIT)
             memcpy(unpack, client_stack[client_depth].unpack, sizeof unpack);
+        if (client_stack[client_depth].mask & GL_CLIENT_VERTEX_ARRAY_BIT) {
+            array_buffer = client_stack[client_depth].array_buffer;
+            element_buffer = client_stack[client_depth].element_buffer;
+        }
     }
     cmd(OP_glPopClientAttrib, 0);
 }
@@ -414,7 +447,156 @@ static void glapi glLockArraysEXT(GLint first, GLsizei count) {
 }
 static void glapi glUnlockArraysEXT(void) { cmd(OP_UNLOCK_ARRAYS, 0); locked = 0; }
 
+/* --- GL_ARB_vertex_buffer_object (voir vbo_at plus haut) ------------- */
+#define GL_ARRAY_BUFFER 0x8892u
+#define GL_ELEMENT_ARRAY_BUFFER 0x8893u
+#define GL_PIXEL_PACK_BUFFER 0x88EBu
+#define GL_PIXEL_UNPACK_BUFFER 0x88ECu
+#define GL_INVALID_ENUM 0x0500u
+#define GL_INVALID_VALUE 0x0501u
+#define GL_INVALID_OPERATION 0x0502u
+#define GL_OUT_OF_MEMORY 0x0505u
+static u32 vbo_error;   /* rendue (une fois) par glGetError avant celle de l'hôte */
+
+static u32 *binding(GLenum target) {
+    switch (target) {
+    case GL_ARRAY_BUFFER: return &array_buffer;
+    case GL_ELEMENT_ARRAY_BUFFER: return &element_buffer;
+    case GL_PIXEL_PACK_BUFFER: return &pack_buffer;
+    case GL_PIXEL_UNPACK_BUFFER: return &unpack_buffer;
+    default: return 0;
+    }
+}
+/* Tampon lié à `target`, ou 0 (erreur notée). */
+static Vbo *bound(GLenum target) {
+    u32 *b = binding(target);
+    if (!b) { vbo_error = GL_INVALID_ENUM; return 0; }
+    if (!*b) { vbo_error = GL_INVALID_OPERATION; return 0; }
+    return &vbos[*b];
+}
+
+static void glapi glGenBuffersARB(GLsizei n, GLuint *names) {
+    u32 k = 1;
+    for (GLsizei i = 0; i < n; i++) {
+        while (k < MAX_BUFFERS && vbos[k].used) k++;
+        if (k == MAX_BUFFERS) { names[i] = 0; vbo_error = GL_OUT_OF_MEMORY; continue; }
+        vbos[k].used = 1;
+        names[i] = k++;
+    }
+}
+static void glapi glDeleteBuffersARB(GLsizei n, const GLuint *names) {
+    for (GLsizei i = 0; i < n; i++) {
+        u32 b = names[i];
+        if (!b || b >= MAX_BUFFERS) continue;
+        if (vbos[b].data) HeapFree(GetProcessHeap(), 0, vbos[b].data);
+        memset(&vbos[b], 0, sizeof vbos[b]);
+        if (array_buffer == b) array_buffer = 0;
+        if (element_buffer == b) element_buffer = 0;
+        if (pack_buffer == b) pack_buffer = 0;
+        if (unpack_buffer == b) unpack_buffer = 0;
+    }
+}
+static GLboolean glapi glIsBufferARB(GLuint b) { return b && b < MAX_BUFFERS && vbos[b].used; }
+static void glapi glBindBufferARB(GLenum target, GLuint b) {
+    u32 *t = binding(target);
+    if (!t) { vbo_error = GL_INVALID_ENUM; return; }
+    if (b >= MAX_BUFFERS) { vbo_error = GL_INVALID_VALUE; return; }
+    if (b) vbos[b].used = 1;   /* un nom non réservé par glGenBuffers est permis */
+    *t = b;
+}
+static void glapi glBufferDataARB(GLenum target, GLsizei size, const GLvoid *data, GLenum usage) {
+    Vbo *v = bound(target);
+    if (!v) return;
+    if (size < 0) { vbo_error = GL_INVALID_VALUE; return; }
+    u32 n = (u32)size;
+    if (n > v->cap || !v->data) {
+        u32 cap = n ? n : 4;
+        u8 *p = v->data ? HeapReAlloc(GetProcessHeap(), 0, v->data, cap) : HeapAlloc(GetProcessHeap(), 0, cap);
+        if (!p) { vbo_error = GL_OUT_OF_MEMORY; return; }
+        v->data = p;
+        v->cap = cap;
+    }
+    v->size = n;
+    v->usage = usage;
+    v->mapped = 0;
+    if (data) memcpy(v->data, data, n);
+}
+static void glapi glBufferSubDataARB(GLenum target, GLint offset, GLsizei size, const GLvoid *data) {
+    Vbo *v = bound(target);
+    if (!v) return;
+    if (offset < 0 || size < 0 || (u32)offset + (u32)size > v->size) { vbo_error = GL_INVALID_VALUE; return; }
+    if (data) memcpy(v->data + offset, data, (u32)size);
+}
+static void glapi glGetBufferSubDataARB(GLenum target, GLint offset, GLsizei size, GLvoid *data) {
+    Vbo *v = bound(target);
+    if (!v) return;
+    if (offset < 0 || size < 0 || (u32)offset + (u32)size > v->size) { vbo_error = GL_INVALID_VALUE; return; }
+    memcpy(data, v->data + offset, (u32)size);
+}
+static GLvoid *glapi glMapBufferARB(GLenum target, GLenum access) {
+    Vbo *v = bound(target);
+    if (!v) return 0;
+    if (v->mapped) { vbo_error = GL_INVALID_OPERATION; return 0; }
+    v->mapped = 1;
+    v->access = access;
+    return v->data;
+}
+static GLboolean glapi glUnmapBufferARB(GLenum target) {
+    Vbo *v = bound(target);
+    if (!v) return 0;
+    if (!v->mapped) { vbo_error = GL_INVALID_OPERATION; return 0; }
+    v->mapped = 0;
+    return 1;
+}
+/* GL_ARB_map_buffer_range : la copie est la mémoire même, rien à vider. */
+static GLvoid *glapi glMapBufferRange(GLenum target, GLint offset, GLsizei length, GLbitfield access) {
+    Vbo *v = bound(target);
+    if (!v) return 0;
+    if (offset < 0 || length < 0 || (u32)offset + (u32)length > v->size || v->mapped) { vbo_error = GL_INVALID_VALUE; return 0; }
+    v->mapped = 1;
+    v->access = access;
+    return v->data + offset;
+}
+static void glapi glFlushMappedBufferRange(GLenum target, GLint offset, GLsizei length) { (void)target; (void)offset; (void)length; }
+static void glapi glGetBufferParameterivARB(GLenum target, GLenum pname, GLint *params) {
+    Vbo *v = bound(target);
+    if (!v) return;
+    switch (pname) {
+    case 0x8764: *params = (GLint)v->size; break;            /* GL_BUFFER_SIZE */
+    case 0x8765: *params = (GLint)(v->usage ? v->usage : 0x88E4); break;   /* GL_BUFFER_USAGE (STATIC_DRAW) */
+    case 0x88BB: *params = (GLint)(v->access ? v->access : 0x88BA); break; /* GL_BUFFER_ACCESS (READ_WRITE) */
+    case 0x88BC: *params = v->mapped; break;                 /* GL_BUFFER_MAPPED */
+    default: vbo_error = GL_INVALID_ENUM;
+    }
+}
+static void glapi glGetBufferPointervARB(GLenum target, GLenum pname, GLvoid **params) {
+    Vbo *v = bound(target);
+    if (!v) return;
+    if (pname == 0x88BD) *params = v->mapped ? v->data : 0;  /* GL_BUFFER_MAP_POINTER */
+    else vbo_error = GL_INVALID_ENUM;
+}
+
+/* Liaisons des tampons : connues de la DLL seule. */
+GLAPI void glapi glGetIntegerv(GLenum pname, GLint *params) {
+    switch (pname) {
+    case 0x8894: *params = (GLint)array_buffer; return;      /* GL_ARRAY_BUFFER_BINDING */
+    case 0x8895: *params = (GLint)element_buffer; return;    /* GL_ELEMENT_ARRAY_BUFFER_BINDING */
+    case 0x88ED: *params = (GLint)pack_buffer; return;       /* GL_PIXEL_PACK_BUFFER_BINDING */
+    case 0x88EF: *params = (GLint)unpack_buffer; return;     /* GL_PIXEL_UNPACK_BUFFER_BINDING */
+    }
+    u32 *p = cmd(OP_glGetIntegerv, 2);
+    p[0] = pname; p[1] = (u32)params;
+    flush();
+}
+
+GLAPI GLenum glapi glGetError(void) {
+    if (vbo_error) { GLenum e = vbo_error; vbo_error = 0; return e; }
+    cmd(OP_glGetError, 0);
+    return (GLenum)flush();
+}
+
 #define P(f) {#f, (void *)f}
+#define VBO_P(f) P(f##ARB), {#f, (void *)f##ARB}
 #define MTC_P(T) P(glMultiTexCoord1##T##ARB), P(glMultiTexCoord2##T##ARB), P(glMultiTexCoord3##T##ARB), \
     P(glMultiTexCoord4##T##ARB), P(glMultiTexCoord1##T##vARB), P(glMultiTexCoord2##T##vARB), \
     P(glMultiTexCoord3##T##vARB), P(glMultiTexCoord4##T##vARB)
@@ -425,6 +607,10 @@ static const struct { const char *name; void *fn; } procs[] = {
     P(glSelectTextureSGIS), P(glMTexCoord2fSGIS), P(glMTexCoord2fvSGIS),
     P(glPointParameterfEXT), P(glPointParameterfvEXT),
     P(glLockArraysEXT), P(glUnlockArraysEXT),
+    VBO_P(glGenBuffers), VBO_P(glDeleteBuffers), VBO_P(glIsBuffer), VBO_P(glBindBuffer),
+    VBO_P(glBufferData), VBO_P(glBufferSubData), VBO_P(glGetBufferSubData),
+    VBO_P(glMapBuffer), VBO_P(glUnmapBuffer), VBO_P(glGetBufferParameteriv), VBO_P(glGetBufferPointerv),
+    P(glMapBufferRange), P(glFlushMappedBufferRange),
 };
 
 GLAPI void *glapi wglGetProcAddress(const char *name) {
