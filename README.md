@@ -99,8 +99,9 @@ difference is under the hood, and shows with demanding late-90s games.
   `UNSUPP\WSOCK32.DLL` copied next to `quake2.exe`). **Direct3D** (1 to 9)
   comes from [wine9x](https://github.com/JHRobotics/wine9x) (LGPL), a port of
   Wine's WineD3D to Windows 9x that renders through OpenGL, hence through
-  Bare86's own `opengl32.dll` and the host's graphics card: Bare86 downloads its
-  release once (SHA-256 checked) into HX's directory and adds its
+  Bare86's own `opengl32.dll` and the host's graphics card: Bare86 downloads a
+  release of its [fork](https://github.com/nicolasbauw/wine9x) once (SHA-256
+  checked) into HX's directory and adds its
   `d3d8.dll`/`d3d9.dll`. Its DirectDraw, the only one with Direct3D 1 to 7,
   serves the programs that ask for Direct3D 1 to 7 (their executable holds
   the identifier of a Direct3D interface; `--ddraw wine` or `hx` forces the

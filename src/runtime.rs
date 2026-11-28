@@ -36,8 +36,12 @@ const MSRT_FILES: [&str; 6] = ["msvcrt.dll", "msvcirt.dll", "msvcp60.dll", "mfc4
 /// wine9x (https://github.com/JHRobotics/wine9x, LGPL) : WineD3D de Wine 1.7.55 porté sur Windows 9x, qui donne
 /// DirectDraw et Direct3D 1 à 7 (`winedd.dll`), Direct3D 8 (`wined8.dll`) et 9 (`wined9.dll`) au-dessus d'OpenGL
 /// (`wined3d.dll`), donc de l'`opengl32.dll` de Bare86. HX n'a ni Direct3D ni `d3d8.dll`/`d3d9.dll`.
-const WINE9X_URL: &str = "https://github.com/JHRobotics/wine9x/releases/download/v1.7.55.45/wine9x-1.7.55.45-mmx.zip";
-const WINE9X_SHA256: &str = "fd5d866affe22b911b0248d00a34f4e4b434f8759be0547d540e2ed409e1246b";
+/// Binaires du fork de Bare86 (https://github.com/nicolasbauw/wine9x : `Lock` accepte toute taille de
+/// `DDSURFACEDESC`, comme Windows), compilés sans journaux.
+const WINE9X_URL: &str = "https://github.com/nicolasbauw/wine9x/releases/download/v1.7.55.45-bare86.1/wine9x-1.7.55.45-bare86.1.zip";
+const WINE9X_SHA256: &str = "de85fe78fbb84488af585cdec66dbeb3ffe2cf9e67004aa334398241b0d416af";
+/// `WINED3D.DLL` de cette version : une autre (version officielle installée avant) est remplacée.
+const WINE9X_WINED3D_SHA256: &str = "4c4b56ca9be594feafa7d22c75594333b5dbed10fc26591be0d1f49881448877";
 /// Fichier de l'archive -> nom sous `hx/BIN`. Le chargeur de HX renomme `ddraw.dll` en `dddraw.dll` avant de le
 /// chercher : la DirectDraw de wine9x (`WINEDD.DLL`) est servie sous le nom `DDDRAW.DLL` aux programmes Direct3D
 /// seulement (`dos::win32::wants_wine_ddraw`), les autres gardent celle de HX.
@@ -290,7 +294,8 @@ fn ensure_ms_runtime(hx: &Path) {
     }
 }
 
-/// Installe wine9x dans `hx/BIN` si `WINED3D.DLL` y manque (un échec n'empêche pas de lancer le programme).
+/// Installe wine9x dans `hx/BIN` si `WINED3D.DLL` y manque ou n'est pas celle de `WINE9X_URL` (un échec n'empêche
+/// pas de lancer le programme).
 fn ensure_wine9x(hx: &Path) {
     let bin = hx.join("BIN");
     // Installation d'essai antérieure : la DirectDraw de wine9x avait pris la place de celle de HX.
@@ -301,8 +306,10 @@ fn ensure_wine9x(hx: &Path) {
         }
         let _ = std::fs::remove_file(&saved);
     }
-    if bin.join("WINED3D.DLL").exists() {
-        return;
+    match std::fs::read(bin.join("WINED3D.DLL")) {
+        Ok(d) if format!("{:x}", Sha256::digest(&d)) == WINE9X_WINED3D_SHA256 => return,
+        Ok(_) => eprintln!("[win32] updating wine9x"),
+        Err(_) => {}
     }
     eprintln!("[win32] downloading wine9x (WineD3D for Windows 9x, LGPL: DirectDraw and Direct3D over OpenGL) from {WINE9X_URL}");
     if let Err(e) = install_wine9x(&bin) {
