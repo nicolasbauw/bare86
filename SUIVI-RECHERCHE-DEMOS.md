@@ -1167,7 +1167,7 @@ Les démos DOS sont majoritaires jusqu'à fin 1998 (tableau « Part des démos W
   `SwapBuffers` (`opengl_swaps: 0`), donc pas de cadence à 60 Hz.
 - Reste : lbt, tatsu, retained mode, DINPUT8, AVIFIL32, flush ; puis la base de profils par empreinte (ci-dessous).
 
-### Base de profils par empreinte d'exécutable (approche validée par l'utilisateur le 2026-11-28, à faire)
+### Base de profils par empreinte d'exécutable (approche validée par l'utilisateur le 2026-11-28, FAITE le soir même)
 - But : lancer directement l'exécutable d'une démo testée, sans commutateur, avec ses réglages de profil.
 - Base intégrée au binaire (`include_str!`, versionnée) + fichier local facultatif `~/.local/share/bare86/profiles.txt`
   (prioritaire). Priorité : ligne de commande > `bare86.conf` > profil > défauts ; ligne `[profile] NOM: options` au lancement.
@@ -1194,3 +1194,15 @@ Doute de l'utilisateur : des dossiers de `DEMOSGRP` oubliés (exemple : CD 28, C
 - **À FAIRE (sous Sonnet, confirmé le 2026-11-28)** : rattrapage des 27 éléments hors CD 24 de `items-completude.txt` ; `arj` est installé
   (`arj x` gère les volumes `.A01`… ; brancher dans `survey.extract` pour `.arj` à la place de 7z), puis balayage complet avec sonde et revue des planches.
   Les 25 éléments du CD 24 restent hors périmètre pour l'instant (voir « Trous dans la collection »).
+
+### Base de profils : réalisation (2026-11-28, soir)
+- `src/profiles.rs` + `data/profiles.txt` (960 profils, 92 Ko, intégrés au binaire) ; fichier local
+  `~/.local/share/bare86/profiles.txt` prioritaire ; `--no-profile`, `--no-gus`, `--no-dpmi` ; ligne `[profile] …`.
+- Programme repéré avant l'analyse des options (`profiles::VALUE_OPTIONS`, test de cohérence avec `USAGE`), y compris
+  par binfmt (`./DEMO.EXE`) et par `program =` d'un `bare86.conf`.
+- Contenu (`tools/make-profiles.py --pc "CD PC Team" > data/profiles.txt`) : meilleur essai de chaque élément (tous les
+  `scan*/results.jsonl`), exécutable ré-extrait et empreinté ; options = `--mips 200 --gus` (règle des balayages) +
+  options du profil + `--dpmi`/`--ems 0`/sans GUS décidés par survey ; commande `| …` pour un extendeur, un `.BAT`
+  (sauf collection : `.BAT` partagé ou exécutable demandé précisément) ou des paramètres. Prép. (SETUP) signalée dans le nom.
+- Vérifié : R_TV (`--mips 60`), rpl_star (`| dos4gw.exe movie.exe` → écran IMS ; sans profil « No DPMI host present »),
+  `./movie.exe` par binfmt. À régénérer après de nouveaux balayages.
