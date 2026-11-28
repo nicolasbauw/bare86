@@ -731,7 +731,7 @@ Pourquoi : Gemma relit chaque image à chaque question (lent, hallucine : « don
 
 ## Trous dans la collection des CD (vérifié le 2026-11-25)
 - **CD 76** : INTROUVABLE sur le serveur (abandonware-magazines.org renvoie 404) : vrai trou entre les CD 75 et 77. À chercher ailleurs (autre miroir, archive.org, ou chez l'utilisateur).
-- **CD 25 et 26** : jamais téléchargés (la plage commençait à 27) ; CD 24 téléchargé sans section démo. À tenter si besoin (période antérieure à sept. 1997).
+- **CD 25 et 26** : jamais téléchargés (la plage commençait à 27) ; CD 24 : FAUX, il a une section `DEMOSGRP` (Juhla 4, TG97, Hype 97, Scene Us 97, CD Ace 4), extraite le 2026-11-28 (voir « Audit de complétude »). À tenter si besoin (période antérieure à sept. 1997).
 - **CD 61** : une seule image dans l'archive, « Ludi CD 61.iso » (CD jeux) : le **CD PRO (celui des démos) semble absent de l'archive** : second vrai trou possible, à confirmer.
 - **CD 45** : l'ISO PRO est vide (listage), seul le CD Ludi a un contenu : même suspicion.
 - **CD 41, 44, 51, 68, 81, 84, 85** : téléchargés ; leurs dossiers « Demos » sont des démos de JEUX du commerce (CD Ludi) ou des images/musiques/logiciels (CD PRO) : pas de demoscene, ce n'est pas un trou.
@@ -1135,3 +1135,14 @@ Les démos DOS sont majoritaires jusqu'à fin 1998 (tableau « Part des démos W
   DSOUND doit entrer dans `HX_FORK_FILES` (`build-simple.sh dsound DKRNL32.lib`).
 - Non-régression : Doom 152 tics, GLQuake 59.7 fps, Quake II 3571 swaps, 9 démos D3D stables, 185 tests.
 - Reste : VBO (neveragain, lbt), tatsu, retained mode, DINPUT8, AVIFIL32, plastique, flush.
+
+## Audit de complétude des balayages (2026-11-28)
+Doute de l'utilisateur : des dossiers de `DEMOSGRP` oubliés (exemple : CD 28, COV97, EUS97, IO97, SATURNE).
+- **ISO → `dos-demos/`** : listage 7z de chaque image comparé à l'extraction. Complet pour tous les CD extraits, sauf CD 28 : 3 fichiers de `ASM97/DEMO/YIE` aux noms corrompus dans l'ISO (non extractibles).
+- **CD 28** : COV97, EUS97, IO97 sont bien dans `scan-full` (planches présentes) ; SATURNE (`SP5.EXE`) et COV97/DEMO/FUSED (Win32) ne passent pas par `scan-full` (SATURNE : `scan-cfg` seulement, hors catégorie). Pas d'oubli généralisé de ce côté.
+- **Vrais trous trouvés** (liste à relancer : `CD PC Team/items-completude.txt`, 52 éléments) :
+  1. **CD 24** : section `DEMOSGRP` jamais extraite (le script commençait au CD 27) : 25 éléments (Juhla 4 ×13, The Gathering 97 ×7, Hype 97, Scene Us 97, CD Ace 4). Extraite le 2026-11-28 ; aucun dossier de catégorie, donc absente de `targets.py`.
+  2. **ARJ multi-volumes** (`.ARJ` + `.A01`…) : 7z ne sait pas les extraire → « bad-archive »/« no-exe » au premier balayage, jamais relancés : TP97 EDEN, MUNDAI, PLS_SQR, WOMEN ; BIZ97 TDC-BEER, GUITAR (ARJ multi-volume dans un ZIP). Il faut l'outil `arj` (absent). DreamHack98 `off_disk.zip` ne contient que le volume `.A01` : incomplet à la source. Les RAR `.R00` passent (unrar).
+  3. **Faux « no-exe »** du premier balayage court (`scan`, avant les correctifs de survey : `.BAT`, noms en majuscules…), jamais relancés : AZULI, HENRIQUE, PIZZ (RUNME.BAT), PHOENKY, MEGACITY (.BAT), XTC_AQUA (START.BAT), insanity, kaarina, solids, korruptio, wamma « hei lopeta », bh-02.
+  4. **7 cibles jamais lancées** (CD 66 à 83) : drdesign, mkd_codepolice, flowerpower, paradox2001/demo, banjo, zenvache, propaganda ; + 2 intros 64k de Party 2000 (666-tp10, slamsoft).
+- Règle tirée : le passage `scan-full` n'a repris que les éléments qui avaient « marché » au balayage court ; tout échec d'extraction du premier passage est resté sur le carreau.
