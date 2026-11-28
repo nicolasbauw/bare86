@@ -660,3 +660,142 @@ GLAPI void glapi glInitNames(void) { cmd(OP_glInitNames, 0); }
 GLAPI void glapi glLoadName(GLuint name) { u32 *p = cmd(OP_glLoadName, 1); p[0] = (u32)name; }
 GLAPI void glapi glPushName(GLuint name) { u32 *p = cmd(OP_glPushName, 1); p[0] = (u32)name; }
 GLAPI void glapi glPopName(void) { cmd(OP_glPopName, 0); }
+
+/* --- Fonctions d'extension (glext.txt), servies par wglGetProcAddress --- */
+#define OP_glBlendColorEXT 0x1000
+#define OP_glBlendEquationEXT 0x1001
+#define OP_glBlendFuncSeparateEXT 0x1002
+#define OP_glBlendEquationSeparateEXT 0x1003
+#define OP_glSecondaryColor3fEXT 0x1004
+#define OP_glSecondaryColor3fvEXT 0x1005
+#define OP_glSecondaryColor3ubEXT 0x1006
+#define OP_glSecondaryColor3ubvEXT 0x1007
+#define OP_glSecondaryColorPointerEXT 0x1008
+#define OP_glCompressedTexImage2DARB 0x1009
+#define OP_glCompressedTexSubImage2DARB 0x100A
+#define OP_glTexImage3DEXT 0x100B
+#define OP_glTexSubImage3DEXT 0x100C
+#define OP_glActiveStencilFaceEXT 0x100D
+#define OP_glPointParameteriNV 0x100E
+#define OP_glSampleCoverageARB 0x100F
+#define OP_glIsRenderbufferEXT 0x1010
+#define OP_glBindRenderbufferEXT 0x1011
+#define OP_glDeleteRenderbuffersEXT 0x1012
+#define OP_glGenRenderbuffersEXT 0x1013
+#define OP_glRenderbufferStorageEXT 0x1014
+#define OP_glGetRenderbufferParameterivEXT 0x1015
+#define OP_glIsFramebufferEXT 0x1016
+#define OP_glBindFramebufferEXT 0x1017
+#define OP_glDeleteFramebuffersEXT 0x1018
+#define OP_glGenFramebuffersEXT 0x1019
+#define OP_glCheckFramebufferStatusEXT 0x101A
+#define OP_glFramebufferTexture1DEXT 0x101B
+#define OP_glFramebufferTexture2DEXT 0x101C
+#define OP_glFramebufferTexture3DEXT 0x101D
+#define OP_glFramebufferRenderbufferEXT 0x101E
+#define OP_glGetFramebufferAttachmentParameterivEXT 0x101F
+#define OP_glGenerateMipmapEXT 0x1020
+#define OP_glBlitFramebufferEXT 0x1021
+static void glapi glBlendColorEXT(GLclampf red, GLclampf green, GLclampf blue, GLclampf alpha) { u32 *p = cmd(OP_glBlendColorEXT, 4); u32 k = 0; (void)p; (void)k; p[k++] = fbits(red); p[k++] = fbits(green); p[k++] = fbits(blue); p[k++] = fbits(alpha); }
+static void glapi glBlendEquationEXT(GLenum mode) { u32 *p = cmd(OP_glBlendEquationEXT, 1); u32 k = 0; (void)p; (void)k; p[k++] = (u32)mode; }
+static void glapi glBlendFuncSeparateEXT(GLenum sfactorRGB, GLenum dfactorRGB, GLenum sfactorAlpha, GLenum dfactorAlpha) { u32 *p = cmd(OP_glBlendFuncSeparateEXT, 4); u32 k = 0; (void)p; (void)k; p[k++] = (u32)sfactorRGB; p[k++] = (u32)dfactorRGB; p[k++] = (u32)sfactorAlpha; p[k++] = (u32)dfactorAlpha; }
+static void glapi glBlendEquationSeparateEXT(GLenum modeRGB, GLenum modeAlpha) { u32 *p = cmd(OP_glBlendEquationSeparateEXT, 2); u32 k = 0; (void)p; (void)k; p[k++] = (u32)modeRGB; p[k++] = (u32)modeAlpha; }
+static void glapi glSecondaryColor3fEXT(GLfloat red, GLfloat green, GLfloat blue) { u32 *p = cmd(OP_glSecondaryColor3fEXT, 3); u32 k = 0; (void)p; (void)k; p[k++] = fbits(red); p[k++] = fbits(green); p[k++] = fbits(blue); }
+static void glapi glSecondaryColor3fvEXT(const GLfloat *v) { u32 nb_v = v ? (u32)(3) * 4 : 0; u32 il_v = nb_v <= 1048576; u32 *p = cmd(OP_glSecondaryColor3fvEXT, 0 + (il_v ? 1 + (nb_v + 3) / 4 : 3)); u32 k = 0; (void)p; (void)k; if (il_v) { p[k++] = nb_v; vcopy(p + k, v, nb_v); k += (nb_v + 3) / 4; } else { p[k++] = 0xFFFFFFFFu; p[k++] = (u32)v; p[k++] = nb_v; } if (!il_v) flush(); }
+static void glapi glSecondaryColor3ubEXT(GLubyte red, GLubyte green, GLubyte blue) { u32 *p = cmd(OP_glSecondaryColor3ubEXT, 3); u32 k = 0; (void)p; (void)k; p[k++] = (u32)red; p[k++] = (u32)green; p[k++] = (u32)blue; }
+static void glapi glSecondaryColor3ubvEXT(const GLubyte *v) { u32 nb_v = v ? (u32)(3) * 1 : 0; u32 il_v = nb_v <= 1048576; u32 *p = cmd(OP_glSecondaryColor3ubvEXT, 0 + (il_v ? 1 + (nb_v + 3) / 4 : 3)); u32 k = 0; (void)p; (void)k; if (il_v) { p[k++] = nb_v; vcopy(p + k, v, nb_v); k += (nb_v + 3) / 4; } else { p[k++] = 0xFFFFFFFFu; p[k++] = (u32)v; p[k++] = nb_v; } if (!il_v) flush(); }
+static void glapi glSecondaryColorPointerEXT(GLint size, GLenum type, GLsizei stride, const GLvoid *pointer) { u32 *p = cmd(OP_glSecondaryColorPointerEXT, 4); u32 k = 0; (void)p; (void)k; p[k++] = (u32)size; p[k++] = (u32)type; p[k++] = (u32)stride; p[k++] = (u32)pointer; }
+static void glapi glCompressedTexImage2DARB(GLenum target, GLint level, GLenum internalformat, GLsizei width, GLsizei height, GLint border, GLsizei imageSize, const GLvoid *data) { u32 nb_data = data ? (u32)(imageSize) * 1 : 0; u32 il_data = nb_data <= 1048576; u32 *p = cmd(OP_glCompressedTexImage2DARB, 7 + (il_data ? 1 + (nb_data + 3) / 4 : 3)); u32 k = 0; (void)p; (void)k; p[k++] = (u32)target; p[k++] = (u32)level; p[k++] = (u32)internalformat; p[k++] = (u32)width; p[k++] = (u32)height; p[k++] = (u32)border; p[k++] = (u32)imageSize; if (il_data) { p[k++] = nb_data; vcopy(p + k, data, nb_data); k += (nb_data + 3) / 4; } else { p[k++] = 0xFFFFFFFFu; p[k++] = (u32)data; p[k++] = nb_data; } if (!il_data) flush(); }
+static void glapi glCompressedTexSubImage2DARB(GLenum target, GLint level, GLint xoffset, GLint yoffset, GLsizei width, GLsizei height, GLenum format, GLsizei imageSize, const GLvoid *data) { u32 nb_data = data ? (u32)(imageSize) * 1 : 0; u32 il_data = nb_data <= 1048576; u32 *p = cmd(OP_glCompressedTexSubImage2DARB, 8 + (il_data ? 1 + (nb_data + 3) / 4 : 3)); u32 k = 0; (void)p; (void)k; p[k++] = (u32)target; p[k++] = (u32)level; p[k++] = (u32)xoffset; p[k++] = (u32)yoffset; p[k++] = (u32)width; p[k++] = (u32)height; p[k++] = (u32)format; p[k++] = (u32)imageSize; if (il_data) { p[k++] = nb_data; vcopy(p + k, data, nb_data); k += (nb_data + 3) / 4; } else { p[k++] = 0xFFFFFFFFu; p[k++] = (u32)data; p[k++] = nb_data; } if (!il_data) flush(); }
+static void glapi glTexImage3DEXT(GLenum target, GLint level, GLenum internalformat, GLsizei width, GLsizei height, GLsizei depth, GLint border, GLenum format, GLenum type, const GLvoid *pixels) { u32 nb_pixels = pixels ? (u32)(image_bytes(width, height, format, type) * (depth > 0 ? depth : 0)) * 1 : 0; u32 il_pixels = nb_pixels <= 1048576; u32 *p = cmd(OP_glTexImage3DEXT, 9 + (il_pixels ? 1 + (nb_pixels + 3) / 4 : 3)); u32 k = 0; (void)p; (void)k; p[k++] = (u32)target; p[k++] = (u32)level; p[k++] = (u32)internalformat; p[k++] = (u32)width; p[k++] = (u32)height; p[k++] = (u32)depth; p[k++] = (u32)border; p[k++] = (u32)format; p[k++] = (u32)type; if (il_pixels) { p[k++] = nb_pixels; vcopy(p + k, pixels, nb_pixels); k += (nb_pixels + 3) / 4; } else { p[k++] = 0xFFFFFFFFu; p[k++] = (u32)pixels; p[k++] = nb_pixels; } if (!il_pixels) flush(); }
+static void glapi glTexSubImage3DEXT(GLenum target, GLint level, GLint xoffset, GLint yoffset, GLint zoffset, GLsizei width, GLsizei height, GLsizei depth, GLenum format, GLenum type, const GLvoid *pixels) { u32 nb_pixels = pixels ? (u32)(image_bytes(width, height, format, type) * (depth > 0 ? depth : 0)) * 1 : 0; u32 il_pixels = nb_pixels <= 1048576; u32 *p = cmd(OP_glTexSubImage3DEXT, 10 + (il_pixels ? 1 + (nb_pixels + 3) / 4 : 3)); u32 k = 0; (void)p; (void)k; p[k++] = (u32)target; p[k++] = (u32)level; p[k++] = (u32)xoffset; p[k++] = (u32)yoffset; p[k++] = (u32)zoffset; p[k++] = (u32)width; p[k++] = (u32)height; p[k++] = (u32)depth; p[k++] = (u32)format; p[k++] = (u32)type; if (il_pixels) { p[k++] = nb_pixels; vcopy(p + k, pixels, nb_pixels); k += (nb_pixels + 3) / 4; } else { p[k++] = 0xFFFFFFFFu; p[k++] = (u32)pixels; p[k++] = nb_pixels; } if (!il_pixels) flush(); }
+static void glapi glActiveStencilFaceEXT(GLenum face) { u32 *p = cmd(OP_glActiveStencilFaceEXT, 1); u32 k = 0; (void)p; (void)k; p[k++] = (u32)face; }
+static void glapi glPointParameteriNV(GLenum pname, GLint param) { u32 *p = cmd(OP_glPointParameteriNV, 2); u32 k = 0; (void)p; (void)k; p[k++] = (u32)pname; p[k++] = (u32)param; }
+static void glapi glSampleCoverageARB(GLclampf value, GLboolean invert) { u32 *p = cmd(OP_glSampleCoverageARB, 2); u32 k = 0; (void)p; (void)k; p[k++] = fbits(value); p[k++] = (u32)invert; }
+static GLboolean glapi glIsRenderbufferEXT(GLuint renderbuffer) { u32 *p = cmd(OP_glIsRenderbufferEXT, 1); u32 k = 0; (void)p; (void)k; p[k++] = (u32)renderbuffer; return (GLboolean)flush(); }
+static void glapi glBindRenderbufferEXT(GLenum target, GLuint renderbuffer) { u32 *p = cmd(OP_glBindRenderbufferEXT, 2); u32 k = 0; (void)p; (void)k; p[k++] = (u32)target; p[k++] = (u32)renderbuffer; }
+static void glapi glDeleteRenderbuffersEXT(GLsizei n, const GLuint *renderbuffers) { u32 nb_renderbuffers = renderbuffers ? (u32)(n) * 4 : 0; u32 il_renderbuffers = nb_renderbuffers <= 1048576; u32 *p = cmd(OP_glDeleteRenderbuffersEXT, 1 + (il_renderbuffers ? 1 + (nb_renderbuffers + 3) / 4 : 3)); u32 k = 0; (void)p; (void)k; p[k++] = (u32)n; if (il_renderbuffers) { p[k++] = nb_renderbuffers; vcopy(p + k, renderbuffers, nb_renderbuffers); k += (nb_renderbuffers + 3) / 4; } else { p[k++] = 0xFFFFFFFFu; p[k++] = (u32)renderbuffers; p[k++] = nb_renderbuffers; } if (!il_renderbuffers) flush(); }
+static void glapi glGenRenderbuffersEXT(GLsizei n, GLuint *renderbuffers) { u32 *p = cmd(OP_glGenRenderbuffersEXT, 2); u32 k = 0; (void)p; (void)k; p[k++] = (u32)n; p[k++] = (u32)renderbuffers; flush(); }
+static void glapi glRenderbufferStorageEXT(GLenum target, GLenum internalformat, GLsizei width, GLsizei height) { u32 *p = cmd(OP_glRenderbufferStorageEXT, 4); u32 k = 0; (void)p; (void)k; p[k++] = (u32)target; p[k++] = (u32)internalformat; p[k++] = (u32)width; p[k++] = (u32)height; }
+static void glapi glGetRenderbufferParameterivEXT(GLenum target, GLenum pname, GLint *params) { u32 *p = cmd(OP_glGetRenderbufferParameterivEXT, 3); u32 k = 0; (void)p; (void)k; p[k++] = (u32)target; p[k++] = (u32)pname; p[k++] = (u32)params; flush(); }
+static GLboolean glapi glIsFramebufferEXT(GLuint framebuffer) { u32 *p = cmd(OP_glIsFramebufferEXT, 1); u32 k = 0; (void)p; (void)k; p[k++] = (u32)framebuffer; return (GLboolean)flush(); }
+static void glapi glBindFramebufferEXT(GLenum target, GLuint framebuffer) { u32 *p = cmd(OP_glBindFramebufferEXT, 2); u32 k = 0; (void)p; (void)k; p[k++] = (u32)target; p[k++] = (u32)framebuffer; }
+static void glapi glDeleteFramebuffersEXT(GLsizei n, const GLuint *framebuffers) { u32 nb_framebuffers = framebuffers ? (u32)(n) * 4 : 0; u32 il_framebuffers = nb_framebuffers <= 1048576; u32 *p = cmd(OP_glDeleteFramebuffersEXT, 1 + (il_framebuffers ? 1 + (nb_framebuffers + 3) / 4 : 3)); u32 k = 0; (void)p; (void)k; p[k++] = (u32)n; if (il_framebuffers) { p[k++] = nb_framebuffers; vcopy(p + k, framebuffers, nb_framebuffers); k += (nb_framebuffers + 3) / 4; } else { p[k++] = 0xFFFFFFFFu; p[k++] = (u32)framebuffers; p[k++] = nb_framebuffers; } if (!il_framebuffers) flush(); }
+static void glapi glGenFramebuffersEXT(GLsizei n, GLuint *framebuffers) { u32 *p = cmd(OP_glGenFramebuffersEXT, 2); u32 k = 0; (void)p; (void)k; p[k++] = (u32)n; p[k++] = (u32)framebuffers; flush(); }
+static GLenum glapi glCheckFramebufferStatusEXT(GLenum target) { u32 *p = cmd(OP_glCheckFramebufferStatusEXT, 1); u32 k = 0; (void)p; (void)k; p[k++] = (u32)target; return (GLenum)flush(); }
+static void glapi glFramebufferTexture1DEXT(GLenum target, GLenum attachment, GLenum textarget, GLuint texture, GLint level) { u32 *p = cmd(OP_glFramebufferTexture1DEXT, 5); u32 k = 0; (void)p; (void)k; p[k++] = (u32)target; p[k++] = (u32)attachment; p[k++] = (u32)textarget; p[k++] = (u32)texture; p[k++] = (u32)level; }
+static void glapi glFramebufferTexture2DEXT(GLenum target, GLenum attachment, GLenum textarget, GLuint texture, GLint level) { u32 *p = cmd(OP_glFramebufferTexture2DEXT, 5); u32 k = 0; (void)p; (void)k; p[k++] = (u32)target; p[k++] = (u32)attachment; p[k++] = (u32)textarget; p[k++] = (u32)texture; p[k++] = (u32)level; }
+static void glapi glFramebufferTexture3DEXT(GLenum target, GLenum attachment, GLenum textarget, GLuint texture, GLint level, GLint zoffset) { u32 *p = cmd(OP_glFramebufferTexture3DEXT, 6); u32 k = 0; (void)p; (void)k; p[k++] = (u32)target; p[k++] = (u32)attachment; p[k++] = (u32)textarget; p[k++] = (u32)texture; p[k++] = (u32)level; p[k++] = (u32)zoffset; }
+static void glapi glFramebufferRenderbufferEXT(GLenum target, GLenum attachment, GLenum renderbuffertarget, GLuint renderbuffer) { u32 *p = cmd(OP_glFramebufferRenderbufferEXT, 4); u32 k = 0; (void)p; (void)k; p[k++] = (u32)target; p[k++] = (u32)attachment; p[k++] = (u32)renderbuffertarget; p[k++] = (u32)renderbuffer; }
+static void glapi glGetFramebufferAttachmentParameterivEXT(GLenum target, GLenum attachment, GLenum pname, GLint *params) { u32 *p = cmd(OP_glGetFramebufferAttachmentParameterivEXT, 4); u32 k = 0; (void)p; (void)k; p[k++] = (u32)target; p[k++] = (u32)attachment; p[k++] = (u32)pname; p[k++] = (u32)params; flush(); }
+static void glapi glGenerateMipmapEXT(GLenum target) { u32 *p = cmd(OP_glGenerateMipmapEXT, 1); u32 k = 0; (void)p; (void)k; p[k++] = (u32)target; }
+static void glapi glBlitFramebufferEXT(GLint srcX0, GLint srcY0, GLint srcX1, GLint srcY1, GLint dstX0, GLint dstY0, GLint dstX1, GLint dstY1, GLbitfield mask, GLenum filter) { u32 *p = cmd(OP_glBlitFramebufferEXT, 10); u32 k = 0; (void)p; (void)k; p[k++] = (u32)srcX0; p[k++] = (u32)srcY0; p[k++] = (u32)srcX1; p[k++] = (u32)srcY1; p[k++] = (u32)dstX0; p[k++] = (u32)dstY0; p[k++] = (u32)dstX1; p[k++] = (u32)dstY1; p[k++] = (u32)mask; p[k++] = (u32)filter; }
+static const struct { const char *name; void *fn; } ext_procs[] = {
+    {"glBlendColorEXT", (void *)glBlendColorEXT},
+    {"glBlendEquationEXT", (void *)glBlendEquationEXT},
+    {"glBlendFuncSeparateEXT", (void *)glBlendFuncSeparateEXT},
+    {"glBlendEquationSeparateEXT", (void *)glBlendEquationSeparateEXT},
+    {"glSecondaryColor3fEXT", (void *)glSecondaryColor3fEXT},
+    {"glSecondaryColor3fvEXT", (void *)glSecondaryColor3fvEXT},
+    {"glSecondaryColor3ubEXT", (void *)glSecondaryColor3ubEXT},
+    {"glSecondaryColor3ubvEXT", (void *)glSecondaryColor3ubvEXT},
+    {"glSecondaryColorPointerEXT", (void *)glSecondaryColorPointerEXT},
+    {"glCompressedTexImage2DARB", (void *)glCompressedTexImage2DARB},
+    {"glCompressedTexSubImage2DARB", (void *)glCompressedTexSubImage2DARB},
+    {"glTexImage3DEXT", (void *)glTexImage3DEXT},
+    {"glTexSubImage3DEXT", (void *)glTexSubImage3DEXT},
+    {"glActiveStencilFaceEXT", (void *)glActiveStencilFaceEXT},
+    {"glPointParameteriNV", (void *)glPointParameteriNV},
+    {"glSampleCoverageARB", (void *)glSampleCoverageARB},
+    {"glIsRenderbufferEXT", (void *)glIsRenderbufferEXT},
+    {"glBindRenderbufferEXT", (void *)glBindRenderbufferEXT},
+    {"glDeleteRenderbuffersEXT", (void *)glDeleteRenderbuffersEXT},
+    {"glGenRenderbuffersEXT", (void *)glGenRenderbuffersEXT},
+    {"glRenderbufferStorageEXT", (void *)glRenderbufferStorageEXT},
+    {"glGetRenderbufferParameterivEXT", (void *)glGetRenderbufferParameterivEXT},
+    {"glIsFramebufferEXT", (void *)glIsFramebufferEXT},
+    {"glBindFramebufferEXT", (void *)glBindFramebufferEXT},
+    {"glDeleteFramebuffersEXT", (void *)glDeleteFramebuffersEXT},
+    {"glGenFramebuffersEXT", (void *)glGenFramebuffersEXT},
+    {"glCheckFramebufferStatusEXT", (void *)glCheckFramebufferStatusEXT},
+    {"glFramebufferTexture1DEXT", (void *)glFramebufferTexture1DEXT},
+    {"glFramebufferTexture2DEXT", (void *)glFramebufferTexture2DEXT},
+    {"glFramebufferTexture3DEXT", (void *)glFramebufferTexture3DEXT},
+    {"glFramebufferRenderbufferEXT", (void *)glFramebufferRenderbufferEXT},
+    {"glGetFramebufferAttachmentParameterivEXT", (void *)glGetFramebufferAttachmentParameterivEXT},
+    {"glGenerateMipmapEXT", (void *)glGenerateMipmapEXT},
+    {"glBlitFramebufferEXT", (void *)glBlitFramebufferEXT},
+    {"glBlendColor", (void *)glBlendColorEXT},
+    {"glBlendEquation", (void *)glBlendEquationEXT},
+    {"glBlendFuncSeparate", (void *)glBlendFuncSeparateEXT},
+    {"glBlendFuncSeparateINGR", (void *)glBlendFuncSeparateEXT},
+    {"glBlendEquationSeparate", (void *)glBlendEquationSeparateEXT},
+    {"glSecondaryColorPointer", (void *)glSecondaryColorPointerEXT},
+    {"glSecondaryColor3f", (void *)glSecondaryColor3fEXT},
+    {"glSecondaryColor3fv", (void *)glSecondaryColor3fvEXT},
+    {"glSecondaryColor3ub", (void *)glSecondaryColor3ubEXT},
+    {"glSecondaryColor3ubv", (void *)glSecondaryColor3ubvEXT},
+    {"glCompressedTexImage2D", (void *)glCompressedTexImage2DARB},
+    {"glCompressedTexSubImage2D", (void *)glCompressedTexSubImage2DARB},
+    {"glTexImage3D", (void *)glTexImage3DEXT},
+    {"glTexSubImage3D", (void *)glTexSubImage3DEXT},
+    {"glSampleCoverage", (void *)glSampleCoverageARB},
+    {"glIsRenderbuffer", (void *)glIsRenderbufferEXT},
+    {"glBindRenderbuffer", (void *)glBindRenderbufferEXT},
+    {"glDeleteRenderbuffers", (void *)glDeleteRenderbuffersEXT},
+    {"glGenRenderbuffers", (void *)glGenRenderbuffersEXT},
+    {"glRenderbufferStorage", (void *)glRenderbufferStorageEXT},
+    {"glGetRenderbufferParameteriv", (void *)glGetRenderbufferParameterivEXT},
+    {"glIsFramebuffer", (void *)glIsFramebufferEXT},
+    {"glBindFramebuffer", (void *)glBindFramebufferEXT},
+    {"glDeleteFramebuffers", (void *)glDeleteFramebuffersEXT},
+    {"glGenFramebuffers", (void *)glGenFramebuffersEXT},
+    {"glCheckFramebufferStatus", (void *)glCheckFramebufferStatusEXT},
+    {"glFramebufferTexture1D", (void *)glFramebufferTexture1DEXT},
+    {"glFramebufferTexture2D", (void *)glFramebufferTexture2DEXT},
+    {"glFramebufferTexture3D", (void *)glFramebufferTexture3DEXT},
+    {"glFramebufferRenderbuffer", (void *)glFramebufferRenderbufferEXT},
+    {"glGetFramebufferAttachmentParameteriv", (void *)glGetFramebufferAttachmentParameterivEXT},
+    {"glGenerateMipmap", (void *)glGenerateMipmapEXT},
+    {"glBlitFramebuffer", (void *)glBlitFramebufferEXT},
+};

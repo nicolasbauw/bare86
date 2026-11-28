@@ -1,0 +1,87 @@
+# Fonctions d'OpenGL au-delà de 1.1, servies par wglGetProcAddress (gen.py).
+# Une ligne par fonction, prototype de glext.h. Annotations :
+#   p[in:EXPR]   tableau lu par l'hôte : EXPR éléments du type pointé, recopiés dans la commande
+#   p[inb:EXPR]  idem en octets
+#   p[out:EXPR]  tableau écrit par l'hôte (appel synchrone) : EXPR éléments
+#   host         en tête de ligne : rejeu écrit à la main (src/opengl/mod.rs, `special_ext`)
+#   alias A = B  A est servi par la fonction B (nom du cœur d'OpenGL et nom d'extension)
+# Les fonctions qui rendent une valeur sont synchrones.
+
+# --- GL_EXT_blend_color, blend_minmax, blend_subtract, blend_func_separate, blend_equation_separate
+void glBlendColorEXT(GLclampf red, GLclampf green, GLclampf blue, GLclampf alpha);
+void glBlendEquationEXT(GLenum mode);
+void glBlendFuncSeparateEXT(GLenum sfactorRGB, GLenum dfactorRGB, GLenum sfactorAlpha, GLenum dfactorAlpha);
+void glBlendEquationSeparateEXT(GLenum modeRGB, GLenum modeAlpha);
+alias glBlendColor = glBlendColorEXT
+alias glBlendEquation = glBlendEquationEXT
+alias glBlendFuncSeparate = glBlendFuncSeparateEXT
+alias glBlendFuncSeparateINGR = glBlendFuncSeparateEXT
+alias glBlendEquationSeparate = glBlendEquationSeparateEXT
+
+# --- GL_EXT_secondary_color (couleur spéculaire de Direct3D)
+void glSecondaryColor3fEXT(GLfloat red, GLfloat green, GLfloat blue);
+void glSecondaryColor3fvEXT(const GLfloat *v[in:3]);
+void glSecondaryColor3ubEXT(GLubyte red, GLubyte green, GLubyte blue);
+void glSecondaryColor3ubvEXT(const GLubyte *v[in:3]);
+host void glSecondaryColorPointerEXT(GLint size, GLenum type, GLsizei stride, const GLvoid *pointer);
+alias glSecondaryColorPointer = glSecondaryColorPointerEXT
+alias glSecondaryColor3f = glSecondaryColor3fEXT
+alias glSecondaryColor3fv = glSecondaryColor3fvEXT
+alias glSecondaryColor3ub = glSecondaryColor3ubEXT
+alias glSecondaryColor3ubv = glSecondaryColor3ubvEXT
+
+# --- GL_ARB_texture_compression (S3TC : textures DXT de Direct3D)
+void glCompressedTexImage2DARB(GLenum target, GLint level, GLenum internalformat, GLsizei width, GLsizei height, GLint border, GLsizei imageSize, const GLvoid *data[inb:imageSize]);
+void glCompressedTexSubImage2DARB(GLenum target, GLint level, GLint xoffset, GLint yoffset, GLsizei width, GLsizei height, GLenum format, GLsizei imageSize, const GLvoid *data[inb:imageSize]);
+alias glCompressedTexImage2D = glCompressedTexImage2DARB
+alias glCompressedTexSubImage2D = glCompressedTexSubImage2DARB
+
+# --- GL_EXT_texture3D (OpenGL 1.2) : taille d'une couche par le calcul de la DLL (état de déballage), × profondeur
+void glTexImage3DEXT(GLenum target, GLint level, GLenum internalformat, GLsizei width, GLsizei height, GLsizei depth, GLint border, GLenum format, GLenum type, const GLvoid *pixels[inb:image_bytes(width, height, format, type) * (depth > 0 ? depth : 0)]);
+void glTexSubImage3DEXT(GLenum target, GLint level, GLint xoffset, GLint yoffset, GLint zoffset, GLsizei width, GLsizei height, GLsizei depth, GLenum format, GLenum type, const GLvoid *pixels[inb:image_bytes(width, height, format, type) * (depth > 0 ? depth : 0)]);
+alias glTexImage3D = glTexImage3DEXT
+alias glTexSubImage3D = glTexSubImage3DEXT
+
+# --- OpenGL 1.2 et 1.4 : divers
+void glActiveStencilFaceEXT(GLenum face);
+void glPointParameteriNV(GLenum pname, GLint param);
+void glSampleCoverageARB(GLclampf value, GLboolean invert);
+alias glSampleCoverage = glSampleCoverageARB
+
+# --- GL_EXT_framebuffer_object, GL_EXT_framebuffer_blit (rendu hors écran de wined3d)
+GLboolean glIsRenderbufferEXT(GLuint renderbuffer);
+void glBindRenderbufferEXT(GLenum target, GLuint renderbuffer);
+void glDeleteRenderbuffersEXT(GLsizei n, const GLuint *renderbuffers[in:n]);
+void glGenRenderbuffersEXT(GLsizei n, GLuint *renderbuffers[out:n]);
+void glRenderbufferStorageEXT(GLenum target, GLenum internalformat, GLsizei width, GLsizei height);
+void glGetRenderbufferParameterivEXT(GLenum target, GLenum pname, GLint *params[out:1]);
+GLboolean glIsFramebufferEXT(GLuint framebuffer);
+host void glBindFramebufferEXT(GLenum target, GLuint framebuffer);
+void glDeleteFramebuffersEXT(GLsizei n, const GLuint *framebuffers[in:n]);
+void glGenFramebuffersEXT(GLsizei n, GLuint *framebuffers[out:n]);
+GLenum glCheckFramebufferStatusEXT(GLenum target);
+void glFramebufferTexture1DEXT(GLenum target, GLenum attachment, GLenum textarget, GLuint texture, GLint level);
+void glFramebufferTexture2DEXT(GLenum target, GLenum attachment, GLenum textarget, GLuint texture, GLint level);
+void glFramebufferTexture3DEXT(GLenum target, GLenum attachment, GLenum textarget, GLuint texture, GLint level, GLint zoffset);
+void glFramebufferRenderbufferEXT(GLenum target, GLenum attachment, GLenum renderbuffertarget, GLuint renderbuffer);
+void glGetFramebufferAttachmentParameterivEXT(GLenum target, GLenum attachment, GLenum pname, GLint *params[out:1]);
+void glGenerateMipmapEXT(GLenum target);
+void glBlitFramebufferEXT(GLint srcX0, GLint srcY0, GLint srcX1, GLint srcY1, GLint dstX0, GLint dstY0, GLint dstX1, GLint dstY1, GLbitfield mask, GLenum filter);
+alias glIsRenderbuffer = glIsRenderbufferEXT
+alias glBindRenderbuffer = glBindRenderbufferEXT
+alias glDeleteRenderbuffers = glDeleteRenderbuffersEXT
+alias glGenRenderbuffers = glGenRenderbuffersEXT
+alias glRenderbufferStorage = glRenderbufferStorageEXT
+alias glGetRenderbufferParameteriv = glGetRenderbufferParameterivEXT
+alias glIsFramebuffer = glIsFramebufferEXT
+alias glBindFramebuffer = glBindFramebufferEXT
+alias glDeleteFramebuffers = glDeleteFramebuffersEXT
+alias glGenFramebuffers = glGenFramebuffersEXT
+alias glCheckFramebufferStatus = glCheckFramebufferStatusEXT
+alias glFramebufferTexture1D = glFramebufferTexture1DEXT
+alias glFramebufferTexture2D = glFramebufferTexture2DEXT
+alias glFramebufferTexture3D = glFramebufferTexture3DEXT
+alias glFramebufferRenderbuffer = glFramebufferRenderbufferEXT
+alias glGetFramebufferAttachmentParameteriv = glGetFramebufferAttachmentParameterivEXT
+alias glGenerateMipmap = glGenerateMipmapEXT
+alias glBlitFramebuffer = glBlitFramebufferEXT

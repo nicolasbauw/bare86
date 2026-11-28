@@ -1656,3 +1656,183 @@ impl Fns {
         Some(())
     }
 }
+
+/// Numéros des fonctions d'extension (glext.txt).
+pub mod opx {
+    pub const glBlendColorEXT: u16 = 0x1000;
+    pub const glBlendEquationEXT: u16 = 0x1001;
+    pub const glBlendFuncSeparateEXT: u16 = 0x1002;
+    pub const glBlendEquationSeparateEXT: u16 = 0x1003;
+    pub const glSecondaryColor3fEXT: u16 = 0x1004;
+    pub const glSecondaryColor3fvEXT: u16 = 0x1005;
+    pub const glSecondaryColor3ubEXT: u16 = 0x1006;
+    pub const glSecondaryColor3ubvEXT: u16 = 0x1007;
+    pub const glSecondaryColorPointerEXT: u16 = 0x1008;
+    pub const glCompressedTexImage2DARB: u16 = 0x1009;
+    pub const glCompressedTexSubImage2DARB: u16 = 0x100A;
+    pub const glTexImage3DEXT: u16 = 0x100B;
+    pub const glTexSubImage3DEXT: u16 = 0x100C;
+    pub const glActiveStencilFaceEXT: u16 = 0x100D;
+    pub const glPointParameteriNV: u16 = 0x100E;
+    pub const glSampleCoverageARB: u16 = 0x100F;
+    pub const glIsRenderbufferEXT: u16 = 0x1010;
+    pub const glBindRenderbufferEXT: u16 = 0x1011;
+    pub const glDeleteRenderbuffersEXT: u16 = 0x1012;
+    pub const glGenRenderbuffersEXT: u16 = 0x1013;
+    pub const glRenderbufferStorageEXT: u16 = 0x1014;
+    pub const glGetRenderbufferParameterivEXT: u16 = 0x1015;
+    pub const glIsFramebufferEXT: u16 = 0x1016;
+    pub const glBindFramebufferEXT: u16 = 0x1017;
+    pub const glDeleteFramebuffersEXT: u16 = 0x1018;
+    pub const glGenFramebuffersEXT: u16 = 0x1019;
+    pub const glCheckFramebufferStatusEXT: u16 = 0x101A;
+    pub const glFramebufferTexture1DEXT: u16 = 0x101B;
+    pub const glFramebufferTexture2DEXT: u16 = 0x101C;
+    pub const glFramebufferTexture3DEXT: u16 = 0x101D;
+    pub const glFramebufferRenderbufferEXT: u16 = 0x101E;
+    pub const glGetFramebufferAttachmentParameterivEXT: u16 = 0x101F;
+    pub const glGenerateMipmapEXT: u16 = 0x1020;
+    pub const glBlitFramebufferEXT: u16 = 0x1021;
+    pub const BASE: u16 = 0x1000;
+    pub const END: u16 = 0x1022;
+}
+
+/// Fonctions d'extension de l'hôte (absentes : `None`, l'appel est ignoré).
+#[derive(Default)]
+pub struct ExtFns {
+    pub glBlendColorEXT: Option<unsafe extern "C" fn(f32, f32, f32, f32)>,
+    pub glBlendEquationEXT: Option<unsafe extern "C" fn(u32)>,
+    pub glBlendFuncSeparateEXT: Option<unsafe extern "C" fn(u32, u32, u32, u32)>,
+    pub glBlendEquationSeparateEXT: Option<unsafe extern "C" fn(u32, u32)>,
+    pub glSecondaryColor3fEXT: Option<unsafe extern "C" fn(f32, f32, f32)>,
+    pub glSecondaryColor3fvEXT: Option<unsafe extern "C" fn(*const c_void)>,
+    pub glSecondaryColor3ubEXT: Option<unsafe extern "C" fn(u8, u8, u8)>,
+    pub glSecondaryColor3ubvEXT: Option<unsafe extern "C" fn(*const c_void)>,
+    pub glSecondaryColorPointerEXT: Option<unsafe extern "C" fn(i32, u32, i32, *const c_void)>,
+    pub glCompressedTexImage2DARB: Option<unsafe extern "C" fn(u32, i32, u32, i32, i32, i32, i32, *const c_void)>,
+    pub glCompressedTexSubImage2DARB: Option<unsafe extern "C" fn(u32, i32, i32, i32, i32, i32, u32, i32, *const c_void)>,
+    pub glTexImage3DEXT: Option<unsafe extern "C" fn(u32, i32, u32, i32, i32, i32, i32, u32, u32, *const c_void)>,
+    pub glTexSubImage3DEXT: Option<unsafe extern "C" fn(u32, i32, i32, i32, i32, i32, i32, i32, u32, u32, *const c_void)>,
+    pub glActiveStencilFaceEXT: Option<unsafe extern "C" fn(u32)>,
+    pub glPointParameteriNV: Option<unsafe extern "C" fn(u32, i32)>,
+    pub glSampleCoverageARB: Option<unsafe extern "C" fn(f32, u8)>,
+    pub glIsRenderbufferEXT: Option<unsafe extern "C" fn(u32) -> u8>,
+    pub glBindRenderbufferEXT: Option<unsafe extern "C" fn(u32, u32)>,
+    pub glDeleteRenderbuffersEXT: Option<unsafe extern "C" fn(i32, *const c_void)>,
+    pub glGenRenderbuffersEXT: Option<unsafe extern "C" fn(i32, *const c_void)>,
+    pub glRenderbufferStorageEXT: Option<unsafe extern "C" fn(u32, u32, i32, i32)>,
+    pub glGetRenderbufferParameterivEXT: Option<unsafe extern "C" fn(u32, u32, *const c_void)>,
+    pub glIsFramebufferEXT: Option<unsafe extern "C" fn(u32) -> u8>,
+    pub glBindFramebufferEXT: Option<unsafe extern "C" fn(u32, u32)>,
+    pub glDeleteFramebuffersEXT: Option<unsafe extern "C" fn(i32, *const c_void)>,
+    pub glGenFramebuffersEXT: Option<unsafe extern "C" fn(i32, *const c_void)>,
+    pub glCheckFramebufferStatusEXT: Option<unsafe extern "C" fn(u32) -> u32>,
+    pub glFramebufferTexture1DEXT: Option<unsafe extern "C" fn(u32, u32, u32, u32, i32)>,
+    pub glFramebufferTexture2DEXT: Option<unsafe extern "C" fn(u32, u32, u32, u32, i32)>,
+    pub glFramebufferTexture3DEXT: Option<unsafe extern "C" fn(u32, u32, u32, u32, i32, i32)>,
+    pub glFramebufferRenderbufferEXT: Option<unsafe extern "C" fn(u32, u32, u32, u32)>,
+    pub glGetFramebufferAttachmentParameterivEXT: Option<unsafe extern "C" fn(u32, u32, u32, *const c_void)>,
+    pub glGenerateMipmapEXT: Option<unsafe extern "C" fn(u32)>,
+    pub glBlitFramebufferEXT: Option<unsafe extern "C" fn(i32, i32, i32, i32, i32, i32, i32, i32, u32, u32)>,
+}
+
+/// Noms essayés chez l'hôte : le nom, puis sans suffixe de fabricant (cœur d'OpenGL).
+fn candidates(n: &str) -> Vec<String> {
+    let mut v = vec![n.to_string()];
+    for s in ["EXT", "ARB", "NV", "INGR"] {
+        if let Some(b) = n.strip_suffix(s) { v.push(b.to_string()); }
+    }
+    v
+}
+
+impl ExtFns {
+    pub fn load(get: &dyn Fn(&str) -> *const c_void) -> Self {
+        let f = |n: &str| candidates(n).iter().map(|c| get(c)).find(|p| !p.is_null());
+        let mut s = Self::default();
+        // SAFETY: pointeurs rendus par le chargeur d'OpenGL pour ces noms, signatures de glext.h.
+        unsafe {
+            s.glBlendColorEXT = f("glBlendColorEXT").map(|p| std::mem::transmute::<*const c_void, _>(p));
+            s.glBlendEquationEXT = f("glBlendEquationEXT").map(|p| std::mem::transmute::<*const c_void, _>(p));
+            s.glBlendFuncSeparateEXT = f("glBlendFuncSeparateEXT").map(|p| std::mem::transmute::<*const c_void, _>(p));
+            s.glBlendEquationSeparateEXT = f("glBlendEquationSeparateEXT").map(|p| std::mem::transmute::<*const c_void, _>(p));
+            s.glSecondaryColor3fEXT = f("glSecondaryColor3fEXT").map(|p| std::mem::transmute::<*const c_void, _>(p));
+            s.glSecondaryColor3fvEXT = f("glSecondaryColor3fvEXT").map(|p| std::mem::transmute::<*const c_void, _>(p));
+            s.glSecondaryColor3ubEXT = f("glSecondaryColor3ubEXT").map(|p| std::mem::transmute::<*const c_void, _>(p));
+            s.glSecondaryColor3ubvEXT = f("glSecondaryColor3ubvEXT").map(|p| std::mem::transmute::<*const c_void, _>(p));
+            s.glSecondaryColorPointerEXT = f("glSecondaryColorPointerEXT").map(|p| std::mem::transmute::<*const c_void, _>(p));
+            s.glCompressedTexImage2DARB = f("glCompressedTexImage2DARB").map(|p| std::mem::transmute::<*const c_void, _>(p));
+            s.glCompressedTexSubImage2DARB = f("glCompressedTexSubImage2DARB").map(|p| std::mem::transmute::<*const c_void, _>(p));
+            s.glTexImage3DEXT = f("glTexImage3DEXT").map(|p| std::mem::transmute::<*const c_void, _>(p));
+            s.glTexSubImage3DEXT = f("glTexSubImage3DEXT").map(|p| std::mem::transmute::<*const c_void, _>(p));
+            s.glActiveStencilFaceEXT = f("glActiveStencilFaceEXT").map(|p| std::mem::transmute::<*const c_void, _>(p));
+            s.glPointParameteriNV = f("glPointParameteriNV").map(|p| std::mem::transmute::<*const c_void, _>(p));
+            s.glSampleCoverageARB = f("glSampleCoverageARB").map(|p| std::mem::transmute::<*const c_void, _>(p));
+            s.glIsRenderbufferEXT = f("glIsRenderbufferEXT").map(|p| std::mem::transmute::<*const c_void, _>(p));
+            s.glBindRenderbufferEXT = f("glBindRenderbufferEXT").map(|p| std::mem::transmute::<*const c_void, _>(p));
+            s.glDeleteRenderbuffersEXT = f("glDeleteRenderbuffersEXT").map(|p| std::mem::transmute::<*const c_void, _>(p));
+            s.glGenRenderbuffersEXT = f("glGenRenderbuffersEXT").map(|p| std::mem::transmute::<*const c_void, _>(p));
+            s.glRenderbufferStorageEXT = f("glRenderbufferStorageEXT").map(|p| std::mem::transmute::<*const c_void, _>(p));
+            s.glGetRenderbufferParameterivEXT = f("glGetRenderbufferParameterivEXT").map(|p| std::mem::transmute::<*const c_void, _>(p));
+            s.glIsFramebufferEXT = f("glIsFramebufferEXT").map(|p| std::mem::transmute::<*const c_void, _>(p));
+            s.glBindFramebufferEXT = f("glBindFramebufferEXT").map(|p| std::mem::transmute::<*const c_void, _>(p));
+            s.glDeleteFramebuffersEXT = f("glDeleteFramebuffersEXT").map(|p| std::mem::transmute::<*const c_void, _>(p));
+            s.glGenFramebuffersEXT = f("glGenFramebuffersEXT").map(|p| std::mem::transmute::<*const c_void, _>(p));
+            s.glCheckFramebufferStatusEXT = f("glCheckFramebufferStatusEXT").map(|p| std::mem::transmute::<*const c_void, _>(p));
+            s.glFramebufferTexture1DEXT = f("glFramebufferTexture1DEXT").map(|p| std::mem::transmute::<*const c_void, _>(p));
+            s.glFramebufferTexture2DEXT = f("glFramebufferTexture2DEXT").map(|p| std::mem::transmute::<*const c_void, _>(p));
+            s.glFramebufferTexture3DEXT = f("glFramebufferTexture3DEXT").map(|p| std::mem::transmute::<*const c_void, _>(p));
+            s.glFramebufferRenderbufferEXT = f("glFramebufferRenderbufferEXT").map(|p| std::mem::transmute::<*const c_void, _>(p));
+            s.glGetFramebufferAttachmentParameterivEXT = f("glGetFramebufferAttachmentParameterivEXT").map(|p| std::mem::transmute::<*const c_void, _>(p));
+            s.glGenerateMipmapEXT = f("glGenerateMipmapEXT").map(|p| std::mem::transmute::<*const c_void, _>(p));
+            s.glBlitFramebufferEXT = f("glBlitFramebufferEXT").map(|p| std::mem::transmute::<*const c_void, _>(p));
+        }
+        s
+    }
+
+    /// Rejoue une fonction d'extension ; `None` pour celles écrites à la main (`host`).
+    ///
+    /// # Safety
+    /// Contexte OpenGL de ces fonctions courant ; `read`/`write` accèdent à la mémoire de l'invité.
+    pub unsafe fn call(&self, op: u16, a: &[u32], read: &mut dyn FnMut(u32, &mut [u8]), write: &mut dyn FnMut(u32, &[u8])) -> Option<u32> {
+        let w = |k: usize| a.get(k).copied().unwrap_or(0);
+        let _ = (&read, &write, &w);
+        // SAFETY: arguments décodés selon glext.h ; tableaux copiés localement à la taille annoncée.
+        unsafe {
+            match op {
+                x if x == opx::glBlendColorEXT => { let Some(fp) = self.glBlendColorEXT else { return Some(0) }; let mut k = 0usize; let p_red = f32::from_bits(w(k)); k += 1; let p_green = f32::from_bits(w(k)); k += 1; let p_blue = f32::from_bits(w(k)); k += 1; let p_alpha = f32::from_bits(w(k)); k += 1; let _ = k; (fp)(p_red, p_green, p_blue, p_alpha); Some(0) }
+                x if x == opx::glBlendEquationEXT => { let Some(fp) = self.glBlendEquationEXT else { return Some(0) }; let mut k = 0usize; let p_mode = w(k); k += 1; let _ = k; (fp)(p_mode); Some(0) }
+                x if x == opx::glBlendFuncSeparateEXT => { let Some(fp) = self.glBlendFuncSeparateEXT else { return Some(0) }; let mut k = 0usize; let p_sfactorRGB = w(k); k += 1; let p_dfactorRGB = w(k); k += 1; let p_sfactorAlpha = w(k); k += 1; let p_dfactorAlpha = w(k); k += 1; let _ = k; (fp)(p_sfactorRGB, p_dfactorRGB, p_sfactorAlpha, p_dfactorAlpha); Some(0) }
+                x if x == opx::glBlendEquationSeparateEXT => { let Some(fp) = self.glBlendEquationSeparateEXT else { return Some(0) }; let mut k = 0usize; let p_modeRGB = w(k); k += 1; let p_modeAlpha = w(k); k += 1; let _ = k; (fp)(p_modeRGB, p_modeAlpha); Some(0) }
+                x if x == opx::glSecondaryColor3fEXT => { let Some(fp) = self.glSecondaryColor3fEXT else { return Some(0) }; let mut k = 0usize; let p_red = f32::from_bits(w(k)); k += 1; let p_green = f32::from_bits(w(k)); k += 1; let p_blue = f32::from_bits(w(k)); k += 1; let _ = k; (fp)(p_red, p_green, p_blue); Some(0) }
+                x if x == opx::glSecondaryColor3fvEXT => { let Some(fp) = self.glSecondaryColor3fvEXT else { return Some(0) }; let mut k = 0usize; let v_v: Vec<u8> = if w(k) == u32::MAX { let (at, n) = (w(k + 1), w(k + 2) as usize); k += 3; let mut v = vec![0u8; n]; if at != 0 { read(at, &mut v); } v } else { let n = w(k) as usize; let v: Vec<u8> = a.iter().skip(k + 1).flat_map(|x| x.to_le_bytes()).take(n).collect(); k += 1 + n.div_ceil(4); v }; let _ = k; (fp)(if v_v.is_empty() { std::ptr::null() } else { v_v.as_ptr().cast::<c_void>() }); Some(0) }
+                x if x == opx::glSecondaryColor3ubEXT => { let Some(fp) = self.glSecondaryColor3ubEXT else { return Some(0) }; let mut k = 0usize; let p_red = w(k) as u8; k += 1; let p_green = w(k) as u8; k += 1; let p_blue = w(k) as u8; k += 1; let _ = k; (fp)(p_red, p_green, p_blue); Some(0) }
+                x if x == opx::glSecondaryColor3ubvEXT => { let Some(fp) = self.glSecondaryColor3ubvEXT else { return Some(0) }; let mut k = 0usize; let v_v: Vec<u8> = if w(k) == u32::MAX { let (at, n) = (w(k + 1), w(k + 2) as usize); k += 3; let mut v = vec![0u8; n]; if at != 0 { read(at, &mut v); } v } else { let n = w(k) as usize; let v: Vec<u8> = a.iter().skip(k + 1).flat_map(|x| x.to_le_bytes()).take(n).collect(); k += 1 + n.div_ceil(4); v }; let _ = k; (fp)(if v_v.is_empty() { std::ptr::null() } else { v_v.as_ptr().cast::<c_void>() }); Some(0) }
+                x if x == opx::glCompressedTexImage2DARB => { let Some(fp) = self.glCompressedTexImage2DARB else { return Some(0) }; let mut k = 0usize; let p_target = w(k); k += 1; let p_level = w(k) as i32; k += 1; let p_internalformat = w(k); k += 1; let p_width = w(k) as i32; k += 1; let p_height = w(k) as i32; k += 1; let p_border = w(k) as i32; k += 1; let p_imageSize = w(k) as i32; k += 1; let data_v: Vec<u8> = if w(k) == u32::MAX { let (at, n) = (w(k + 1), w(k + 2) as usize); k += 3; let mut v = vec![0u8; n]; if at != 0 { read(at, &mut v); } v } else { let n = w(k) as usize; let v: Vec<u8> = a.iter().skip(k + 1).flat_map(|x| x.to_le_bytes()).take(n).collect(); k += 1 + n.div_ceil(4); v }; let _ = k; (fp)(p_target, p_level, p_internalformat, p_width, p_height, p_border, p_imageSize, if data_v.is_empty() { std::ptr::null() } else { data_v.as_ptr().cast::<c_void>() }); Some(0) }
+                x if x == opx::glCompressedTexSubImage2DARB => { let Some(fp) = self.glCompressedTexSubImage2DARB else { return Some(0) }; let mut k = 0usize; let p_target = w(k); k += 1; let p_level = w(k) as i32; k += 1; let p_xoffset = w(k) as i32; k += 1; let p_yoffset = w(k) as i32; k += 1; let p_width = w(k) as i32; k += 1; let p_height = w(k) as i32; k += 1; let p_format = w(k); k += 1; let p_imageSize = w(k) as i32; k += 1; let data_v: Vec<u8> = if w(k) == u32::MAX { let (at, n) = (w(k + 1), w(k + 2) as usize); k += 3; let mut v = vec![0u8; n]; if at != 0 { read(at, &mut v); } v } else { let n = w(k) as usize; let v: Vec<u8> = a.iter().skip(k + 1).flat_map(|x| x.to_le_bytes()).take(n).collect(); k += 1 + n.div_ceil(4); v }; let _ = k; (fp)(p_target, p_level, p_xoffset, p_yoffset, p_width, p_height, p_format, p_imageSize, if data_v.is_empty() { std::ptr::null() } else { data_v.as_ptr().cast::<c_void>() }); Some(0) }
+                x if x == opx::glTexImage3DEXT => { let Some(fp) = self.glTexImage3DEXT else { return Some(0) }; let mut k = 0usize; let p_target = w(k); k += 1; let p_level = w(k) as i32; k += 1; let p_internalformat = w(k); k += 1; let p_width = w(k) as i32; k += 1; let p_height = w(k) as i32; k += 1; let p_depth = w(k) as i32; k += 1; let p_border = w(k) as i32; k += 1; let p_format = w(k); k += 1; let p_type = w(k); k += 1; let pixels_v: Vec<u8> = if w(k) == u32::MAX { let (at, n) = (w(k + 1), w(k + 2) as usize); k += 3; let mut v = vec![0u8; n]; if at != 0 { read(at, &mut v); } v } else { let n = w(k) as usize; let v: Vec<u8> = a.iter().skip(k + 1).flat_map(|x| x.to_le_bytes()).take(n).collect(); k += 1 + n.div_ceil(4); v }; let _ = k; (fp)(p_target, p_level, p_internalformat, p_width, p_height, p_depth, p_border, p_format, p_type, if pixels_v.is_empty() { std::ptr::null() } else { pixels_v.as_ptr().cast::<c_void>() }); Some(0) }
+                x if x == opx::glTexSubImage3DEXT => { let Some(fp) = self.glTexSubImage3DEXT else { return Some(0) }; let mut k = 0usize; let p_target = w(k); k += 1; let p_level = w(k) as i32; k += 1; let p_xoffset = w(k) as i32; k += 1; let p_yoffset = w(k) as i32; k += 1; let p_zoffset = w(k) as i32; k += 1; let p_width = w(k) as i32; k += 1; let p_height = w(k) as i32; k += 1; let p_depth = w(k) as i32; k += 1; let p_format = w(k); k += 1; let p_type = w(k); k += 1; let pixels_v: Vec<u8> = if w(k) == u32::MAX { let (at, n) = (w(k + 1), w(k + 2) as usize); k += 3; let mut v = vec![0u8; n]; if at != 0 { read(at, &mut v); } v } else { let n = w(k) as usize; let v: Vec<u8> = a.iter().skip(k + 1).flat_map(|x| x.to_le_bytes()).take(n).collect(); k += 1 + n.div_ceil(4); v }; let _ = k; (fp)(p_target, p_level, p_xoffset, p_yoffset, p_zoffset, p_width, p_height, p_depth, p_format, p_type, if pixels_v.is_empty() { std::ptr::null() } else { pixels_v.as_ptr().cast::<c_void>() }); Some(0) }
+                x if x == opx::glActiveStencilFaceEXT => { let Some(fp) = self.glActiveStencilFaceEXT else { return Some(0) }; let mut k = 0usize; let p_face = w(k); k += 1; let _ = k; (fp)(p_face); Some(0) }
+                x if x == opx::glPointParameteriNV => { let Some(fp) = self.glPointParameteriNV else { return Some(0) }; let mut k = 0usize; let p_pname = w(k); k += 1; let p_param = w(k) as i32; k += 1; let _ = k; (fp)(p_pname, p_param); Some(0) }
+                x if x == opx::glSampleCoverageARB => { let Some(fp) = self.glSampleCoverageARB else { return Some(0) }; let mut k = 0usize; let p_value = f32::from_bits(w(k)); k += 1; let p_invert = w(k) as u8; k += 1; let _ = k; (fp)(p_value, p_invert); Some(0) }
+                x if x == opx::glIsRenderbufferEXT => { let Some(fp) = self.glIsRenderbufferEXT else { return Some(0) }; let mut k = 0usize; let p_renderbuffer = w(k); k += 1; let _ = k; let r = (fp)(p_renderbuffer); Some(u32::from(r)) }
+                x if x == opx::glBindRenderbufferEXT => { let Some(fp) = self.glBindRenderbufferEXT else { return Some(0) }; let mut k = 0usize; let p_target = w(k); k += 1; let p_renderbuffer = w(k); k += 1; let _ = k; (fp)(p_target, p_renderbuffer); Some(0) }
+                x if x == opx::glDeleteRenderbuffersEXT => { let Some(fp) = self.glDeleteRenderbuffersEXT else { return Some(0) }; let mut k = 0usize; let p_n = w(k) as i32; k += 1; let renderbuffers_v: Vec<u8> = if w(k) == u32::MAX { let (at, n) = (w(k + 1), w(k + 2) as usize); k += 3; let mut v = vec![0u8; n]; if at != 0 { read(at, &mut v); } v } else { let n = w(k) as usize; let v: Vec<u8> = a.iter().skip(k + 1).flat_map(|x| x.to_le_bytes()).take(n).collect(); k += 1 + n.div_ceil(4); v }; let _ = k; (fp)(p_n, if renderbuffers_v.is_empty() { std::ptr::null() } else { renderbuffers_v.as_ptr().cast::<c_void>() }); Some(0) }
+                x if x == opx::glGenRenderbuffersEXT => { let Some(fp) = self.glGenRenderbuffersEXT else { return Some(0) }; let mut k = 0usize; let p_n = w(k) as i32; k += 1; let renderbuffers_at = w(k); k += 1; let mut renderbuffers_out = vec![0u8; (((p_n as i64)).max(0) as usize) * 4]; let _ = k; (fp)(p_n, renderbuffers_out.as_mut_ptr().cast::<c_void>().cast_const()); if renderbuffers_at != 0 { write(renderbuffers_at, &renderbuffers_out); } Some(0) }
+                x if x == opx::glRenderbufferStorageEXT => { let Some(fp) = self.glRenderbufferStorageEXT else { return Some(0) }; let mut k = 0usize; let p_target = w(k); k += 1; let p_internalformat = w(k); k += 1; let p_width = w(k) as i32; k += 1; let p_height = w(k) as i32; k += 1; let _ = k; (fp)(p_target, p_internalformat, p_width, p_height); Some(0) }
+                x if x == opx::glGetRenderbufferParameterivEXT => { let Some(fp) = self.glGetRenderbufferParameterivEXT else { return Some(0) }; let mut k = 0usize; let p_target = w(k); k += 1; let p_pname = w(k); k += 1; let params_at = w(k); k += 1; let mut params_out = vec![0u8; ((1).max(0) as usize) * 4]; let _ = k; (fp)(p_target, p_pname, params_out.as_mut_ptr().cast::<c_void>().cast_const()); if params_at != 0 { write(params_at, &params_out); } Some(0) }
+                x if x == opx::glIsFramebufferEXT => { let Some(fp) = self.glIsFramebufferEXT else { return Some(0) }; let mut k = 0usize; let p_framebuffer = w(k); k += 1; let _ = k; let r = (fp)(p_framebuffer); Some(u32::from(r)) }
+                x if x == opx::glDeleteFramebuffersEXT => { let Some(fp) = self.glDeleteFramebuffersEXT else { return Some(0) }; let mut k = 0usize; let p_n = w(k) as i32; k += 1; let framebuffers_v: Vec<u8> = if w(k) == u32::MAX { let (at, n) = (w(k + 1), w(k + 2) as usize); k += 3; let mut v = vec![0u8; n]; if at != 0 { read(at, &mut v); } v } else { let n = w(k) as usize; let v: Vec<u8> = a.iter().skip(k + 1).flat_map(|x| x.to_le_bytes()).take(n).collect(); k += 1 + n.div_ceil(4); v }; let _ = k; (fp)(p_n, if framebuffers_v.is_empty() { std::ptr::null() } else { framebuffers_v.as_ptr().cast::<c_void>() }); Some(0) }
+                x if x == opx::glGenFramebuffersEXT => { let Some(fp) = self.glGenFramebuffersEXT else { return Some(0) }; let mut k = 0usize; let p_n = w(k) as i32; k += 1; let framebuffers_at = w(k); k += 1; let mut framebuffers_out = vec![0u8; (((p_n as i64)).max(0) as usize) * 4]; let _ = k; (fp)(p_n, framebuffers_out.as_mut_ptr().cast::<c_void>().cast_const()); if framebuffers_at != 0 { write(framebuffers_at, &framebuffers_out); } Some(0) }
+                x if x == opx::glCheckFramebufferStatusEXT => { let Some(fp) = self.glCheckFramebufferStatusEXT else { return Some(0) }; let mut k = 0usize; let p_target = w(k); k += 1; let _ = k; let r = (fp)(p_target); Some(r as u32) }
+                x if x == opx::glFramebufferTexture1DEXT => { let Some(fp) = self.glFramebufferTexture1DEXT else { return Some(0) }; let mut k = 0usize; let p_target = w(k); k += 1; let p_attachment = w(k); k += 1; let p_textarget = w(k); k += 1; let p_texture = w(k); k += 1; let p_level = w(k) as i32; k += 1; let _ = k; (fp)(p_target, p_attachment, p_textarget, p_texture, p_level); Some(0) }
+                x if x == opx::glFramebufferTexture2DEXT => { let Some(fp) = self.glFramebufferTexture2DEXT else { return Some(0) }; let mut k = 0usize; let p_target = w(k); k += 1; let p_attachment = w(k); k += 1; let p_textarget = w(k); k += 1; let p_texture = w(k); k += 1; let p_level = w(k) as i32; k += 1; let _ = k; (fp)(p_target, p_attachment, p_textarget, p_texture, p_level); Some(0) }
+                x if x == opx::glFramebufferTexture3DEXT => { let Some(fp) = self.glFramebufferTexture3DEXT else { return Some(0) }; let mut k = 0usize; let p_target = w(k); k += 1; let p_attachment = w(k); k += 1; let p_textarget = w(k); k += 1; let p_texture = w(k); k += 1; let p_level = w(k) as i32; k += 1; let p_zoffset = w(k) as i32; k += 1; let _ = k; (fp)(p_target, p_attachment, p_textarget, p_texture, p_level, p_zoffset); Some(0) }
+                x if x == opx::glFramebufferRenderbufferEXT => { let Some(fp) = self.glFramebufferRenderbufferEXT else { return Some(0) }; let mut k = 0usize; let p_target = w(k); k += 1; let p_attachment = w(k); k += 1; let p_renderbuffertarget = w(k); k += 1; let p_renderbuffer = w(k); k += 1; let _ = k; (fp)(p_target, p_attachment, p_renderbuffertarget, p_renderbuffer); Some(0) }
+                x if x == opx::glGetFramebufferAttachmentParameterivEXT => { let Some(fp) = self.glGetFramebufferAttachmentParameterivEXT else { return Some(0) }; let mut k = 0usize; let p_target = w(k); k += 1; let p_attachment = w(k); k += 1; let p_pname = w(k); k += 1; let params_at = w(k); k += 1; let mut params_out = vec![0u8; ((1).max(0) as usize) * 4]; let _ = k; (fp)(p_target, p_attachment, p_pname, params_out.as_mut_ptr().cast::<c_void>().cast_const()); if params_at != 0 { write(params_at, &params_out); } Some(0) }
+                x if x == opx::glGenerateMipmapEXT => { let Some(fp) = self.glGenerateMipmapEXT else { return Some(0) }; let mut k = 0usize; let p_target = w(k); k += 1; let _ = k; (fp)(p_target); Some(0) }
+                x if x == opx::glBlitFramebufferEXT => { let Some(fp) = self.glBlitFramebufferEXT else { return Some(0) }; let mut k = 0usize; let p_srcX0 = w(k) as i32; k += 1; let p_srcY0 = w(k) as i32; k += 1; let p_srcX1 = w(k) as i32; k += 1; let p_srcY1 = w(k) as i32; k += 1; let p_dstX0 = w(k) as i32; k += 1; let p_dstY0 = w(k) as i32; k += 1; let p_dstX1 = w(k) as i32; k += 1; let p_dstY1 = w(k) as i32; k += 1; let p_mask = w(k); k += 1; let p_filter = w(k); k += 1; let _ = k; (fp)(p_srcX0, p_srcY0, p_srcX1, p_srcY1, p_dstX0, p_dstY0, p_dstX1, p_dstY1, p_mask, p_filter); Some(0) }
+                _ => None,
+            }
+        }
+    }
+}

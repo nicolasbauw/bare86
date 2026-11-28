@@ -93,6 +93,7 @@ static void vcopy(u32 *p, const void *v, u32 n) {
     for (u32 i = n; i & 3; i++) d[i] = 0;
 }
 
+static u32 image_bytes(GLsizei w, GLsizei h, GLenum format, GLenum type);
 #include "gl_gen.c"
 
 /* --- glArrayElement : synchrone, sauf tableaux verrouillés ------------ */
@@ -169,7 +170,7 @@ static u32 image_bytes(GLsizei w, GLsizei h, GLenum format, GLenum type) {
     switch (type) {
     case 0x8032: case 0x8362: comps = 1; size = 1; break;
     case 0x8033: case 0x8034: case 0x8363: case 0x8364: case 0x8365: case 0x8366: comps = 1; size = 2; break;
-    case 0x8035: case 0x8036: case 0x8367: case 0x8368: comps = 1; size = 4; break;
+    case 0x8035: case 0x8036: case 0x8367: case 0x8368: case 0x84FA: comps = 1; size = 4; break;
     default: size = type_size(type);
     }
     u32 group = comps * size, row = row_len * group;
@@ -287,11 +288,17 @@ GLAPI int glapi wglSetPixelFormat(void *dc, int format, const PIXELFORMATDESCRIP
 }
 GLAPI int glapi wglGetPixelFormat(void *dc) { (void)dc; return pixel_format ? (int)pixel_format : 1; }
 
-GLAPI u32 glapi wglCreateContext(void *dc) { (void)dc; return CONTEXT; }
+/* Contextes : un seul contexte OpenGL chez l'hôte, mais un identifiant par wglCreateContext, transmis à
+ * wglMakeCurrent : l'hôte garde pour chacun les tampons de dessin et de lecture et les FBO liés (wined3d crée
+ * plusieurs contextes et suppose que chacun garde son état ; un contexte neuf : FBO 0, tampons arrière). */
+#define MAX_CONTEXTS 256u
+static u32 contexts;
+static int valid_context(u32 rc) { return rc >= CONTEXT && rc < CONTEXT + contexts; }
+GLAPI u32 glapi wglCreateContext(void *dc) { (void)dc; return contexts < MAX_CONTEXTS ? CONTEXT + contexts++ : CONTEXT + MAX_CONTEXTS - 1; }
 GLAPI u32 glapi wglCreateLayerContext(void *dc, int layer) { return layer == 0 ? wglCreateContext(dc) : 0; }
 GLAPI int glapi wglDeleteContext(u32 rc) {
-    if (rc != CONTEXT) return 0;
-    if (current) {
+    if (!valid_context(rc)) return 0;
+    if (current && current == rc) {
         cmd(OP_MAKE_CURRENT, 1)[0] = 0;
         flush();
         current = 0;
@@ -300,8 +307,9 @@ GLAPI int glapi wglDeleteContext(u32 rc) {
     return 1;
 }
 GLAPI int glapi wglMakeCurrent(void *dc, u32 rc) {
-    if (rc && rc != CONTEXT) return 0;
-    cmd(OP_MAKE_CURRENT, 1)[0] = rc ? 1 : 0;
+    if (rc && !valid_context(rc)) return 0;
+    /* identifiant du contexte : l'hôte garde par contexte les tampons et les FBO liés */
+    cmd(OP_MAKE_CURRENT, 1)[0] = rc;
     u32 ok = flush();
     if (rc && !ok) return 0;
     current = rc;
@@ -408,6 +416,10 @@ GLAPI void *glapi wglGetProcAddress(const char *name) {
     if (!name) return 0;
     for (u32 i = 0; i < sizeof procs / sizeof procs[0]; i++)
         if (streq(name, procs[i].name)) return procs[i].fn;
+    /* fonctions d'extension générées (glext.txt) */
+    for (u32 i = 0; i < sizeof ext_procs / sizeof ext_procs[0]; i++)
+        if (streq(name, ext_procs[i].name)) return ext_procs[i].fn;
+    missing(name);   /* nommée sur le terminal de l'hôte (une fois) */
     return 0;
 }
 GLAPI void *glapi wglGetDefaultProcAddress(const char *name) { return wglGetProcAddress(name); }

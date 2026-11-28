@@ -19,7 +19,7 @@
 mod api;
 
 use crate::glide::gl::Offscreen;
-use api::{Fns, op};
+use api::{ExtFns, Fns, op, opx};
 use glow::HasContext;
 use std::collections::HashSet;
 use std::ffi::c_void;
@@ -67,9 +67,20 @@ const GL_MAX_TEXTURES_SGIS: u32 = 0x835D;
 /// l'OpenGL hôte, qui connaît `GL_COMBINE` et ses paramètres (mêmes valeurs, cœur d'OpenGL 1.3) ; exigée par `blow_fnb`.
 const EXTENSIONS: &str = "GL_ARB_multitexture GL_SGIS_multitexture GL_EXT_abgr GL_EXT_bgra GL_EXT_compiled_vertex_array \
 GL_EXT_packed_pixels GL_EXT_point_parameters GL_EXT_texture_env_add GL_EXT_texture_env_combine GL_ARB_texture_env_combine \
+GL_EXT_secondary_color GL_EXT_blend_color GL_EXT_blend_minmax GL_EXT_blend_subtract GL_EXT_blend_func_separate GL_EXT_blend_equation_separate \
+GL_ARB_texture_compression GL_EXT_texture_compression_s3tc GL_ARB_depth_texture GL_EXT_packed_depth_stencil \
+GL_EXT_texture_edge_clamp GL_SGIS_texture_edge_clamp GL_ARB_texture_border_clamp GL_ARB_texture_mirrored_repeat \
+GL_EXT_texture_lod_bias GL_EXT_stencil_wrap GL_ARB_texture_cube_map GL_EXT_texture_filter_anisotropic \
+GL_ARB_texture_env_dot3 GL_EXT_framebuffer_object GL_EXT_framebuffer_blit \
+GL_ARB_texture_non_power_of_two GL_ARB_texture_rectangle GL_EXT_texture_rectangle GL_EXT_texture3D \
 WGL_EXT_swap_control ";
 
 // Énumérations d'OpenGL utilisées ici.
+const GL_FRAMEBUFFER: u32 = 0x8D40;
+const GL_READ_FRAMEBUFFER: u32 = 0x8CA8;
+const GL_DRAW_FRAMEBUFFER: u32 = 0x8CA9;
+const GL_DRAW_FRAMEBUFFER_BINDING: u32 = 0x8CA6;
+const GL_READ_FRAMEBUFFER_BINDING: u32 = 0x8CAA;
 const GL_FRONT_LEFT: u32 = 0x400;
 const GL_FRONT_RIGHT: u32 = 0x401;
 const GL_FRONT: u32 = 0x404;
@@ -99,8 +110,10 @@ const COLOR: usize = 2;
 const INDEX: usize = 3;
 const TEXCOORD: usize = 4;
 const EDGE: usize = 5;
+/// Couleur secondaire (GL_EXT_secondary_color : couleur spéculaire de Direct3D).
+const SECONDARY: usize = 6;
 /// GL_VERTEX_ARRAY… GL_EDGE_FLAG_ARRAY.
-const CAPS: [u32; 6] = [0x8074, 0x8075, 0x8076, 0x8077, 0x8078, 0x8079];
+const CAPS: [u32; 7] = [0x8074, 0x8075, 0x8076, 0x8077, 0x8078, 0x8079, 0x845E];
 /// GL_VERTEX_ARRAY_POINTER… GL_EDGE_FLAG_ARRAY_POINTER.
 const POINTERS: [u32; 6] = [0x808E, 0x808F, 0x8090, 0x8091, 0x8092, 0x8093];
 
@@ -136,8 +149,8 @@ impl Array {
 #[derive(Clone, Debug, Default)]
 struct Client {
     /// `TEXCOORD` : tableau de l'unité choisie par glClientActiveTextureARB.
-    arrays: [Array; 6],
-    enabled: [bool; 6],
+    arrays: [Array; 7],
+    enabled: [bool; 7],
     unit: usize,
     /// Tableaux de coordonnées de texture des autres unités (celui de
     /// l'unité choisie est dans `arrays`).
@@ -157,7 +170,7 @@ fn pixel_layout(format: u32, ty: u32) -> (usize, usize) {
     match ty {
         0x8032 | 0x8362 => (1, 1),
         0x8033 | 0x8034 | 0x8363..=0x8366 => (1, 2),
-        0x8035 | 0x8036 | 0x8367 | 0x8368 => (1, 4),
+        0x8035 | 0x8036 | 0x8367 | 0x8368 | 0x84FA => (1, 4), // … UNSIGNED_INT_24_8 (profondeur + stencil)
         _ => (comps, type_size(ty)),
     }
 }
@@ -210,6 +223,8 @@ struct Gpu {
     off: Offscreen,
     f: Rc<Fns>,
     ext: Rc<Ext>,
+    /// Fonctions d'extension générées (glext.txt).
+    x: Rc<ExtFns>,
 }
 
 /// Fonctions de l'hôte plus récentes qu'OpenGL 1.1, pour les extensions.
@@ -267,6 +282,12 @@ pub struct OpenGl {
     last_swap: Option<Instant>,
     missing: HashSet<String>,
     pub swaps: u64,
+    /// FBO du programme liés en dessin et en lecture (0 : celui de Bare86, ses tampons avant et arrière).
+    app_draw_fbo: u32,
+    app_read_fbo: u32,
+    /// Contexte du programme rendu courant (identifiant de wglCreateContext) et état des autres.
+    context: u32,
+    contexts: std::collections::HashMap<u32, (u32, u32, u32, u32)>,
 }
 
 impl Default for OpenGl {
@@ -298,6 +319,10 @@ impl OpenGl {
             last_swap: None,
             missing: HashSet::new(),
             swaps: 0,
+            app_draw_fbo: 0,
+            app_read_fbo: 0,
+            context: 0,
+            contexts: std::collections::HashMap::new(),
         }
     }
 
@@ -321,9 +346,11 @@ impl OpenGl {
                 (g.f.glPixelStorei)(GL_PACK_ROW_LENGTH, 0);
                 (g.f.glPixelStorei)(GL_PACK_SKIP_ROWS, 0);
                 (g.f.glPixelStorei)(GL_PACK_SKIP_PIXELS, 0);
+                self.bind_own_fbo();
                 g.off.gl.read_buffer(glow::COLOR_ATTACHMENT0 + front as u32);
                 g.off.gl.read_pixels(0, 0, w as i32, h as i32, glow::RGBA, glow::UNSIGNED_BYTE, glow::PixelPackData::Slice(Some(&mut rgba)));
                 (g.f.glPopClientAttrib)();
+                self.rebind_app_fbos();
             }
             self.apply_buffers();
             self.frame.clear();
@@ -356,9 +383,62 @@ impl OpenGl {
         let read = self.buffers_of(self.read)[0];
         // SAFETY: contexte courant ; attachements existants du FBO.
         unsafe {
+            self.bind_own_fbo();
             g.off.gl.draw_buffers(&draw);
             g.off.gl.read_buffer(read);
+            self.rebind_app_fbos();
         }
+    }
+
+    /// Lie le FBO de Bare86 en dessin et en lecture.
+    unsafe fn bind_own_fbo(&self) {
+        if let Some(g) = &self.gpu
+            && let Some(bind) = g.x.glBindFramebufferEXT
+        {
+            // SAFETY: FBO de ce contexte.
+            unsafe { bind(GL_FRAMEBUFFER, g.off.fbo_name()) };
+        }
+    }
+
+    /// Rétablit les FBO que le programme a liés (les siens à la place de 0).
+    unsafe fn rebind_app_fbos(&self) {
+        if let Some(g) = &self.gpu
+            && let Some(bind) = g.x.glBindFramebufferEXT
+        {
+            // SAFETY: noms de FBO créés par le programme dans ce contexte.
+            unsafe {
+                if self.app_draw_fbo != 0 {
+                    bind(GL_DRAW_FRAMEBUFFER, self.app_draw_fbo);
+                }
+                if self.app_read_fbo != 0 {
+                    bind(GL_READ_FRAMEBUFFER, self.app_read_fbo);
+                }
+            }
+        }
+    }
+
+    /// Fonctions d'extension écrites à la main (`host` dans glext.txt).
+    unsafe fn special_ext(&mut self, op: u16, a: &[u32]) -> u32 {
+        let w = |k: usize| a.get(k).copied().unwrap_or(0);
+        let Some(g) = &self.gpu else { return 0 };
+        let own = g.off.fbo_name();
+        if op == opx::glSecondaryColorPointerEXT {
+            self.client.arrays[SECONDARY] = Array { size: w(0) as i32, ty: w(1), stride: w(2) as i32, ptr: w(3) };
+            return 0;
+        }
+        if op == opx::glBindFramebufferEXT {
+            let Some(bind) = g.x.glBindFramebufferEXT else { return 0 };
+            let (target, name) = (w(0), w(1));
+            if matches!(target, GL_FRAMEBUFFER | GL_DRAW_FRAMEBUFFER) {
+                self.app_draw_fbo = name;
+            }
+            if matches!(target, GL_FRAMEBUFFER | GL_READ_FRAMEBUFFER) {
+                self.app_read_fbo = name;
+            }
+            // SAFETY: FBO du programme, ou celui de Bare86 à la place de 0.
+            unsafe { bind(target, if name == 0 { own } else { name }) };
+        }
+        0
     }
 
     fn draws_front(&self) -> bool {
@@ -406,6 +486,15 @@ impl OpenGl {
         read: &mut dyn FnMut(u32, &mut [u8]),
         write: &mut dyn FnMut(u32, &[u8]),
     ) -> u32 {
+        // Diagnostic : `BARE86_GLTRACE=1` nomme chaque commande sur la sortie d'erreur (avant son exécution).
+        static TRACE: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+        if *TRACE.get_or_init(|| std::env::var_os("BARE86_GLTRACE").is_some()) {
+            let name = match op {
+                1..=op::COUNT => api::NAMES[op as usize - 1].to_string(),
+                _ => format!("{op:#x}"),
+            };
+            eprintln!("[gl] {name} {:x?}", &a[..a.len().min(10)]);
+        }
         let arg = |k: usize| a.get(k).copied().unwrap_or(0);
         match op {
             MAKE_CURRENT => {
@@ -419,7 +508,8 @@ impl OpenGl {
                     match Offscreen::new_compat(w, h).and_then(|off| {
                         let f = Fns::load(&|name| off.proc_address(name))?;
                         let ext = Ext::load(&|name| off.proc_address(name))?;
-                        Ok(Gpu { off, f: Rc::new(f), ext: Rc::new(ext) })
+                        let x = ExtFns::load(&|name| off.proc_address(name));
+                        Ok(Gpu { off, f: Rc::new(f), ext: Rc::new(ext), x: Rc::new(x) })
                     }) {
                         Ok(g) => {
                             // SAFETY: chaîne statique du pilote, terminée par NUL.
@@ -442,6 +532,18 @@ impl OpenGl {
                     g.off.resize(w, h);
                     self.width = w;
                     self.height = h;
+                    self.apply_buffers();
+                }
+                // Autre contexte du programme (même contexte chez l'hôte) : son état propre (neuf la première fois).
+                let ctx = arg(0);
+                if ctx != self.context && self.gpu.is_some() {
+                    let mine = (self.draw, self.read, self.app_draw_fbo, self.app_read_fbo);
+                    self.contexts.insert(self.context, mine);
+                    let (d, r, df, rf) = self.contexts.get(&ctx).copied().unwrap_or((GL_BACK, GL_BACK, 0, 0));
+                    (self.draw, self.read, self.app_draw_fbo, self.app_read_fbo) = (d, r, df, rf);
+                    self.context = ctx;
+                    // SAFETY: contexte courant ; FBO de Bare86 et ceux du programme.
+                    unsafe { self.bind_own_fbo() };
                     self.apply_buffers();
                 }
                 self.active = self.gpu.is_some();
@@ -509,6 +611,17 @@ impl OpenGl {
             self.frame_dirty = true;
             self.swaps += 1;
             return 1;
+        }
+        if (opx::BASE..opx::END).contains(&op) {
+            let x = self.gpu.as_ref().map(|g| g.x.clone());
+            // SAFETY: contexte courant ; arguments décodés selon glext.h.
+            if let Some(x) = x
+                && let Some(r) = unsafe { x.call(op, a, read, write) }
+            {
+                return r;
+            }
+            // SAFETY: idem.
+            return unsafe { self.special_ext(op, a) };
         }
         // SAFETY: contexte de `f` courant (execute) ; arguments décodés
         // selon gl.h.
@@ -593,6 +706,8 @@ impl OpenGl {
                     self.select = Some((w(1), buf));
                 }
                 // --- Tampons avant et arrière ---
+                op::glDrawBuffer if self.app_draw_fbo != 0 => (f.glDrawBuffer)(w(0)),
+                op::glReadBuffer if self.app_read_fbo != 0 => (f.glReadBuffer)(w(0)),
                 op::glDrawBuffer => {
                     self.draw = w(0);
                     self.apply_buffers();
@@ -610,8 +725,10 @@ impl OpenGl {
                     };
                     let pname = w(0);
                     let patched = match pname {
-                        GL_DRAW_BUFFER => Some(self.draw),
-                        GL_READ_BUFFER => Some(self.read),
+                        GL_DRAW_BUFFER if self.app_draw_fbo == 0 => Some(self.draw),
+                        GL_READ_BUFFER if self.app_read_fbo == 0 => Some(self.read),
+                        GL_DRAW_FRAMEBUFFER_BINDING => Some(self.app_draw_fbo),
+                        GL_READ_FRAMEBUFFER_BINDING => Some(self.app_read_fbo),
                         GL_DOUBLEBUFFER => Some(1),
                         GL_MAX_TEXTURES_SGIS => Some(UNITS as u32),
                         GL_MAX_TEXTURE_UNITS_ARB => {
@@ -773,7 +890,12 @@ impl OpenGl {
                     if w(0) != GL_TEXTURE_1D {
                         (f.glGetTexLevelParameteriv)(w(0), i(1), GL_TEXTURE_HEIGHT, (&mut th as *mut i32).cast());
                     }
-                    let buf = vec![0u8; image_bytes(f, GL_PACK_ROW_LENGTH, tw, th, w(2), w(3))];
+                    // Texture 3D (GL_TEXTURE_3D) : toutes ses couches.
+                    let mut td = 1i32;
+                    if w(0) == 0x806F {
+                        (f.glGetTexLevelParameteriv)(w(0), i(1), 0x8071, (&mut td as *mut i32).cast());
+                    }
+                    let buf = vec![0u8; image_bytes(f, GL_PACK_ROW_LENGTH, tw, th, w(2), w(3)) * td.max(1) as usize];
                     (f.glGetTexImage)(w(0), i(1), w(2), w(3), buf.as_ptr().cast());
                     write(w(4), &buf);
                 }
@@ -931,7 +1053,7 @@ impl OpenGl {
         self.scratch.clear();
         // (genre de tableau, unité de texture)
         let c = &self.client;
-        let mut list: Vec<(usize, usize, Array)> = (0..6).filter(|&k| c.enabled[k]).map(|k| (k, c.unit, c.arrays[k])).collect();
+        let mut list: Vec<(usize, usize, Array)> = (0..CAPS.len()).filter(|&k| c.enabled[k]).map(|k| (k, c.unit, c.arrays[k])).collect();
         list.extend((0..UNITS).filter(|&u| u != c.unit && c.tex[u].1).map(|u| (TEXCOORD, u, c.tex[u].0)));
         let unit = c.unit;
         for (k, u, arr) in list {
@@ -957,6 +1079,11 @@ impl OpenGl {
                         (ext.client_active_texture)(GL_TEXTURE0 + unit as u32);
                     }
                     TEXCOORD => (f.glTexCoordPointer)(arr.size, arr.ty, stride, p),
+                    SECONDARY => {
+                        if let Some(sp) = self.gpu.as_ref().and_then(|g| g.x.glSecondaryColorPointerEXT) {
+                            sp(arr.size, arr.ty, stride, p);
+                        }
+                    }
                     _ => (f.glEdgeFlagPointer)(stride, p),
                 }
             }

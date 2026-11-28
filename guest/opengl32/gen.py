@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Génère, d'après gl11.txt (les 336 prototypes d'OpenGL 1.1) :
+"""Génère, d'après gl11.txt (les 336 prototypes d'OpenGL 1.1) et glext.txt (fonctions plus récentes, servies par
+wglGetProcAddress, numéros à partir de 0x1000, tableaux annotés [in:…] / [inb:…] / [out:…]) :
  - guest/opengl32/gl_gen.c : les fonctions de la DLL invitée, qui rangent
    chaque appel dans le tampon de commandes ;
  - guest/opengl32/opengl32.def : la table d'exportation (noms sans décoration,
@@ -41,9 +42,19 @@ SCALAR = {
     'GLclampf': (4, 'f32', 'f32::from_bits({w})'),
     'GLdouble': (8, 'f64', None),
     'GLclampd': (8, 'f64', None),
+    'GLsizeiptr': (4, 'isize', '{w} as i32 as isize'),
+    'GLintptr': (4, 'isize', '{w} as i32 as isize'),
+    'GLhandleARB': (4, 'u32', '{w}'),
+    'GLchar': (4, 'i8', '{w} as i8'),
 }
 ELEM = {'GLbyte': 1, 'GLubyte': 1, 'GLboolean': 1, 'GLshort': 2, 'GLushort': 2,
-        'GLint': 4, 'GLuint': 4, 'GLfloat': 4, 'GLdouble': 8}
+        'GLint': 4, 'GLuint': 4, 'GLfloat': 4, 'GLdouble': 8, 'GLvoid': 1, 'GLchar': 1, 'GLenum': 4,
+        'GLsizei': 4, 'GLhandleARB': 4}
+
+# Fonctions d'extension (glext.txt) : numéros à partir de EXT_BASE.
+EXT_BASE = 0x1000
+# Au-delà, un tableau d'entrée part par pointeur (appel synchrone) plutôt que dans la commande.
+EXT_INLINE_MAX = 1 << 20
 
 # Appels synchrones (code de l'hôte écrit à la main).
 SYNC = {
@@ -306,15 +317,216 @@ def gen_rs(funcs):
     return '\n'.join(o) + '\n'
 
 
+def parse_ext():
+    """glext.txt : fonctions (dict : ret, name, params, host) et alias (nom -> fonction)."""
+    funcs, aliases = [], []
+    for line in open(os.path.join(HERE, 'glext.txt')):
+        line = line.strip()
+        if not line or line.startswith('#'):
+            continue
+        m = re.match(r'^alias\s+(\w+)\s*=\s*(\w+)$', line)
+        if m:
+            aliases.append((m.group(1), m.group(2)))
+            continue
+        host = line.startswith('host ')
+        if host:
+            line = line[5:].strip()
+        m = re.match(r'^(.*?)\s*\b(gl\w+)\((.*)\);$', line)
+        if not m:
+            sys.exit(f'glext.txt: {line}')
+        ret, name, args = m.group(1).strip(), m.group(2), m.group(3).strip()
+        params = []
+        if args != 'void':
+            for a in re.split(r',\s*(?![^\[]*\])', args):
+                a = a.strip()
+                pm = re.match(r'^(const\s+)?(\w+)\s*(\*+)?\s*(\w+)(?:\[(in|inb|out):([^\]]+)\])?$', a)
+                if not pm:
+                    sys.exit(f'glext.txt: {name}: {a}')
+                params.append({'const': bool(pm.group(1)), 'type': pm.group(2), 'ptr': len(pm.group(3) or ''),
+                               'name': pm.group(4), 'dir': pm.group(5), 'size': pm.group(6)})
+                if params[-1]['ptr'] and not params[-1]['dir'] and not host:
+                    sys.exit(f'glext.txt: {name}: pointeur {a} sans [in|inb|out]')
+        funcs.append({'ret': ret, 'name': name, 'params': params, 'host': host})
+    names = {f['name'] for f in funcs}
+    for a, b in aliases:
+        if b not in names:
+            sys.exit(f'glext.txt: alias {a} = {b} inconnu')
+    return funcs, aliases
+
+
+def ext_sync(f):
+    return f['ret'] != 'void' or any(p['dir'] == 'out' for p in f['params'])
+
+
+def ext_elem(p):
+    return 1 if p['dir'] == 'inb' else ELEM[p['type']]
+
+
+def gen_c_ext(funcs, aliases):
+    o = ['', '/* --- Fonctions d\'extension (glext.txt), servies par wglGetProcAddress --- */']
+    for i, f in enumerate(funcs):
+        o.append(f'#define OP_{f["name"]} 0x{EXT_BASE + i:X}')
+    for f in funcs:
+        n = f['name']
+        decl = ', '.join(('const ' if p['const'] else '') + p['type'] + ' ' + '*' * p['ptr'] + p['name']
+                         for p in f['params']) or 'void'
+        body = []
+        fixed = 0
+        sizes = []
+        for p in f['params']:
+            if p['ptr'] and p['dir'] in ('in', 'inb'):
+                body.append(f'u32 nb_{p["name"]} = {p["name"]} ? (u32)({p["size"]}) * {ext_elem(p)} : 0;')
+                body.append(f'u32 il_{p["name"]} = nb_{p["name"]} <= {EXT_INLINE_MAX};')
+                sizes.append(f'(il_{p["name"]} ? 1 + (nb_{p["name"]} + 3) / 4 : 3)')
+            elif p['ptr']:
+                fixed += 1
+            elif SCALAR[p['type']][0] == 8:
+                fixed += 2
+            else:
+                fixed += 1
+        total = ' + '.join([str(fixed)] + sizes)
+        body.append(f'u32 *p = cmd(OP_{n}, {total}); u32 k = 0; (void)p; (void)k;')
+        sync_ptr = []
+        for p in f['params']:
+            nm = p['name']
+            if p['ptr'] and p['dir'] in ('in', 'inb'):
+                body.append(f'if (il_{nm}) {{ p[k++] = nb_{nm}; vcopy(p + k, {nm}, nb_{nm}); k += (nb_{nm} + 3) / 4; }}'
+                            f' else {{ p[k++] = 0xFFFFFFFFu; p[k++] = (u32){nm}; p[k++] = nb_{nm}; }}')
+                sync_ptr.append(f'!il_{nm}')
+            elif p['ptr']:
+                body.append(f'p[k++] = (u32){nm};')
+            elif SCALAR[p['type']][0] == 8:
+                body.append(f'put64(p + k, dbits({nm})); k += 2;')
+            elif p['type'] in ('GLfloat', 'GLclampf'):
+                body.append(f'p[k++] = fbits({nm});')
+            else:
+                body.append(f'p[k++] = (u32){nm};')
+        if f['ret'] != 'void':
+            body.append(f'return ({f["ret"]})flush();')
+        elif ext_sync(f):
+            body.append('flush();')
+        elif sync_ptr:
+            body.append(f'if ({" || ".join(sync_ptr)}) flush();')
+        o.append(f'static {f["ret"]} glapi {n}({decl}) {{ ' + ' '.join(body) + ' }')
+    o.append('static const struct { const char *name; void *fn; } ext_procs[] = {')
+    for f in funcs:
+        o.append(f'    {{"{f["name"]}", (void *){f["name"]}}},')
+    for a, b in aliases:
+        o.append(f'    {{"{a}", (void *){b}}},')
+    o.append('};')
+    return '\n'.join(o) + '\n'
+
+
+def rust_ext_ty(p):
+    return '*const c_void' if p['ptr'] else SCALAR[p['type']][1]
+
+
+def gen_rs_ext(funcs):
+    o = ['', '/// Numéros des fonctions d\'extension (glext.txt).', 'pub mod opx {']
+    for i, f in enumerate(funcs):
+        o.append(f'    pub const {f["name"]}: u16 = 0x{EXT_BASE + i:X};')
+    o.append(f'    pub const BASE: u16 = 0x{EXT_BASE:X};')
+    o.append(f'    pub const END: u16 = 0x{EXT_BASE + len(funcs):X};')
+    o.append('}')
+    o.append('')
+    o.append('/// Fonctions d\'extension de l\'hôte (absentes : `None`, l\'appel est ignoré).')
+    o.append('#[derive(Default)]')
+    o.append('pub struct ExtFns {')
+    for f in funcs:
+        args = ', '.join(rust_ext_ty(p) for p in f['params'])
+        ret = '' if f['ret'] == 'void' else ' -> ' + SCALAR.get(f['ret'], (0, 'u32'))[1]
+        o.append(f'    pub {f["name"]}: Option<unsafe extern "C" fn({args}){ret}>,')
+    o.append('}')
+    o.append('')
+    o.append('/// Noms essayés chez l\'hôte : le nom, puis sans suffixe de fabricant (cœur d\'OpenGL).')
+    o.append('fn candidates(n: &str) -> Vec<String> {')
+    o.append('    let mut v = vec![n.to_string()];')
+    o.append('    for s in ["EXT", "ARB", "NV", "INGR"] {')
+    o.append('        if let Some(b) = n.strip_suffix(s) { v.push(b.to_string()); }')
+    o.append('    }')
+    o.append('    v')
+    o.append('}')
+    o.append('')
+    o.append('impl ExtFns {')
+    o.append('    pub fn load(get: &dyn Fn(&str) -> *const c_void) -> Self {')
+    o.append('        let f = |n: &str| candidates(n).iter().map(|c| get(c)).find(|p| !p.is_null());')
+    o.append('        let mut s = Self::default();')
+    o.append('        // SAFETY: pointeurs rendus par le chargeur d\'OpenGL pour ces noms, signatures de glext.h.')
+    o.append('        unsafe {')
+    for f in funcs:
+        o.append(f'            s.{f["name"]} = f("{f["name"]}").map(|p| std::mem::transmute::<*const c_void, _>(p));')
+    o.append('        }')
+    o.append('        s')
+    o.append('    }')
+    o.append('')
+    o.append('    /// Rejoue une fonction d\'extension ; `None` pour celles écrites à la main (`host`).')
+    o.append('    ///')
+    o.append('    /// # Safety')
+    o.append('    /// Contexte OpenGL de ces fonctions courant ; `read`/`write` accèdent à la mémoire de l\'invité.')
+    o.append('    pub unsafe fn call(&self, op: u16, a: &[u32], read: &mut dyn FnMut(u32, &mut [u8]), write: &mut dyn FnMut(u32, &[u8])) -> Option<u32> {')
+    o.append('        let w = |k: usize| a.get(k).copied().unwrap_or(0);')
+    o.append('        let _ = (&read, &write, &w);')
+    o.append('        // SAFETY: arguments décodés selon glext.h ; tableaux copiés localement à la taille annoncée.')
+    o.append('        unsafe {')
+    o.append('            match op {')
+    for i, f in enumerate(funcs):
+        if f['host']:
+            continue
+        lines = ['let mut k = 0usize;']
+        args = []
+        outs = []
+        for p in f['params']:
+            nm = p['name']
+            if p['ptr'] and p['dir'] in ('in', 'inb'):
+                lines.append(f'let {nm}_v: Vec<u8> = if w(k) == u32::MAX {{ let (at, n) = (w(k + 1), w(k + 2) as usize); k += 3; let mut v = vec![0u8; n]; if at != 0 {{ read(at, &mut v); }} v }} '
+                             f'else {{ let n = w(k) as usize; let v: Vec<u8> = a.iter().skip(k + 1).flat_map(|x| x.to_le_bytes()).take(n).collect(); k += 1 + n.div_ceil(4); v }};')
+                args.append(f'if {nm}_v.is_empty() {{ std::ptr::null() }} else {{ {nm}_v.as_ptr().cast::<c_void>() }}')
+            elif p['ptr']:
+                lines.append(f'let {nm}_at = w(k); k += 1;')
+                outs.append(p)
+                args.append(f'{nm}_out.as_mut_ptr().cast::<c_void>().cast_const()')
+            elif SCALAR[p['type']][0] == 8:
+                lines.append(f'let p_{nm} = f64::from_bits(u64::from(w(k)) | u64::from(w(k + 1)) << 32); k += 2;')
+                args.append(f'p_{nm}')
+            else:
+                lines.append(f'let p_{nm} = {SCALAR[p["type"]][2].format(w="w(k)")}; k += 1;')
+                args.append(f'p_{nm}')
+        for p in outs:
+            size = re.sub(r'\b([A-Za-z_]\w*)\b', lambda m: f'(p_{m.group(1)} as i64)' if any(q['name'] == m.group(1) for q in f['params']) else m.group(1), p['size'])
+            lines.append(f'let mut {p["name"]}_out = vec![0u8; (({size}).max(0) as usize) * {ext_elem(p)}];')
+        lines.append('let _ = k;')
+        call = f'(fp)({", ".join(args)})'
+        if f['ret'] == 'void':
+            lines.append(f'{call};')
+            res = '0'
+        elif f['ret'] in ('GLboolean',):
+            lines.append(f'let r = {call};')
+            res = 'u32::from(r)'
+        else:
+            lines.append(f'let r = {call};')
+            res = 'r as u32'
+        for p in outs:
+            lines.append(f'if {p["name"]}_at != 0 {{ write({p["name"]}_at, &{p["name"]}_out); }}')
+        body = ' '.join(lines)
+        o.append(f'                x if x == opx::{f["name"]} => {{ let Some(fp) = self.{f["name"]} else {{ return Some(0) }}; {body} Some({res}) }}')
+    o.append('                _ => None,')
+    o.append('            }')
+    o.append('        }')
+    o.append('    }')
+    o.append('}')
+    return '\n'.join(o) + '\n'
+
+
 def main():
     funcs = parse()
     assert len(funcs) == 336, len(funcs)
+    efuncs, aliases = parse_ext()
     with open(os.path.join(HERE, 'gl_gen.c'), 'w') as fh:
-        fh.write(gen_c(funcs))
+        fh.write(gen_c(funcs) + gen_c_ext(efuncs, aliases))
     with open(os.path.join(HERE, 'opengl32.def'), 'w') as fh:
         fh.write(gen_def(funcs))
     with open(os.path.join(ROOT, 'src', 'opengl', 'api.rs'), 'w') as fh:
-        fh.write(gen_rs(funcs))
+        fh.write(gen_rs(funcs) + gen_rs_ext(efuncs))
 
 
 if __name__ == '__main__':

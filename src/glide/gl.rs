@@ -115,6 +115,11 @@ impl Offscreen {
     }
 
     /// Adresse d'une fonction d'OpenGL (nulle si absente).
+    /// Nom OpenGL du FBO de dessin (pour le lier par les fonctions brutes de l'hôte).
+    pub fn fbo_name(&self) -> u32 {
+        self.fbo.0.get()
+    }
+
     pub fn proc_address(&self, name: &str) -> *const std::ffi::c_void {
         self.egl.get_proc_address(name).map_or(std::ptr::null(), |f| f as *const std::ffi::c_void)
     }
