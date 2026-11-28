@@ -33,6 +33,23 @@ const MSRT_SHA256: &str = "cf9d0dd968e78d5e685a6ea6ab58ec438ac0ac24316b14d271b02
 /// DLL retenues du paquet (HX a déjà ses OLEAUT32, etc.).
 const MSRT_FILES: [&str; 6] = ["msvcrt.dll", "msvcirt.dll", "msvcp60.dll", "mfc42.dll", "mfc42u.dll", "olepro32.dll"];
 
+/// wine9x (https://github.com/JHRobotics/wine9x, LGPL) : WineD3D de Wine 1.7.55 porté sur Windows 9x, qui donne
+/// DirectDraw et Direct3D 1 à 7 (`winedd.dll`), Direct3D 8 (`wined8.dll`) et 9 (`wined9.dll`) au-dessus d'OpenGL
+/// (`wined3d.dll`), donc de l'`opengl32.dll` de Bare86. HX n'a ni Direct3D ni `d3d8.dll`/`d3d9.dll`.
+const WINE9X_URL: &str = "https://github.com/JHRobotics/wine9x/releases/download/v1.7.55.45/wine9x-1.7.55.45-mmx.zip";
+const WINE9X_SHA256: &str = "fd5d866affe22b911b0248d00a34f4e4b434f8759be0547d540e2ed409e1246b";
+/// Fichier de l'archive -> nom sous `hx/BIN`. Le chargeur de HX renomme `ddraw.dll` en `dddraw.dll` avant de le
+/// chercher : la DirectDraw de wine9x (`WINEDD.DLL`) est servie sous le nom `DDDRAW.DLL` aux programmes Direct3D
+/// seulement (`dos::win32::wants_wine_ddraw`), les autres gardent celle de HX.
+const WINE9X_FILES: [(&str, &str); 6] = [
+    ("wined3d.dll", "WINED3D.DLL"),
+    ("winedd.dll", "WINEDD.DLL"),
+    ("wined8.dll", "WINED8.DLL"),
+    ("wined9.dll", "WINED9.DLL"),
+    ("wined8.dll", "D3D8.DLL"),
+    ("wined9.dll", "D3D9.DLL"),
+];
+
 /// DOS/32A 9.1.2 : paquet du dépôt de FreeDOS 1.3 et son empreinte.
 const DOS32A_URL: &str = "https://www.ibiblio.org/pub/micro/pc-stuff/freedos/files/repositories/1.3/util/dos32a.zip";
 const DOS32A_SHA256: &str = "f9094975c61d03a5c3fffc778f49f46995d4a9ade0ec0c9b2e9750f987198f86";
@@ -236,6 +253,8 @@ pub fn hx_dir_or_install() -> Result<PathBuf, String> {
         patch_hx(&d)?;
         ensure_fork_files(&d);
         ensure_ms_runtime(&d);
+        ensure_wine9x(&d);
+        ensure_desktop_16bpp(&d);
         return Ok(d);
     }
     let base = data_dir().ok_or("no home directory")?;
@@ -244,6 +263,8 @@ pub fn hx_dir_or_install() -> Result<PathBuf, String> {
     let dir = hx_dir().ok_or_else(|| "HX: DPMILD32.EXE missing after installation".to_string())?;
     ensure_fork_files(&dir);
     ensure_ms_runtime(&dir);
+    ensure_wine9x(&dir);
+    ensure_desktop_16bpp(&dir);
     Ok(dir)
 }
 
@@ -258,6 +279,71 @@ fn ensure_ms_runtime(hx: &Path) {
     eprintln!("[win32] downloading the Visual C++ 6.0 runtime (MSVCRT, MSVCP60, MFC42…, Microsoft) from {MSRT_URL}");
     if let Err(e) = install_ms_runtime(&bin) {
         eprintln!("[win32] Visual C++ runtime: {e} (programs that need MSVCRT.DLL will not start)");
+    }
+}
+
+/// Installe wine9x dans `hx/BIN` si `WINED3D.DLL` y manque (un échec n'empêche pas de lancer le programme).
+fn ensure_wine9x(hx: &Path) {
+    let bin = hx.join("BIN");
+    // Installation d'essai antérieure : la DirectDraw de wine9x avait pris la place de celle de HX.
+    let (dddraw, saved) = (bin.join("DDDRAW.DLL"), bin.join("DDDRAW-HX.DLL"));
+    if saved.exists() {
+        if std::fs::read(&dddraw).ok() == std::fs::read(bin.join("WINEDD.DLL")).ok() {
+            let _ = std::fs::copy(&saved, &dddraw);
+        }
+        let _ = std::fs::remove_file(&saved);
+    }
+    if bin.join("WINED3D.DLL").exists() {
+        return;
+    }
+    eprintln!("[win32] downloading wine9x (WineD3D for Windows 9x, LGPL: DirectDraw and Direct3D over OpenGL) from {WINE9X_URL}");
+    if let Err(e) = install_wine9x(&bin) {
+        eprintln!("[win32] wine9x: {e} (programs that need Direct3D will not start)");
+    }
+}
+
+fn install_wine9x(bin: &Path) -> Result<(), String> {
+    let tmp = std::env::temp_dir().join(format!("bare86-wine9x{}.zip", std::process::id()));
+    let status = std::process::Command::new("curl").args(["-fsSL", "--retry", "2", "-o"]).arg(&tmp).arg(WINE9X_URL).status().map_err(|e| format!("curl: {e}"))?;
+    let data = std::fs::read(&tmp);
+    let _ = std::fs::remove_file(&tmp);
+    if !status.success() {
+        return Err(format!("download failed ({status})"));
+    }
+    let data = data.map_err(|e| format!("{}: {e}", tmp.display()))?;
+    let got = format!("{:x}", Sha256::digest(&data));
+    if got != WINE9X_SHA256 {
+        return Err(format!("unexpected SHA-256 {got}"));
+    }
+    let files = unzip(&data)?;
+    let content = |name: &str| {
+        files
+            .iter()
+            .find(|(p, _)| p.file_name().and_then(|n| n.to_str()).is_some_and(|n| n.eq_ignore_ascii_case(name)))
+            .map(|(_, c)| c.clone())
+            .ok_or_else(|| format!("{name} missing from the archive"))
+    };
+    // WINED3D.DLL est écrite en dernier : elle marque l'installation complète.
+    for (src, dst) in WINE9X_FILES.iter().rev() {
+        std::fs::write(bin.join(dst), content(src)?).map_err(|e| format!("{dst}: {e}"))?;
+    }
+    if let Ok(license) = content("license.txt") {
+        let _ = std::fs::write(bin.join("WINE9X.TXT"), license);
+    }
+    Ok(())
+}
+
+/// Bureau de HX en 16 bits (`HXGUIHLP.INI`, `bpp=8` à l'installation de HX) : Direct3D ne rend pas en 256 couleurs
+/// (wine9x refuse une surface de rendu à palette), et un PC de 1998-2002 était en 16 ou 32 bits. Les programmes en
+/// 256 couleurs changent eux-mêmes de mode (DirectDraw `SetDisplayMode`).
+fn ensure_desktop_16bpp(hx: &Path) {
+    let ini = hx.join("BIN").join("HXGUIHLP.INI");
+    let Ok(text) = std::fs::read_to_string(&ini) else { return };
+    if text.lines().any(|l| l.trim() == "bpp=8") {
+        let new: String = text.split_inclusive('\n').map(|l| if l.trim() == "bpp=8" { l.replacen("bpp=8", "bpp=16", 1) } else { l.to_string() }).collect();
+        if let Err(e) = std::fs::write(&ini, new) {
+            eprintln!("[win32] HXGUIHLP.INI: {e}");
+        }
     }
 }
 
@@ -476,6 +562,22 @@ fn unzip(data: &[u8]) -> Result<Vec<(PathBuf, Vec<u8>)>, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// `bpp=8` de `HXGUIHLP.INI` devient `bpp=16` ; le reste du fichier (fins de ligne CR LF, commentaires) ne change pas.
+    #[test]
+    fn desktop_goes_to_16_bits() {
+        let dir = std::env::temp_dir().join(format!("bare86-ini-{}", std::process::id()));
+        std::fs::create_dir_all(dir.join("BIN")).unwrap();
+        let ini = dir.join("BIN").join("HXGUIHLP.INI");
+        std::fs::write(&ini, "[display]\r\nxres=800\r\n;bpp=8 is the default\r\nbpp=8\r\n").unwrap();
+        ensure_desktop_16bpp(&dir);
+        let text = std::fs::read_to_string(&ini).unwrap();
+        ensure_desktop_16bpp(&dir);
+        let again = std::fs::read_to_string(&ini).unwrap();
+        let _ = std::fs::remove_dir_all(&dir);
+        assert_eq!(text, "[display]\r\nxres=800\r\n;bpp=8 is the default\r\nbpp=16\r\n");
+        assert_eq!(again, text);
+    }
 
     /// Archive faite à la main : un fichier stocké, un compressé.
     #[test]

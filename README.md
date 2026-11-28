@@ -96,8 +96,17 @@ difference is under the hood, and shows with demanding late-90s games.
   those DLLs out of it and puts them next to HX's. Nothing of Microsoft's is
   shipped with Bare86. The Quake II demo
   runs full screen at 640×480 (`--mem 64`; it also needs HX's dummy
-  `UNSUPP\WSOCK32.DLL` copied next to `quake2.exe`). There is no Windows
-  itself: no Windows 95/98 desktop, no Direct3D.
+  `UNSUPP\WSOCK32.DLL` copied next to `quake2.exe`). **Direct3D** (1 to 9)
+  comes from [wine9x](https://github.com/JHRobotics/wine9x) (LGPL), a port of
+  Wine's WineD3D to Windows 9x that renders through OpenGL, hence through
+  Bare86's own `opengl32.dll` and the host's graphics card: Bare86 downloads its
+  release once (SHA-256 checked) into HX's directory and adds its
+  `d3d8.dll`/`d3d9.dll`. Its DirectDraw, the only one with Direct3D 1 to 7,
+  serves the programs that ask for Direct3D 1 to 7 (their executable holds
+  the identifier of a Direct3D interface; `--ddraw wine` or `hx` forces the
+  choice, e.g. for packed executables); the others keep HX's, better for
+  DirectDraw in 2D. HX's desktop is set to 16 bits (Direct3D does not render
+  in 256 colors). Direct3D 2, 7 and 8 demos of 1999–2002 run. There is no Windows itself: no Windows 95/98 desktop.
 - **3dfx Glide, drawn by the host's graphics card.** Bare86's own
   `glide2x.dll` (`guest/glide2x/`, prebuilt) passes the Glide 2 calls of a
   Win32 game to the host, which replays them with OpenGL (offscreen, through
@@ -264,6 +273,7 @@ sound need the window (or `--shot` and `--wav`).
 |---|---|
 | `--mem MB` | Total memory in MB (default 64, as a late-1990s PC; demos of 1997–1999 need 32 or more) |
 | `--ems MB` | EMS memory in MB, in addition (default 4, 0 to 32) |
+| `--ddraw MODE` | DirectDraw of Win32 programs under Bare86's HX: `hx` (HX's, 2D), `wine` (wine9x's, which also gives Direct3D 1 to 7) or `auto` (default: wine9x when the executable holds the identifier of a Direct3D 1–7 interface); `ddraw = wine` in a profile |
 | `--dpmi` | Load a DPMI host (HDPMI32, from HX) resident before the program, for programs that need one (the 4k intro Void 3); HX is downloaded on first use; `dpmi = on` in a profile |
 | `--shot-every S` | With `--shot F.png`: also `F-SSSS.png` every S seconds (seconds since the start), rendered at the same safe moments as `--video`; for unattended surveys (`tools/survey.py`) |
 | `--mips N` | Throttle to N million instructions per second (default, and 0: full speed; many period programs, demos especially, need a limit, 200 being a good start); needs `kernel.perf_event_paranoid` at 1 or less, see [Requirements](#requirements) |
@@ -962,7 +972,9 @@ license files; its embedded FM banks carry their own terms), and the Terminus
 font (SIL Open Font License 1.1) in `fonts/`.
 
 When needed, Bare86 downloads third-party software that it does not include:
-HX DOS Extender (freeware, with a fork of seven of its files and one more) and DOS/32A. This product uses DOS/32 Advanced DOS
+HX DOS Extender (freeware, with a fork of seven of its files and one more), wine9x
+(LGPL 2.1 or later, the Wine project's authors and JHRobotics; its licence is copied next to it as `WINE9X.TXT`) and
+DOS/32A. This product uses DOS/32 Advanced DOS
 Extender technology.
 
 Bare86 is by Nicolas BAUW, developed with [Claude Code](https://claude.com/claude-code).

@@ -101,6 +101,9 @@ usage: bare86 [options] [program [arguments…]]
   --set NAME=VALUE   environment variable for the built-in DOS (repeatable;
                  in a profile, one \"set = NAME=VALUE\" line each), e.g.
                  DPMILDR=16 for some Win32 programs under HX
+  --ddraw MODE   DirectDraw of Win32 programs under Bare86's HX: hx (2D),
+                 wine (wine9x, which also gives Direct3D 1 to 7) or auto
+                 (default: wine9x if the program asks for Direct3D 1 to 7)
   --dpmi         load a DPMI host (HDPMI32, from HX) resident before the
                  program, for programs that need one (Void 3); HX is
                  downloaded on first use
@@ -453,6 +456,15 @@ fn main() -> ExitCode {
             }
             "--stats" => stats = true,
             "--dpmi" => dpmi = true,
+            "--ddraw" => match args.next().as_deref() {
+                Some("auto") => crate::dos::win32::set_ddraw(crate::dos::win32::Ddraw::Auto),
+                Some("hx") => crate::dos::win32::set_ddraw(crate::dos::win32::Ddraw::Hx),
+                Some("wine") => crate::dos::win32::set_ddraw(crate::dos::win32::Ddraw::Wine),
+                _ => {
+                    eprintln!("--ddraw: auto, hx or wine expected");
+                    return ExitCode::from(2);
+                }
+            },
             "--font" => font = args.next().map(Into::into),
             "--keys" => match args.next().map(|k| keyboard::parse_script(&k)) {
                 Some(Ok(ev)) => keys = Some(ev),

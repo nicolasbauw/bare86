@@ -2,7 +2,7 @@
 //! Test d'intégration : le bureau graphique de HX DOS Extender se dessine.
 //!
 //! `GDITEST.EXE` (fourni avec HX, dans `HX/TEST`) ouvre une fenêtre grise de 512×288 à partir du point (64, 64)
-//! sur le bureau de HX (VESA 800×600, 256 couleurs). Le test lance Bare86 sur ce programme, prend une capture et
+//! sur le bureau de HX (VESA 800×600, 16 bits depuis le 2026-11-28, 256 couleurs avant). Le test lance Bare86 sur ce programme, prend une capture et
 //! vérifie qu'un pixel de l'intérieur de la fenêtre est gris clair. Il est ignoré (sans échec) si KVM ou HX ne sont pas
 //! installés : HX est téléchargé par Bare86 au premier programme Windows, pas par le test.
 //!
@@ -96,6 +96,8 @@ fn hx_gui_desktop_draws_its_window() {
     let inside = png_pixel(&png, 100, 100); // dans la fenêtre
     let outside = png_pixel(&png, 700, 500); // bureau
     let _ = std::fs::remove_dir_all(&dir);
-    assert!(inside[0] > 150 && inside[0] == inside[1] && inside[1] == inside[2], "fenêtre non dessinée ou mauvaise couleur : {inside:?}");
+    // Gris clair : à 16 bits (5-6-5), C0C0C0 devient [197, 194, 197] ; on admet cet écart.
+    let gray = inside.iter().all(|&c| c > 150) && inside.iter().max().unwrap() - inside.iter().min().unwrap() <= 4;
+    assert!(gray, "fenêtre non dessinée ou mauvaise couleur : {inside:?}");
     assert_eq!(outside, [0, 0, 0], "le bureau devrait être noir : {outside:?}");
 }

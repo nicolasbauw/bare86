@@ -140,11 +140,34 @@ impl Meta {
     }
 }
 
+/// Fichiers servis à la place d'autres, en lecture seule (comparaison sans tenir compte de la casse) : la DirectDraw de
+/// wine9x à la place de celle de HX pour un programme Direct3D (`win32::ddraw_for`).
+static REDIRECTS: std::sync::Mutex<Vec<(PathBuf, PathBuf)>> = std::sync::Mutex::new(Vec::new());
+
+/// Sert `to` quand le programme lit `from`.
+pub fn redirect(from: PathBuf, to: PathBuf) {
+    let mut r = REDIRECTS.lock().unwrap_or_else(|e| e.into_inner());
+    r.retain(|(f, _)| *f != from);
+    r.push((from, to));
+}
+
+fn redirected(p: &Path) -> Option<PathBuf> {
+    let r = REDIRECTS.lock().unwrap_or_else(|e| e.into_inner());
+    if r.is_empty() {
+        return None;
+    }
+    let s = p.to_string_lossy();
+    r.iter().find(|(f, _)| f.to_string_lossy().eq_ignore_ascii_case(&s)).map(|(_, t)| t.clone())
+}
+
 pub fn is_virtual(p: &Path) -> bool {
     iso_path(p).is_some()
 }
 
 pub fn metadata(p: &Path) -> io::Result<Meta> {
+    if let Some(to) = redirected(p) {
+        return metadata(&to);
+    }
     if is_virtual(p) {
         return iso_entry(p).map(|(_, e)| Meta::iso(&e)).ok_or_else(not_found);
     }
@@ -191,6 +214,9 @@ pub fn read_dir(dir: &Path) -> io::Result<Vec<(String, PathBuf, Meta)>> {
 }
 
 pub fn read(p: &Path) -> io::Result<Vec<u8>> {
+    if let Some(to) = redirected(p) {
+        return read(&to);
+    }
     if is_virtual(p) {
         let (iso, e) = iso_entry(p).ok_or_else(not_found)?;
         let mut buf = vec![0u8; e.len as usize];
@@ -214,6 +240,12 @@ pub struct Access {
 }
 
 pub fn open(p: &Path, a: Access) -> io::Result<VFile> {
+    if !a.write
+        && !a.create
+        && let Some(to) = redirected(p)
+    {
+        return open(&to, a);
+    }
     if is_virtual(p) {
         if a.write || a.create {
             return Err(read_only());

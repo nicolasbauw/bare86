@@ -443,6 +443,16 @@ impl Dos {
             eprintln!("[win32] {}: Windows program; HX DOS Extender not found", String::from_utf8_lossy(path));
         }
         self.win32_started |= win32.is_some();
+        // Programme Direct3D 1 à 7 sous le HX de Bare86 : la DirectDraw de wine9x à la place de celle de HX.
+        if win32.is_some()
+            && win32::wants_wine_ddraw(image)
+            && let Some(root) = self.drives.root(win32::HX_DRIVE)
+        {
+            let bin = root.join("BIN");
+            if bin.join("WINEDD.DLL").is_file() {
+                vfs::redirect(bin.join("DDDRAW.DLL"), bin.join("WINEDD.DLL"));
+            }
+        }
         // Amorce DOS/4G sans extendeur sur le disque : DOS/32A lance le programme.
         let dos32a = if win32.is_none() { self.dos32a_loader(mem, image, path, tail, parent_env) } else { None };
         let (image, path, tail) = match win32.as_ref().or(dos32a.as_ref()) {

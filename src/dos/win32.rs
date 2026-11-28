@@ -14,6 +14,42 @@ const DEFAULT_DIRS: [&[u8]; 2] = [b"C:\\HX\\BIN", b"Z:\\BIN"];
 pub const HX_DRIVE: u8 = 25;
 const LOADER: &[u8] = b"DPMILD32.EXE";
 
+/// DirectDraw servie aux programmes Win32 par le HX de Bare86 : celle de HX (2D, par défaut) ou celle de wine9x
+/// (`WINEDD.DLL`), la seule qui donne Direct3D 1 à 7 (`QueryInterface(IID_IDirect3D…)` sur l'objet DirectDraw) mais
+/// qui dégrade des démos DirectDraw en 2D. `--ddraw auto` (défaut) : wine9x si l'exécutable contient l'identifiant
+/// d'une interface Direct3D 1 à 7 ; `hx` et `wine` forcent le choix (exécutables compressés). Direct3D 8 et 9
+/// (`d3d8.dll`, `d3d9.dll`) viennent toujours de wine9x : HX n'en a pas.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Ddraw {
+    Auto,
+    Hx,
+    Wine,
+}
+
+static DDRAW: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(0);
+
+/// Choix de `--ddraw`.
+pub fn set_ddraw(d: Ddraw) {
+    DDRAW.store(d as u8, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// IID_IDirect3D, IID_IDirect3D2, IID_IDirect3D3, IID_IDirect3D7 (GUID tels qu'en mémoire).
+const D3D_IIDS: [[u8; 16]; 4] = [
+    [0x80, 0x00, 0xBA, 0x3B, 0x21, 0x24, 0xCF, 0x11, 0xA3, 0x1A, 0x00, 0xAA, 0x00, 0xB9, 0x33, 0x56],
+    [0xC1, 0x1E, 0xAE, 0x6A, 0x2A, 0x66, 0xD0, 0x11, 0x88, 0x9D, 0x00, 0xAA, 0x00, 0xBB, 0xB7, 0x6A],
+    [0x40, 0x32, 0x22, 0xBB, 0x2B, 0xE7, 0xD0, 0x11, 0xA9, 0xB4, 0x00, 0xAA, 0x00, 0xC0, 0x99, 0x3E],
+    [0x77, 0x9E, 0x04, 0xF5, 0x61, 0x48, 0xD2, 0x11, 0xA4, 0x07, 0x00, 0xA0, 0xC9, 0x06, 0x29, 0xA8],
+];
+
+/// Le programme veut-il la DirectDraw de wine9x ?
+pub fn wants_wine_ddraw(image: &[u8]) -> bool {
+    match DDRAW.load(std::sync::atomic::Ordering::Relaxed) {
+        1 => false,
+        2 => true,
+        _ => D3D_IIDS.iter().any(|iid| image.windows(16).any(|w| w == iid)),
+    }
+}
+
 /// Chargeur à lancer à la place du programme.
 pub struct Loader {
     pub image: Vec<u8>,
