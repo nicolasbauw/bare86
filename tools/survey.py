@@ -101,6 +101,29 @@ def collect(src):
     return items
 
 
+def unzip_cp1252(path, dest):
+    """Extraction d'un .zip dont les noms sont en CP1252 brut (programmes Windows) : le disque (UTF-8) refuse ces octets
+    tels quels ; les noms sont convertis (« b\xe4r »), ce que Windows aurait montré."""
+    import zipfile
+    try:
+        with zipfile.ZipFile(path) as z:
+            for i in z.infolist():
+                name = i.filename
+                if not i.flag_bits & 0x800:
+                    name = name.encode("cp437", "replace").decode("cp1252", "replace")
+                target = os.path.normpath(os.path.join(dest, name))
+                if not target.startswith(os.path.abspath(dest) + os.sep) and os.path.abspath(target) != os.path.abspath(dest):
+                    continue  # chemin qui sort du dossier : ignoré
+                if i.is_dir():
+                    os.makedirs(target, exist_ok=True)
+                else:
+                    os.makedirs(os.path.dirname(target), exist_ok=True)
+                    with z.open(i) as src, open(target, "wb") as out:
+                        shutil.copyfileobj(src, out)
+    except (zipfile.BadZipFile, OSError, NotImplementedError):
+        pass
+
+
 def extract(path, dest, depth=0):
     """Décompresse `path` dans `dest` (vide), puis les archives qu'elle
     contient, une fois. Vrai si quelque chose a été extrait."""
@@ -112,9 +135,17 @@ def extract(path, dest, depth=0):
         cmd = ["unrar", "x", "-idq", "-o+", path, dest + "/"]
     elif low.endswith((".lzh", ".lha")):
         cmd = ["lha", "xqw=" + dest, path]
+    elif low.endswith(".arj"):
+        # arj gère les volumes .A01… voisins ; 7z non
+        cmd = ["arj", "x", "-y", "-v", path, dest + "/"]
     else:
         cmd = ["7z", "x", "-y", "-bso0", "-bsp0", "-o" + dest, path]
     r = subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=300)
+    if low.endswith(".zip") and r.returncode not in (0, 1):
+        # noms de fichiers en ANSI (CP1252) que le disque (UTF-8) refuse (« bär ») : réessai avec conversion
+        unzip_cp1252(path, dest)
+    # l'archive peut contenir des dossiers en lecture seule : ni les remplir (archives imbriquées) ni les effacer sinon
+    subprocess.run(["chmod", "-R", "u+rwX", dest], stderr=subprocess.DEVNULL)
     ok = any(os.scandir(dest))
     if depth == 0:
         for root, _, files in os.walk(dest):
@@ -162,6 +193,16 @@ def pick(work, name_hint, only=None):
             return None, None, []
         rest = [e for e in found if e is not sel[0]]
         return sel[0][0], sel[0][1], [os.path.relpath(p, work) for p, _ in rest]
+    if not found and not only:
+        # Exécutable déguisé : un .DAT (ou sans extension) MZ que le .BAT du dossier renomme ou copie en .EXE
+        # (DATA.DAT de PIZZ, MEGA.DAT de MEGACITY) : lancé par ce .BAT (voir `disguised_bat`).
+        for root, _, files in os.walk(work):
+            for f in files:
+                if os.path.splitext(f)[1].lower() in (".dat", "") and disguised_bat(os.path.join(root, f)):
+                    p = os.path.join(root, f)
+                    with open(p, "rb") as fh:
+                        if fh.read(2) in (b"MZ", b"ZM"):
+                            found.append((p, "dos"))
     if not found:
         return None, None, []
     hint = re.sub(r"[^a-z0-9]", "", name_hint.lower())[:5]
@@ -180,6 +221,23 @@ def pick(work, name_hint, only=None):
     found.sort(key=score, reverse=True)
     main, k = found[0]
     return main, k, [os.path.relpath(p, work) for p, _ in found[1:]]
+
+
+def disguised_bat(path):
+    """Nom d'un .BAT du dossier de `path` qui cite ce fichier (`ren data.dat data.exe`, `copy mega.dat m.exe`), ou None."""
+    d, name = os.path.split(path)
+    try:
+        bats = sorted(f for f in os.listdir(d) if f.lower().endswith(".bat"))
+    except OSError:
+        return None
+    for b in bats:
+        try:
+            with open(os.path.join(d, b), encoding="latin-1") as f:
+                if re.search(r"\b(ren|rename|copy)\s+" + re.escape(name.lower()), f.read().lower()):
+                    return b
+        except OSError:
+            continue
+    return None
 
 
 def bat_args(exe):
@@ -635,6 +693,9 @@ def run_one(item, args, src, only=None):
         # (le premier mot est alors le programme à lancer).
         extra = bat_args(exe)
         script = bat_script(exe)
+        if script is None and os.path.splitext(exe)[1].lower() not in (".exe", ".com"):
+            db = disguised_bat(exe)
+            script = (db, 2) if db else None
         forced = (args.profile_data.get(pkey) or {}).get("run")  # profil : commande à lancer (BAT écrit par un SETUP…)
         forced_cmd = (args.profile_data.get(pkey) or {}).get("cmd")  # profil : programme + paramètres tels quels (ex. ["dos4gw.exe", "kahn.exe"])
         if forced_cmd:
@@ -681,7 +742,17 @@ def run_one(item, args, src, only=None):
         out = ""
         timed = False
 
+        ran = []
+
         def execute(command):
+            if ran and not os.path.isdir(item):
+                # Réessai : le programme a pu écrire dans son dossier (SFX LHA qui extrait puis demande « Overwrite [Y/N] »,
+                # fichiers effacés par un .BAT…) : dossier de travail refait à neuf.
+                shutil.rmtree(work, ignore_errors=True)
+                extract(item, work)
+                if prep:
+                    run_prep(prep, work, args)
+            ran.append(1)
             if args.full:
                 wargs = args
                 if profile and profile.get("idle"):  # profil : délai d'arrêt « écran figé » propre à cet élément (démo à longs passages sombres)
