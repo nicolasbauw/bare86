@@ -1292,5 +1292,10 @@ Doute de l'utilisateur : des dossiers de `DEMOSGRP` oubliés (exemple : CD 28, C
 - Rayures restantes : présentes dans les deux chemins, sans doute l'esthétique de la démo (pas de référence vidéo).
 - Outils : `BARE86_KEEP_WINE9X=1` (garde un wine9x compilé à la main), noms des fonctions d'extension dans
   `BARE86_GLTRACE`, `BARE86_GLTRACE_LONG=1` (24 mots d'arguments).
-- Releases à faire (accord de l'utilisateur) : HX .28 (DGDI32), wine9x bare86.2 (wined3d). Balayage `scan-d3d14` /
-  `scan-win14reg` (nouvelles DLL, sans GLSL) en cours pour la non-régression.
+- Releases à faire (accord de l'utilisateur) : HX .28 (DGDI32), wine9x bare86.2 (wined3d).
+- Non-régression des nouvelles DLL (sans GLSL) : `scan-d3d14` / `scan-win14reg`, puis relances une à une
+  (`scan-reg14old/new`, `scan-three-old1/2`, `scan-three-new1/2`, `scan-duckA…D`) : **aucun recul stable**. Démos
+  instables d'un essai à l'autre, DLL égales par ailleurs : ducktrination (59 ou 26 images, CPU 0,1 ou 0,5, même
+  installation), plastique (19 à 43), tings33d (9 à 24), bitwise-array (16 à 27), rzr-fn2 (triple faute intermittente).
+  Les « reculs » de GLSL de la veille sur plastique / rzr-fn2 sont donc du bruit ; MADNESS était réel (réglé ci-dessus).
+- Suite proposée : publier les deux forks, puis GLSL par défaut (balayage avec/sans pour confirmer).
