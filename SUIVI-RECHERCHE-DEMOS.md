@@ -1298,4 +1298,17 @@ Doute de l'utilisateur : des dossiers de `DEMOSGRP` oubliés (exemple : CD 28, C
   instables d'un essai à l'autre, DLL égales par ailleurs : ducktrination (59 ou 26 images, CPU 0,1 ou 0,5, même
   installation), plastique (19 à 43), tings33d (9 à 24), bitwise-array (16 à 27), rzr-fn2 (triple faute intermittente).
   Les « reculs » de GLSL de la veille sur plastique / rzr-fn2 sont donc du bruit ; MADNESS était réel (réglé ci-dessus).
-- Suite proposée : publier les deux forks, puis GLSL par défaut (balayage avec/sans pour confirmer).
+
+### Releases et GLSL par défaut (2026-11-29, soir)
+- Publiées : HX **v2.24-bare86.28** (DGDI32 BitBlt 565↔555, README item 28) ; wine9x **v1.7.55.45-bare86.2**
+  (`wined3d.dll` éclairage legacy GLSL ; `winedd.dll` relié à la nouvelle lib ; wined8/9 repris de bare86.1).
+  Bare86 `75dd5d9` (constantes de `src/runtime.rs`). Sauvegarde `archive-downloads.py` refaite sur le Seagate ;
+  **SamData à recopier** (disque non monté ce jour-là).
+- Bogue corrigé : une installation neuve n'avait pas MSVFW32.DLL (sa liste d'empreintes garde une ancienne version du
+  fork, et « absent » n'était installé que pour une liste vide) → MADNESS ne démarrait pas. Tout fichier du fork absent
+  est maintenant installé. Vérifié sur une installation vierge (`XDG_DATA_HOME` neuf).
+- **GLSL par défaut** (`--no-glsl` pour le retirer ; `--glsl` reste accepté, profil de tatsu inchangé).
+  Balayage `scan-d3d15` / `scan-win15reg` (GLSL) contre `scan-d3d14` / `scan-win14reg` (mêmes DLL, sans) : D3D sans recul
+  (rzr-fn2 +28, MADNESS +4) ; Windows : 6 reculs apparents relancés deux fois chacun avec / sans (`scan-r15no1/2`,
+  `scan-r15gl1/2`) : aucun stable (handwork 20/20/20/20, dmg_chrome 53-59, yxskaft 16-56, stars 2-10, blow_fnb 45-51,
+  taste 57 sauf un essai GLSL à 9 : démo instable déjà connue, famille WM_PAINT).

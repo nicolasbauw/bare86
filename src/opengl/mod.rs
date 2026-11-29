@@ -76,13 +76,13 @@ GL_ARB_vertex_program GL_ARB_fragment_program GL_EXT_gpu_program_parameters \
 GL_ARB_texture_non_power_of_two GL_ARB_texture_rectangle GL_EXT_texture_rectangle GL_EXT_texture3D GL_ARB_vertex_buffer_object \
 WGL_EXT_swap_control ";
 
-/// Extensions de GLSL, annoncées avec `--glsl` seulement : wine9x prend alors son pipeline GLSL (mélange de matrices
-/// de sommets : tatsu), mais d'autres démos Direct3D reculent avec (MADNESS, rzr-fn2… : SUIVI-RECHERCHE-DEMOS.md).
+/// Extensions de GLSL, annoncées par défaut (`--no-glsl` les retire) : wine9x prend alors son pipeline GLSL (mélange de
+/// matrices de sommets : tatsu) au lieu des programmes ARB et du pipeline fixe.
 const GLSL_EXTENSIONS: &str = "GL_ARB_shader_objects GL_ARB_vertex_shader GL_ARB_fragment_shader GL_ARB_shading_language_100 ";
 
-static GLSL: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+static GLSL: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
 
-/// `--glsl` : GLSL offert aux programmes.
+/// `--glsl` / `--no-glsl` : GLSL offert aux programmes ou non.
 pub fn set_glsl(on: bool) {
     GLSL.store(on, std::sync::atomic::Ordering::Relaxed);
 }

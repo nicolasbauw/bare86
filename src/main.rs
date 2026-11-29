@@ -109,8 +109,10 @@ usage: bare86 [options] [program [arguments…]]
   --ddraw MODE   DirectDraw of Win32 programs under Bare86's HX: hx (2D),
                  wine (wine9x, which also gives Direct3D 1 to 7) or auto
                  (default: wine9x if the program asks for Direct3D 1 to 7)
-  --glsl         OpenGL of Win32 programs: also offer GLSL (shader objects);
-                 Direct3D through wine9x then uses its GLSL pipeline
+  --no-glsl      OpenGL of Win32 programs: do not offer GLSL (shader objects);
+                 Direct3D through wine9x then uses ARB programs and the
+                 fixed-function pipeline instead of its GLSL one (--glsl: the
+                 default)
   --dpmi         load a DPMI host (HDPMI32, from HX) resident before the
                  program, for programs that need one (Void 3); HX is
                  downloaded on first use (--no-dpmi: without)
@@ -482,6 +484,7 @@ fn main() -> ExitCode {
             "--dpmi" => dpmi = true,
             "--no-dpmi" => dpmi = false,
             "--glsl" => crate::opengl::set_glsl(true),
+            "--no-glsl" => crate::opengl::set_glsl(false),
             "--ddraw" => match args.next().as_deref() {
                 Some("auto") => crate::dos::win32::set_ddraw(crate::dos::win32::Ddraw::Auto),
                 Some("hx") => crate::dos::win32::set_ddraw(crate::dos::win32::Ddraw::Hx),
