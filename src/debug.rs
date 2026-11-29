@@ -107,6 +107,37 @@ pub fn phys(cpu: &Cpu, mem: &GuestMem, lin: u32) -> Option<u32> {
     (pte & 1 != 0).then(|| (pte & !0xFFF) | (lin & 0xFFF))
 }
 
+/// Adresses linéaires (pages de 4 Ko) qui projettent la page physique `phys_page` dans les tables actuelles
+/// (diagnostic : alias invisibles d'un point d'arrêt matériel posé sur une seule adresse linéaire).
+pub fn aliases(cpu: &Cpu, mem: &GuestMem, phys_page: u32) -> Vec<u32> {
+    let mut out = Vec::new();
+    if cpu.cr0 & (1 << 31) == 0 {
+        return out;
+    }
+    let entry = |a: u32| ((a as usize) + 4 <= mem.size()).then(|| mem.read_u32(a as usize));
+    for d in 0..1024u32 {
+        let Some(pde) = entry((cpu.cr3 & !0xFFF) + d * 4) else { continue };
+        if pde & 1 == 0 {
+            continue;
+        }
+        if pde & 0x80 != 0 && cpu.cr4 & (1 << 4) != 0 {
+            if pde & 0xFFC0_0000 == phys_page & 0xFFC0_0000 {
+                out.push((d << 22) | (phys_page & 0x003F_F000));
+            }
+            continue;
+        }
+        for t in 0..1024u32 {
+            if let Some(pte) = entry((pde & !0xFFF) + t * 4)
+                && pte & 1 != 0
+                && pte & !0xFFF == phys_page & !0xFFF
+            {
+                out.push((d << 22) | (t << 12));
+            }
+        }
+    }
+    out
+}
+
 /// Lit `n` octets à une adresse linéaire ; `None` pour un octet dont la page est absente.
 pub fn read_linear(cpu: &Cpu, mem: &GuestMem, lin: u32, n: usize) -> Vec<Option<u8>> {
     (0..n)

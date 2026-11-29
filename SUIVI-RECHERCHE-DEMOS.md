@@ -1225,7 +1225,7 @@ Doute de l'utilisateur : des dossiers de `DEMOSGRP` oubliés (exemple : CD 28, C
 - Sauvegarde des téléchargements tiers : `tools/archive-downloads.py`, sur le Seagate et SamData (« Bare86 - archives tierces »).
 - Reste : lbt (2e périphérique D3D), tatsu, DINPUT8, flush ; neveragain trop rapide.
 
-### tatsu (Fairlight) — enquête EN COURS (2026-11-28/29) — POINT DE REPRISE
+### tatsu (Fairlight) — enquête (2026-11-28/29) : cause trouvée (2026-11-29)
 - Va plus loin qu'avant grâce à `d3dxof.dll` (importée par `tatsu.fx`) : écran de chargement (Tokyo), puis plante vers 30 s.
   Le « HLT with IF=0 » n'est qu'une conséquence (faute ring 0 d'HDPMI pendant la sortie d'urgence).
 - Faute déterministe (vitesse, son, ddraw sans effet) : `tatsu.fx`+1C4F9 (chargé en 2E00000), `delete[]` d'un tableau
@@ -1244,3 +1244,19 @@ Doute de l'utilisateur : des dossiers de `DEMOSGRP` oubliés (exemple : CD 28, C
   première exception (DKRNL32 de débogage, mais elle remplit le tas de 12345678h ; ou BARE86_WATCH + chercher
   « exception » dans hxstderr.log avec la DKRNL32 normale), et où DKRNL32 écrit en la traitant.
 - Essai écarté : DKRNL32 qui met toute allocation à zéro (même plantage).
+- **CAUSE (2026-11-29)** : pas d'écriture cachée. `BARE86_WATCH` relit maintenant aussi l'adresse PHYSIQUE juste après
+  chaque retour de KVM (invité / hôte) et liste les alias linéaires : écriture de l'INVITÉ, une seule projection. Le point
+  d'arrêt d'écriture la voit bien (3e arrêt, `tatsu.fx`+304C6 : `__sbh_free_block` du tas V6 de la CRT, le chaînage
+  écrase le premier mot du bloc libéré). Enchaînement :
+  * `tatsu.fx`+1C5xx (moteur de la démo) : avec un traitement des sommets MATÉRIEL (`GetCreationParameters`, 0x50/0x80),
+    exige `D3DCAPS8.MaxVertexBlendMatrices >= 2`, sinon `D3DXERR_SKINNINGNOTSUPPORTED` (0x88760B57) ;
+  * chemin d'erreur : deux objets (classe vtable 10038EC8) partagent le même tableau → double `delete[]` ; le premier
+    libère le bloc (le free de la CRT écrit son chaînage sur le compteur `new[]`), le second boucle sur ce compteur.
+  * wine9x (1.7.55) annonce `MaxVertexBlendMatrices` = `gl_info->limits.blends` = 1 (pas d'ARB_vertex_blend chez Mesa),
+    car notre opengl32 n'offre pas GLSL : backend ARB + `ffp_vertex_pipe`. Avec GLSL (≥ 1.20, ARB_vertex_shader /
+    fragment_shader), wine9x prend `glsl_shader_backend` + `glsl_vertex_pipe` (4 matrices, mélange fait en GLSL).
+- Essais écartés : `--set __MSVCRT_HEAP_SELECT=__GLOBAL_HEAP_SELECTED,1` (tas système de DKRNL32 : son chaînage est
+  aussi dans le premier mot → plante plus loin, EIP=19C) ; DKRNL32 d'essai qui ne libère rien et met le premier mot à 0
+  (triple faute : la démo réutilise ensuite des objets libérés). Seule vraie correction : ne pas passer par ce chemin.
+- **Suite : GLSL dans le relais OpenGL** (glext.txt + gen.py, `glShaderSource`/journaux écrits à la main, chaîne
+  GL_SHADING_LANGUAGE_VERSION), puis balayage D3D complet (le backend change pour TOUTES les démos D3D).

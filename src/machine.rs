@@ -607,7 +607,7 @@ pub struct Pc<B: Backend = KvmVm> {
     last_full: Instant,
     /// `BARE86_WATCH=lin` (diagnostic) : mot de 4 octets surveillé à chaque sortie ; un changement est signalé avec
     /// la sortie précédente (une écriture de l'hôte, invisible des points d'arrêt matériels de l'invité).
-    watch: Option<(u32, Option<u32>, String)>,
+    watch: Option<(u32, Option<u32>, String, Option<usize>)>,
     /// Souris PS/2 de l'interface du BIOS (vrai DOS).
     ps2: crate::mouse::Ps2,
     /// DOS fourni par l'hôte ; faux après un démarrage sur image disque.
@@ -858,7 +858,7 @@ impl<B: Backend> Pc<B> {
             wake_armed: None,
             fast_next: false,
             last_full: Instant::now(),
-            watch: std::env::var("BARE86_WATCH").ok().and_then(|v| u32::from_str_radix(v.trim_start_matches("0x"), 16).ok()).map(|a| (a, None, String::new())),
+            watch: std::env::var("BARE86_WATCH").ok().and_then(|v| u32::from_str_radix(v.trim_start_matches("0x"), 16).ok()).map(|a| (a, None, String::new(), None)),
             ps2: Default::default(),
             dos_hle: true,
             boot_drive: 0,
@@ -1536,14 +1536,34 @@ impl<B: Backend> Pc<B> {
     /// Exécute jusqu'au prochain événement (fin du programme ou fin de pas).
     pub fn resume(&mut self) -> Result<Event> {
         loop {
-            if let Some((lin, last, desc)) = &mut self.watch {
+            if let Some((lin, last, desc, ph)) = &mut self.watch {
                 let cpu = self.vm.state()?;
+                // Adresse physique retenue à la première traduction : relue aussi pendant le mode réel et juste
+                // après le retour de l'invité, pour distinguer une écriture de l'invité (par un autre alias) de l'hôte.
+                if ph.is_none() && cpu.cr0 & 0x8000_0000 != 0 {
+                    *ph = crate::debug::phys(&cpu, self.vm.mem(), *lin).map(|p| p as usize);
+                    if let Some(p) = *ph {
+                        let al: Vec<String> = crate::debug::aliases(&cpu, self.vm.mem(), p as u32).iter().map(|a| format!("{a:08X}")).collect();
+                        eprintln!("[watch] phys {p:08X}, pages linéaires : {}", al.join(" "));
+                    }
+                }
+                if let (Some(p), Some(l)) = (*ph, *last) {
+                    let v = self.vm.mem().read_u32(p);
+                    if v != l {
+                        eprintln!("[watch] phys {p:08X}: {l:08X} -> {v:08X} during HOST handling of {} (EIP={:08X})", desc.rsplit(" | ").nth(1).unwrap_or(""), cpu.ip);
+                    }
+                }
                 // Sans pagination (mode réel de l'hôte DPMI), l'adresse désigne une autre mémoire : pas de lecture.
                 let b = if cpu.cr0 & 0x8000_0000 != 0 { crate::debug::read_linear(&cpu, self.vm.mem(), *lin, 4) } else { vec![None] };
                 let now = (b.iter().all(Option::is_some)).then(|| u32::from_le_bytes([b[0].unwrap(), b[1].unwrap(), b[2].unwrap(), b[3].unwrap()]));
                 // Hors pagination (mode réel), l'adresse ne se traduit pas : seule une valeur lue compte.
                 if now.is_some() && now != *last {
-                    eprintln!("[watch] {lin:08X}: {last:08X?} -> {now:08X?} after {desc} (EIP={:08X})", cpu.ip);
+                    let p = crate::debug::phys(&cpu, self.vm.mem(), *lin);
+                    if let Some(p) = p {
+                        let al: Vec<String> = crate::debug::aliases(&cpu, self.vm.mem(), p).iter().map(|a| format!("{a:08X}")).collect();
+                        eprintln!("[watch] pages linéaires de {p:08X} : {}", al.join(" "));
+                    }
+                    eprintln!("[watch] {lin:08X} (phys {p:08X?}): {last:08X?} -> {now:08X?} after {desc} (EIP={:08X})", cpu.ip);
                     *last = now;
                 }
                 if now.is_some() {
@@ -1583,11 +1603,21 @@ impl<B: Backend> Pc<B> {
                 ports.add(port);
                 io.write(port, data.len() as u8, data);
             };
+            // Diagnostic (BARE86_WATCH) : la sortie emprunte la VM ; la mémoire invitée reste lisible par ce pointeur.
+            let mem_ptr: *const crate::mem::GuestMem = self.vm.mem();
             let exit = self.vm.run(&mut posted)?;
-            if let Some((_, _, desc)) = &mut self.watch {
+            if let Some((_, last, desc, ph)) = &mut self.watch {
+                if let (Some(p), Some(l)) = (*ph, *last) {
+                    // SAFETY: la mémoire invitée vit aussi longtemps que la VM ; lecture seule.
+                    let v = unsafe { &*mem_ptr }.read_u32(p);
+                    if v != l {
+                        eprintln!("[watch] phys {p:08X}: {l:08X} -> {v:08X} during GUEST run, last exits: {}", &desc[desc.len().saturating_sub(700)..]);
+                        *last = Some(v);
+                    }
+                }
                 let d = match &exit {
                     Exit::IoOut { port, size, data } => format!("out {port:X}h ({size}, {} bytes)", data.len()),
-                    Exit::IoIn { port, .. } => format!("in {port:X}h"),
+                    Exit::IoIn { port, size, data } => format!("in {port:X}h ({size}, {} bytes)", data.len()),
                     Exit::MmioRead { addr, .. } => format!("mmio read {addr:X}"),
                     Exit::MmioWrite { addr, .. } => format!("mmio write {addr:X}"),
                     Exit::Hlt => "hlt".into(),
@@ -1601,8 +1631,8 @@ impl<B: Backend> Pc<B> {
                 // Appel à l'hôte : fonction demandée (AX) et registres utiles.
                 desc.push_str(&d);
                 desc.push_str(" | ");
-                if desc.len() > 600 {
-                    let cut = desc.len() - 600;
+                if desc.len() > 60000 {
+                    let cut = desc.len() - 60000;
                     desc.drain(..cut);
                 }
             }
@@ -1833,7 +1863,7 @@ impl<B: Backend> Pc<B> {
                 self.opengl_call()?;
             }
             if host_call {
-                if let Some((_, _, desc)) = &mut self.watch {
+                if let Some((_, _, desc, _)) = &mut self.watch {
                     let c = self.vm.state()?;
                     let g = c.gpr;
                     desc.push_str(&format!("[host ax={:08X} bx={:08X} cx={:08X} dx={:08X} si={:08X} di={:08X} ds={:04X} es={:04X}] ", g[0], g[3], g[1], g[2], g[6], g[7], c.seg[3].selector, c.seg[0].selector));
