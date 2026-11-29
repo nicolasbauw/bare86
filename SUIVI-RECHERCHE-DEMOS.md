@@ -1211,6 +1211,9 @@ Doute de l'utilisateur : des dossiers de `DEMOSGRP` oubliés (exemple : CD 28, C
 - **paradox2001/demo** : survey prenait `604_install.exe` (installeur DOS) : la démo est `604.exe` (Win32, `d3drm`/`ddraw`/`bass`), lancée via `--exe-list` : écran noir 65 s (`scan-completude6`) — à reprendre avec le chantier Windows.
 - **korruptio / wamma** (PMODE/W 1.33, moteur « usmp / parts ») : triple faute juste après « parts », quel que soit le son (`--gus`, `--sb pro2`, `--no-gus`) ; avec `--dpmi` (HDPMI) : exception 0Eh, EIP=0023F30F, EDX=5C3A4300 (« \0C:\ »), EDI=00120FE2, ESI=388h. Pas encore élucidé.
 
+#### À reprendre plus tard (décidé le 2026-11-29)
+korruptio et wamma « hei lopeta » (PMODE/W, triple faute après « parts ») ; Windows : bh-02 (assertion `_filbuf.c`, noms « ä »), solids (C0000005), paradox2001/604.exe (écran noir) ; insanity (profil dans `profiles.json` seulement) ; PHOENKY (archive tronquée).
+
 ### Base de profils : réalisation (2026-11-28, soir)
 - `src/profiles.rs` + `data/profiles.txt` (960 profils, 92 Ko, intégrés au binaire) ; fichier local
   `~/.local/share/bare86/profiles.txt` prioritaire ; `--no-profile`, `--no-gus`, `--no-dpmi` ; ligne `[profile] …`.
