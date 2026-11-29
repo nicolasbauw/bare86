@@ -1279,3 +1279,18 @@ Doute de l'utilisateur : des dossiers de `DEMOSGRP` oubliés (exemple : CD 28, C
   `--glsl` (profiles.json + data/profiles.txt). Test `opengl::tests::glsl_shader_source_compiles`.
 - Pour en faire le défaut : instruire MADNESS (retained mode, D3D ≤ 7 : blitter/surfaces du chemin GLSL ?), rzr-fn2,
   plastique ; voir si obs_dp / hjb_funk gagnent vraiment avec GLSL (relancer plusieurs fois).
+
+### MADNESS (Orion, 1999, D3D 6) — 2026-11-29
+- Pas d'AVI à décoder : AVIFile ne sert qu'à ENREGISTRER (dossier `video/` vide). Textures = BMP intégrés.
+- **Couleurs fausses (tous chemins)** : textures dessinées par GDI dans le DC d'une surface système 5-5-5 (section DIB de
+  wined3d, `BI_BITFIELDS` 7C00h) depuis un bitmap compatible de l'écran 5-6-5 ; le `BitBlt` de DGDI32 copiait brut
+  (16→16). Fork HX `eb51dbe` : `_is555` (DC 15 bits, DIB 16 bits `BI_RGB` ou masque 7C00h) + conversions 565↔555,
+  8/24/32→555, 555→24/32. Vu avec un DGDI32 de débogage (`tools/hx-build/dll-build-debug.sh DGDI32 DIR "-D_DEBUG -D_GDI32_=1" "DKRNL32.lib"`).
+- **Noir avec `--glsl`** : lumière ponctuelle D3D 6 de portée (`dvRange`) 0. Le chemin fixe d'OpenGL ignore la portée
+  (att = 1/(c + l d + q d²)) ; le pipeline GLSL de wined3d en mode « legacy » (D3D ≤ 6) calcule (R−d)/R → NaN.
+  Fork wine9x `9d04221` (glsl_shader.c) : portée ≤ 0 → atténuation du chemin fixe. Même image avec et sans GLSL.
+- Rayures restantes : présentes dans les deux chemins, sans doute l'esthétique de la démo (pas de référence vidéo).
+- Outils : `BARE86_KEEP_WINE9X=1` (garde un wine9x compilé à la main), noms des fonctions d'extension dans
+  `BARE86_GLTRACE`, `BARE86_GLTRACE_LONG=1` (24 mots d'arguments).
+- Releases à faire (accord de l'utilisateur) : HX .28 (DGDI32), wine9x bare86.2 (wined3d). Balayage `scan-d3d14` /
+  `scan-win14reg` (nouvelles DLL, sans GLSL) en cours pour la non-régression.

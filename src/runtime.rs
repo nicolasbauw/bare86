@@ -361,6 +361,8 @@ fn ensure_wine9x(hx: &Path) {
     }
     match std::fs::read(bin.join("WINED3D.DLL")) {
         Ok(d) if format!("{:x}", Sha256::digest(&d)) == WINE9X_WINED3D_SHA256 => return,
+        // BARE86_KEEP_WINE9X (diagnostic) : wine9x compilé à la main (traces) gardé tel quel.
+        Ok(_) if std::env::var_os("BARE86_KEEP_WINE9X").is_some() => return,
         Ok(_) => eprintln!("[win32] updating wine9x"),
         Err(_) => {}
     }

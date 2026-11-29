@@ -553,9 +553,10 @@ impl OpenGl {
         if *TRACE.get_or_init(|| std::env::var_os("BARE86_GLTRACE").is_some()) {
             let name = match op {
                 1..=op::COUNT => api::NAMES[op as usize - 1].to_string(),
+                x if (opx::BASE..opx::END).contains(&x) => api::EXT_NAMES[(x - opx::BASE) as usize].to_string(),
                 _ => format!("{op:#x}"),
             };
-            eprintln!("[gl] {name} {:x?}", &a[..a.len().min(10)]);
+            eprintln!("[gl] {name} {:x?}", &a[..a.len().min(if std::env::var_os("BARE86_GLTRACE_LONG").is_some() { 24 } else { 10 })]);
         }
         let arg = |k: usize| a.get(k).copied().unwrap_or(0);
         match op {

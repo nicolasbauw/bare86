@@ -446,6 +446,12 @@ def gen_rs_ext(funcs):
     o.append(f'    pub const END: u16 = 0x{EXT_BASE + len(funcs):X};')
     o.append('}')
     o.append('')
+    o.append('/// Noms des fonctions d\'extension, par numéro moins `opx::BASE` (traces).')
+    o.append('pub const EXT_NAMES: [&str; %d] = [' % len(funcs))
+    for f in funcs:
+        o.append(f'    "{f["name"]}",')
+    o.append('];')
+    o.append('')
     o.append('/// Fonctions d\'extension de l\'hôte (absentes : `None`, l\'appel est ignoré).')
     o.append('#[derive(Default)]')
     o.append('pub struct ExtFns {')
