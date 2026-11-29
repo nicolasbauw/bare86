@@ -1302,8 +1302,8 @@ Doute de l'utilisateur : des dossiers de `DEMOSGRP` oubliés (exemple : CD 28, C
 ### Releases et GLSL par défaut (2026-11-29, soir)
 - Publiées : HX **v2.24-bare86.28** (DGDI32 BitBlt 565↔555, README item 28) ; wine9x **v1.7.55.45-bare86.2**
   (`wined3d.dll` éclairage legacy GLSL ; `winedd.dll` relié à la nouvelle lib ; wined8/9 repris de bare86.1).
-  Bare86 `75dd5d9` (constantes de `src/runtime.rs`). Sauvegarde `archive-downloads.py` refaite sur le Seagate ;
-  **SamData à recopier** (disque non monté ce jour-là).
+  Bare86 `75dd5d9` (constantes de `src/runtime.rs`). Sauvegarde `archive-downloads.py` refaite sur le Seagate et
+  recopiée sur SamData (60 fichiers, `sha256sum -c` sans erreur).
 - Bogue corrigé : une installation neuve n'avait pas MSVFW32.DLL (sa liste d'empreintes garde une ancienne version du
   fork, et « absent » n'était installé que pour une liste vide) → MADNESS ne démarrait pas. Tout fichier du fork absent
   est maintenant installé. Vérifié sur une installation vierge (`XDG_DATA_HOME` neuf).
@@ -1312,3 +1312,5 @@ Doute de l'utilisateur : des dossiers de `DEMOSGRP` oubliés (exemple : CD 28, C
   (rzr-fn2 +28, MADNESS +4) ; Windows : 6 reculs apparents relancés deux fois chacun avec / sans (`scan-r15no1/2`,
   `scan-r15gl1/2`) : aucun stable (handwork 20/20/20/20, dmg_chrome 53-59, yxskaft 16-56, stars 2-10, blow_fnb 45-51,
   taste 57 sauf un essai GLSL à 9 : démo instable déjà connue, famille WM_PAINT).
+- **À reprendre : stars** (`stars_stars_by_acid_rain.zip`, Lobotomia, PC Team 64, in64) s'arrête prématurément sur
+  `dkrnl32: exception C000001D` (instruction illégale), avec ou sans GLSL (2 à 10 images retenues). Non instruit.
