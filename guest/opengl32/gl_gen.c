@@ -761,6 +761,49 @@ GLAPI void glapi glPopName(void) { cmd(OP_glPopName, 0); }
 #define OP_glGetVertexAttribfvARB 0x1062
 #define OP_glGetVertexAttribivARB 0x1063
 #define OP_glIsProgramARB 0x1064
+#define OP_glShaderSourceARB 0x1065
+#define OP_glShaderSourceBARE86 0x1066
+#define OP_glDeleteObjectARB 0x1067
+#define OP_glGetHandleARB 0x1068
+#define OP_glDetachObjectARB 0x1069
+#define OP_glCreateShaderObjectARB 0x106A
+#define OP_glCompileShaderARB 0x106B
+#define OP_glCreateProgramObjectARB 0x106C
+#define OP_glAttachObjectARB 0x106D
+#define OP_glLinkProgramARB 0x106E
+#define OP_glUseProgramObjectARB 0x106F
+#define OP_glValidateProgramARB 0x1070
+#define OP_glUniform1fARB 0x1071
+#define OP_glUniform2fARB 0x1072
+#define OP_glUniform3fARB 0x1073
+#define OP_glUniform4fARB 0x1074
+#define OP_glUniform1iARB 0x1075
+#define OP_glUniform2iARB 0x1076
+#define OP_glUniform3iARB 0x1077
+#define OP_glUniform4iARB 0x1078
+#define OP_glUniform1fvARB 0x1079
+#define OP_glUniform2fvARB 0x107A
+#define OP_glUniform3fvARB 0x107B
+#define OP_glUniform4fvARB 0x107C
+#define OP_glUniform1ivARB 0x107D
+#define OP_glUniform2ivARB 0x107E
+#define OP_glUniform3ivARB 0x107F
+#define OP_glUniform4ivARB 0x1080
+#define OP_glUniformMatrix2fvARB 0x1081
+#define OP_glUniformMatrix3fvARB 0x1082
+#define OP_glUniformMatrix4fvARB 0x1083
+#define OP_glGetObjectParameterfvARB 0x1084
+#define OP_glGetObjectParameterivARB 0x1085
+#define OP_glGetInfoLogARB 0x1086
+#define OP_glGetAttachedObjectsARB 0x1087
+#define OP_glGetUniformLocationARB 0x1088
+#define OP_glGetActiveUniformARB 0x1089
+#define OP_glGetUniformfvARB 0x108A
+#define OP_glGetUniformivARB 0x108B
+#define OP_glGetShaderSourceARB 0x108C
+#define OP_glBindAttribLocationARB 0x108D
+#define OP_glGetActiveAttribARB 0x108E
+#define OP_glGetAttribLocationARB 0x108F
 static void glapi glBlendColorEXT(GLclampf red, GLclampf green, GLclampf blue, GLclampf alpha) { u32 *p = cmd(OP_glBlendColorEXT, 4); u32 k = 0; (void)p; (void)k; p[k++] = fbits(red); p[k++] = fbits(green); p[k++] = fbits(blue); p[k++] = fbits(alpha); }
 static void glapi glBlendEquationEXT(GLenum mode) { u32 *p = cmd(OP_glBlendEquationEXT, 1); u32 k = 0; (void)p; (void)k; p[k++] = (u32)mode; }
 static void glapi glBlendFuncSeparateEXT(GLenum sfactorRGB, GLenum dfactorRGB, GLenum sfactorAlpha, GLenum dfactorAlpha) { u32 *p = cmd(OP_glBlendFuncSeparateEXT, 4); u32 k = 0; (void)p; (void)k; p[k++] = (u32)sfactorRGB; p[k++] = (u32)dfactorRGB; p[k++] = (u32)sfactorAlpha; p[k++] = (u32)dfactorAlpha; }
@@ -862,6 +905,49 @@ static void glapi glGetVertexAttribdvARB(GLuint index, GLenum pname, GLdouble *p
 static void glapi glGetVertexAttribfvARB(GLuint index, GLenum pname, GLfloat *params) { u32 *p = cmd(OP_glGetVertexAttribfvARB, 3); u32 k = 0; (void)p; (void)k; p[k++] = (u32)index; p[k++] = (u32)pname; p[k++] = (u32)params; flush(); }
 static void glapi glGetVertexAttribivARB(GLuint index, GLenum pname, GLint *params) { u32 *p = cmd(OP_glGetVertexAttribivARB, 3); u32 k = 0; (void)p; (void)k; p[k++] = (u32)index; p[k++] = (u32)pname; p[k++] = (u32)params; flush(); }
 static GLboolean glapi glIsProgramARB(GLuint program) { u32 *p = cmd(OP_glIsProgramARB, 1); u32 k = 0; (void)p; (void)k; p[k++] = (u32)program; return (GLboolean)flush(); }
+static void glapi glShaderSourceARB(GLhandleARB shaderObj, GLsizei count, const GLchar **string, const GLint *length) { u32 *p = cmd(OP_glShaderSourceARB, 4); u32 k = 0; (void)p; (void)k; p[k++] = (u32)shaderObj; p[k++] = (u32)count; p[k++] = (u32)string; p[k++] = (u32)length; }
+static void glapi glShaderSourceBARE86(GLhandleARB shaderObj, GLsizei len, const GLchar *source) { u32 nb_source = source ? (u32)(len) * 1 : 0; u32 il_source = nb_source <= 1048576; u32 *p = cmd(OP_glShaderSourceBARE86, 2 + (il_source ? 1 + (nb_source + 3) / 4 : 3)); u32 k = 0; (void)p; (void)k; p[k++] = (u32)shaderObj; p[k++] = (u32)len; if (il_source) { p[k++] = nb_source; vcopy(p + k, source, nb_source); k += (nb_source + 3) / 4; } else { p[k++] = 0xFFFFFFFFu; p[k++] = (u32)source; p[k++] = nb_source; } if (!il_source) flush(); }
+static void glapi glDeleteObjectARB(GLhandleARB obj) { u32 *p = cmd(OP_glDeleteObjectARB, 1); u32 k = 0; (void)p; (void)k; p[k++] = (u32)obj; }
+static GLhandleARB glapi glGetHandleARB(GLenum pname) { u32 *p = cmd(OP_glGetHandleARB, 1); u32 k = 0; (void)p; (void)k; p[k++] = (u32)pname; return (GLhandleARB)flush(); }
+static void glapi glDetachObjectARB(GLhandleARB containerObj, GLhandleARB attachedObj) { u32 *p = cmd(OP_glDetachObjectARB, 2); u32 k = 0; (void)p; (void)k; p[k++] = (u32)containerObj; p[k++] = (u32)attachedObj; }
+static GLhandleARB glapi glCreateShaderObjectARB(GLenum shaderType) { u32 *p = cmd(OP_glCreateShaderObjectARB, 1); u32 k = 0; (void)p; (void)k; p[k++] = (u32)shaderType; return (GLhandleARB)flush(); }
+static void glapi glCompileShaderARB(GLhandleARB shaderObj) { u32 *p = cmd(OP_glCompileShaderARB, 1); u32 k = 0; (void)p; (void)k; p[k++] = (u32)shaderObj; }
+static GLhandleARB glapi glCreateProgramObjectARB(void) { u32 *p = cmd(OP_glCreateProgramObjectARB, 0); u32 k = 0; (void)p; (void)k; return (GLhandleARB)flush(); }
+static void glapi glAttachObjectARB(GLhandleARB containerObj, GLhandleARB obj) { u32 *p = cmd(OP_glAttachObjectARB, 2); u32 k = 0; (void)p; (void)k; p[k++] = (u32)containerObj; p[k++] = (u32)obj; }
+static void glapi glLinkProgramARB(GLhandleARB programObj) { u32 *p = cmd(OP_glLinkProgramARB, 1); u32 k = 0; (void)p; (void)k; p[k++] = (u32)programObj; }
+static void glapi glUseProgramObjectARB(GLhandleARB programObj) { u32 *p = cmd(OP_glUseProgramObjectARB, 1); u32 k = 0; (void)p; (void)k; p[k++] = (u32)programObj; }
+static void glapi glValidateProgramARB(GLhandleARB programObj) { u32 *p = cmd(OP_glValidateProgramARB, 1); u32 k = 0; (void)p; (void)k; p[k++] = (u32)programObj; }
+static void glapi glUniform1fARB(GLint location, GLfloat v0) { u32 *p = cmd(OP_glUniform1fARB, 2); u32 k = 0; (void)p; (void)k; p[k++] = (u32)location; p[k++] = fbits(v0); }
+static void glapi glUniform2fARB(GLint location, GLfloat v0, GLfloat v1) { u32 *p = cmd(OP_glUniform2fARB, 3); u32 k = 0; (void)p; (void)k; p[k++] = (u32)location; p[k++] = fbits(v0); p[k++] = fbits(v1); }
+static void glapi glUniform3fARB(GLint location, GLfloat v0, GLfloat v1, GLfloat v2) { u32 *p = cmd(OP_glUniform3fARB, 4); u32 k = 0; (void)p; (void)k; p[k++] = (u32)location; p[k++] = fbits(v0); p[k++] = fbits(v1); p[k++] = fbits(v2); }
+static void glapi glUniform4fARB(GLint location, GLfloat v0, GLfloat v1, GLfloat v2, GLfloat v3) { u32 *p = cmd(OP_glUniform4fARB, 5); u32 k = 0; (void)p; (void)k; p[k++] = (u32)location; p[k++] = fbits(v0); p[k++] = fbits(v1); p[k++] = fbits(v2); p[k++] = fbits(v3); }
+static void glapi glUniform1iARB(GLint location, GLint v0) { u32 *p = cmd(OP_glUniform1iARB, 2); u32 k = 0; (void)p; (void)k; p[k++] = (u32)location; p[k++] = (u32)v0; }
+static void glapi glUniform2iARB(GLint location, GLint v0, GLint v1) { u32 *p = cmd(OP_glUniform2iARB, 3); u32 k = 0; (void)p; (void)k; p[k++] = (u32)location; p[k++] = (u32)v0; p[k++] = (u32)v1; }
+static void glapi glUniform3iARB(GLint location, GLint v0, GLint v1, GLint v2) { u32 *p = cmd(OP_glUniform3iARB, 4); u32 k = 0; (void)p; (void)k; p[k++] = (u32)location; p[k++] = (u32)v0; p[k++] = (u32)v1; p[k++] = (u32)v2; }
+static void glapi glUniform4iARB(GLint location, GLint v0, GLint v1, GLint v2, GLint v3) { u32 *p = cmd(OP_glUniform4iARB, 5); u32 k = 0; (void)p; (void)k; p[k++] = (u32)location; p[k++] = (u32)v0; p[k++] = (u32)v1; p[k++] = (u32)v2; p[k++] = (u32)v3; }
+static void glapi glUniform1fvARB(GLint location, GLsizei count, const GLfloat *value) { u32 nb_value = value ? (u32)(count) * 4 : 0; u32 il_value = nb_value <= 1048576; u32 *p = cmd(OP_glUniform1fvARB, 2 + (il_value ? 1 + (nb_value + 3) / 4 : 3)); u32 k = 0; (void)p; (void)k; p[k++] = (u32)location; p[k++] = (u32)count; if (il_value) { p[k++] = nb_value; vcopy(p + k, value, nb_value); k += (nb_value + 3) / 4; } else { p[k++] = 0xFFFFFFFFu; p[k++] = (u32)value; p[k++] = nb_value; } if (!il_value) flush(); }
+static void glapi glUniform2fvARB(GLint location, GLsizei count, const GLfloat *value) { u32 nb_value = value ? (u32)(count * 2) * 4 : 0; u32 il_value = nb_value <= 1048576; u32 *p = cmd(OP_glUniform2fvARB, 2 + (il_value ? 1 + (nb_value + 3) / 4 : 3)); u32 k = 0; (void)p; (void)k; p[k++] = (u32)location; p[k++] = (u32)count; if (il_value) { p[k++] = nb_value; vcopy(p + k, value, nb_value); k += (nb_value + 3) / 4; } else { p[k++] = 0xFFFFFFFFu; p[k++] = (u32)value; p[k++] = nb_value; } if (!il_value) flush(); }
+static void glapi glUniform3fvARB(GLint location, GLsizei count, const GLfloat *value) { u32 nb_value = value ? (u32)(count * 3) * 4 : 0; u32 il_value = nb_value <= 1048576; u32 *p = cmd(OP_glUniform3fvARB, 2 + (il_value ? 1 + (nb_value + 3) / 4 : 3)); u32 k = 0; (void)p; (void)k; p[k++] = (u32)location; p[k++] = (u32)count; if (il_value) { p[k++] = nb_value; vcopy(p + k, value, nb_value); k += (nb_value + 3) / 4; } else { p[k++] = 0xFFFFFFFFu; p[k++] = (u32)value; p[k++] = nb_value; } if (!il_value) flush(); }
+static void glapi glUniform4fvARB(GLint location, GLsizei count, const GLfloat *value) { u32 nb_value = value ? (u32)(count * 4) * 4 : 0; u32 il_value = nb_value <= 1048576; u32 *p = cmd(OP_glUniform4fvARB, 2 + (il_value ? 1 + (nb_value + 3) / 4 : 3)); u32 k = 0; (void)p; (void)k; p[k++] = (u32)location; p[k++] = (u32)count; if (il_value) { p[k++] = nb_value; vcopy(p + k, value, nb_value); k += (nb_value + 3) / 4; } else { p[k++] = 0xFFFFFFFFu; p[k++] = (u32)value; p[k++] = nb_value; } if (!il_value) flush(); }
+static void glapi glUniform1ivARB(GLint location, GLsizei count, const GLint *value) { u32 nb_value = value ? (u32)(count) * 4 : 0; u32 il_value = nb_value <= 1048576; u32 *p = cmd(OP_glUniform1ivARB, 2 + (il_value ? 1 + (nb_value + 3) / 4 : 3)); u32 k = 0; (void)p; (void)k; p[k++] = (u32)location; p[k++] = (u32)count; if (il_value) { p[k++] = nb_value; vcopy(p + k, value, nb_value); k += (nb_value + 3) / 4; } else { p[k++] = 0xFFFFFFFFu; p[k++] = (u32)value; p[k++] = nb_value; } if (!il_value) flush(); }
+static void glapi glUniform2ivARB(GLint location, GLsizei count, const GLint *value) { u32 nb_value = value ? (u32)(count * 2) * 4 : 0; u32 il_value = nb_value <= 1048576; u32 *p = cmd(OP_glUniform2ivARB, 2 + (il_value ? 1 + (nb_value + 3) / 4 : 3)); u32 k = 0; (void)p; (void)k; p[k++] = (u32)location; p[k++] = (u32)count; if (il_value) { p[k++] = nb_value; vcopy(p + k, value, nb_value); k += (nb_value + 3) / 4; } else { p[k++] = 0xFFFFFFFFu; p[k++] = (u32)value; p[k++] = nb_value; } if (!il_value) flush(); }
+static void glapi glUniform3ivARB(GLint location, GLsizei count, const GLint *value) { u32 nb_value = value ? (u32)(count * 3) * 4 : 0; u32 il_value = nb_value <= 1048576; u32 *p = cmd(OP_glUniform3ivARB, 2 + (il_value ? 1 + (nb_value + 3) / 4 : 3)); u32 k = 0; (void)p; (void)k; p[k++] = (u32)location; p[k++] = (u32)count; if (il_value) { p[k++] = nb_value; vcopy(p + k, value, nb_value); k += (nb_value + 3) / 4; } else { p[k++] = 0xFFFFFFFFu; p[k++] = (u32)value; p[k++] = nb_value; } if (!il_value) flush(); }
+static void glapi glUniform4ivARB(GLint location, GLsizei count, const GLint *value) { u32 nb_value = value ? (u32)(count * 4) * 4 : 0; u32 il_value = nb_value <= 1048576; u32 *p = cmd(OP_glUniform4ivARB, 2 + (il_value ? 1 + (nb_value + 3) / 4 : 3)); u32 k = 0; (void)p; (void)k; p[k++] = (u32)location; p[k++] = (u32)count; if (il_value) { p[k++] = nb_value; vcopy(p + k, value, nb_value); k += (nb_value + 3) / 4; } else { p[k++] = 0xFFFFFFFFu; p[k++] = (u32)value; p[k++] = nb_value; } if (!il_value) flush(); }
+static void glapi glUniformMatrix2fvARB(GLint location, GLsizei count, GLboolean transpose, const GLfloat *value) { u32 nb_value = value ? (u32)(count * 4) * 4 : 0; u32 il_value = nb_value <= 1048576; u32 *p = cmd(OP_glUniformMatrix2fvARB, 3 + (il_value ? 1 + (nb_value + 3) / 4 : 3)); u32 k = 0; (void)p; (void)k; p[k++] = (u32)location; p[k++] = (u32)count; p[k++] = (u32)transpose; if (il_value) { p[k++] = nb_value; vcopy(p + k, value, nb_value); k += (nb_value + 3) / 4; } else { p[k++] = 0xFFFFFFFFu; p[k++] = (u32)value; p[k++] = nb_value; } if (!il_value) flush(); }
+static void glapi glUniformMatrix3fvARB(GLint location, GLsizei count, GLboolean transpose, const GLfloat *value) { u32 nb_value = value ? (u32)(count * 9) * 4 : 0; u32 il_value = nb_value <= 1048576; u32 *p = cmd(OP_glUniformMatrix3fvARB, 3 + (il_value ? 1 + (nb_value + 3) / 4 : 3)); u32 k = 0; (void)p; (void)k; p[k++] = (u32)location; p[k++] = (u32)count; p[k++] = (u32)transpose; if (il_value) { p[k++] = nb_value; vcopy(p + k, value, nb_value); k += (nb_value + 3) / 4; } else { p[k++] = 0xFFFFFFFFu; p[k++] = (u32)value; p[k++] = nb_value; } if (!il_value) flush(); }
+static void glapi glUniformMatrix4fvARB(GLint location, GLsizei count, GLboolean transpose, const GLfloat *value) { u32 nb_value = value ? (u32)(count * 16) * 4 : 0; u32 il_value = nb_value <= 1048576; u32 *p = cmd(OP_glUniformMatrix4fvARB, 3 + (il_value ? 1 + (nb_value + 3) / 4 : 3)); u32 k = 0; (void)p; (void)k; p[k++] = (u32)location; p[k++] = (u32)count; p[k++] = (u32)transpose; if (il_value) { p[k++] = nb_value; vcopy(p + k, value, nb_value); k += (nb_value + 3) / 4; } else { p[k++] = 0xFFFFFFFFu; p[k++] = (u32)value; p[k++] = nb_value; } if (!il_value) flush(); }
+static void glapi glGetObjectParameterfvARB(GLhandleARB obj, GLenum pname, GLfloat *params) { u32 *p = cmd(OP_glGetObjectParameterfvARB, 3); u32 k = 0; (void)p; (void)k; p[k++] = (u32)obj; p[k++] = (u32)pname; p[k++] = (u32)params; flush(); }
+static void glapi glGetObjectParameterivARB(GLhandleARB obj, GLenum pname, GLint *params) { u32 *p = cmd(OP_glGetObjectParameterivARB, 3); u32 k = 0; (void)p; (void)k; p[k++] = (u32)obj; p[k++] = (u32)pname; p[k++] = (u32)params; flush(); }
+static void glapi glGetInfoLogARB(GLhandleARB obj, GLsizei maxLength, GLsizei *length, GLchar *infoLog) { u32 *p = cmd(OP_glGetInfoLogARB, 4); u32 k = 0; (void)p; (void)k; p[k++] = (u32)obj; p[k++] = (u32)maxLength; p[k++] = (u32)length; p[k++] = (u32)infoLog; flush(); }
+static void glapi glGetAttachedObjectsARB(GLhandleARB containerObj, GLsizei maxCount, GLsizei *count, GLhandleARB *obj) { u32 *p = cmd(OP_glGetAttachedObjectsARB, 4); u32 k = 0; (void)p; (void)k; p[k++] = (u32)containerObj; p[k++] = (u32)maxCount; p[k++] = (u32)count; p[k++] = (u32)obj; flush(); }
+static GLint glapi glGetUniformLocationARB(GLhandleARB programObj, const GLchar *name) { u32 nb_name = name ? (u32)(cstrlen(name) + 1) * 1 : 0; u32 il_name = nb_name <= 1048576; u32 *p = cmd(OP_glGetUniformLocationARB, 1 + (il_name ? 1 + (nb_name + 3) / 4 : 3)); u32 k = 0; (void)p; (void)k; p[k++] = (u32)programObj; if (il_name) { p[k++] = nb_name; vcopy(p + k, name, nb_name); k += (nb_name + 3) / 4; } else { p[k++] = 0xFFFFFFFFu; p[k++] = (u32)name; p[k++] = nb_name; } return (GLint)flush(); }
+static void glapi glGetActiveUniformARB(GLhandleARB programObj, GLuint index, GLsizei maxLength, GLsizei *length, GLint *size, GLenum *type, GLchar *name) { u32 *p = cmd(OP_glGetActiveUniformARB, 7); u32 k = 0; (void)p; (void)k; p[k++] = (u32)programObj; p[k++] = (u32)index; p[k++] = (u32)maxLength; p[k++] = (u32)length; p[k++] = (u32)size; p[k++] = (u32)type; p[k++] = (u32)name; flush(); }
+static void glapi glGetUniformfvARB(GLhandleARB programObj, GLint location, GLfloat *params) { u32 *p = cmd(OP_glGetUniformfvARB, 3); u32 k = 0; (void)p; (void)k; p[k++] = (u32)programObj; p[k++] = (u32)location; p[k++] = (u32)params; flush(); }
+static void glapi glGetUniformivARB(GLhandleARB programObj, GLint location, GLint *params) { u32 *p = cmd(OP_glGetUniformivARB, 3); u32 k = 0; (void)p; (void)k; p[k++] = (u32)programObj; p[k++] = (u32)location; p[k++] = (u32)params; flush(); }
+static void glapi glGetShaderSourceARB(GLhandleARB obj, GLsizei maxLength, GLsizei *length, GLchar *source) { u32 *p = cmd(OP_glGetShaderSourceARB, 4); u32 k = 0; (void)p; (void)k; p[k++] = (u32)obj; p[k++] = (u32)maxLength; p[k++] = (u32)length; p[k++] = (u32)source; flush(); }
+static void glapi glBindAttribLocationARB(GLhandleARB programObj, GLuint index, const GLchar *name) { u32 nb_name = name ? (u32)(cstrlen(name) + 1) * 1 : 0; u32 il_name = nb_name <= 1048576; u32 *p = cmd(OP_glBindAttribLocationARB, 2 + (il_name ? 1 + (nb_name + 3) / 4 : 3)); u32 k = 0; (void)p; (void)k; p[k++] = (u32)programObj; p[k++] = (u32)index; if (il_name) { p[k++] = nb_name; vcopy(p + k, name, nb_name); k += (nb_name + 3) / 4; } else { p[k++] = 0xFFFFFFFFu; p[k++] = (u32)name; p[k++] = nb_name; } if (!il_name) flush(); }
+static void glapi glGetActiveAttribARB(GLhandleARB programObj, GLuint index, GLsizei maxLength, GLsizei *length, GLint *size, GLenum *type, GLchar *name) { u32 *p = cmd(OP_glGetActiveAttribARB, 7); u32 k = 0; (void)p; (void)k; p[k++] = (u32)programObj; p[k++] = (u32)index; p[k++] = (u32)maxLength; p[k++] = (u32)length; p[k++] = (u32)size; p[k++] = (u32)type; p[k++] = (u32)name; flush(); }
+static GLint glapi glGetAttribLocationARB(GLhandleARB programObj, const GLchar *name) { u32 nb_name = name ? (u32)(cstrlen(name) + 1) * 1 : 0; u32 il_name = nb_name <= 1048576; u32 *p = cmd(OP_glGetAttribLocationARB, 1 + (il_name ? 1 + (nb_name + 3) / 4 : 3)); u32 k = 0; (void)p; (void)k; p[k++] = (u32)programObj; if (il_name) { p[k++] = nb_name; vcopy(p + k, name, nb_name); k += (nb_name + 3) / 4; } else { p[k++] = 0xFFFFFFFFu; p[k++] = (u32)name; p[k++] = nb_name; } return (GLint)flush(); }
 static const struct { const char *name; void *fn; } ext_procs[] = {
     {"glBlendColorEXT", (void *)glBlendColorEXT},
     {"glBlendEquationEXT", (void *)glBlendEquationEXT},
@@ -964,6 +1050,49 @@ static const struct { const char *name; void *fn; } ext_procs[] = {
     {"glGetVertexAttribfvARB", (void *)glGetVertexAttribfvARB},
     {"glGetVertexAttribivARB", (void *)glGetVertexAttribivARB},
     {"glIsProgramARB", (void *)glIsProgramARB},
+    {"glShaderSourceARB", (void *)glShaderSourceARB},
+    {"glShaderSourceBARE86", (void *)glShaderSourceBARE86},
+    {"glDeleteObjectARB", (void *)glDeleteObjectARB},
+    {"glGetHandleARB", (void *)glGetHandleARB},
+    {"glDetachObjectARB", (void *)glDetachObjectARB},
+    {"glCreateShaderObjectARB", (void *)glCreateShaderObjectARB},
+    {"glCompileShaderARB", (void *)glCompileShaderARB},
+    {"glCreateProgramObjectARB", (void *)glCreateProgramObjectARB},
+    {"glAttachObjectARB", (void *)glAttachObjectARB},
+    {"glLinkProgramARB", (void *)glLinkProgramARB},
+    {"glUseProgramObjectARB", (void *)glUseProgramObjectARB},
+    {"glValidateProgramARB", (void *)glValidateProgramARB},
+    {"glUniform1fARB", (void *)glUniform1fARB},
+    {"glUniform2fARB", (void *)glUniform2fARB},
+    {"glUniform3fARB", (void *)glUniform3fARB},
+    {"glUniform4fARB", (void *)glUniform4fARB},
+    {"glUniform1iARB", (void *)glUniform1iARB},
+    {"glUniform2iARB", (void *)glUniform2iARB},
+    {"glUniform3iARB", (void *)glUniform3iARB},
+    {"glUniform4iARB", (void *)glUniform4iARB},
+    {"glUniform1fvARB", (void *)glUniform1fvARB},
+    {"glUniform2fvARB", (void *)glUniform2fvARB},
+    {"glUniform3fvARB", (void *)glUniform3fvARB},
+    {"glUniform4fvARB", (void *)glUniform4fvARB},
+    {"glUniform1ivARB", (void *)glUniform1ivARB},
+    {"glUniform2ivARB", (void *)glUniform2ivARB},
+    {"glUniform3ivARB", (void *)glUniform3ivARB},
+    {"glUniform4ivARB", (void *)glUniform4ivARB},
+    {"glUniformMatrix2fvARB", (void *)glUniformMatrix2fvARB},
+    {"glUniformMatrix3fvARB", (void *)glUniformMatrix3fvARB},
+    {"glUniformMatrix4fvARB", (void *)glUniformMatrix4fvARB},
+    {"glGetObjectParameterfvARB", (void *)glGetObjectParameterfvARB},
+    {"glGetObjectParameterivARB", (void *)glGetObjectParameterivARB},
+    {"glGetInfoLogARB", (void *)glGetInfoLogARB},
+    {"glGetAttachedObjectsARB", (void *)glGetAttachedObjectsARB},
+    {"glGetUniformLocationARB", (void *)glGetUniformLocationARB},
+    {"glGetActiveUniformARB", (void *)glGetActiveUniformARB},
+    {"glGetUniformfvARB", (void *)glGetUniformfvARB},
+    {"glGetUniformivARB", (void *)glGetUniformivARB},
+    {"glGetShaderSourceARB", (void *)glGetShaderSourceARB},
+    {"glBindAttribLocationARB", (void *)glBindAttribLocationARB},
+    {"glGetActiveAttribARB", (void *)glGetActiveAttribARB},
+    {"glGetAttribLocationARB", (void *)glGetAttribLocationARB},
     {"glBlendColor", (void *)glBlendColorEXT},
     {"glBlendEquation", (void *)glBlendEquationEXT},
     {"glBlendFuncSeparate", (void *)glBlendFuncSeparateEXT},

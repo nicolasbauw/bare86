@@ -76,6 +76,21 @@ GL_ARB_vertex_program GL_ARB_fragment_program GL_EXT_gpu_program_parameters \
 GL_ARB_texture_non_power_of_two GL_ARB_texture_rectangle GL_EXT_texture_rectangle GL_EXT_texture3D GL_ARB_vertex_buffer_object \
 WGL_EXT_swap_control ";
 
+/// Extensions de GLSL, annoncées avec `--glsl` seulement : wine9x prend alors son pipeline GLSL (mélange de matrices
+/// de sommets : tatsu), mais d'autres démos Direct3D reculent avec (MADNESS, rzr-fn2… : SUIVI-RECHERCHE-DEMOS.md).
+const GLSL_EXTENSIONS: &str = "GL_ARB_shader_objects GL_ARB_vertex_shader GL_ARB_fragment_shader GL_ARB_shading_language_100 ";
+
+static GLSL: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// `--glsl` : GLSL offert aux programmes.
+pub fn set_glsl(on: bool) {
+    GLSL.store(on, std::sync::atomic::Ordering::Relaxed);
+}
+
+fn glsl() -> bool {
+    GLSL.load(std::sync::atomic::Ordering::Relaxed)
+}
+
 // Énumérations d'OpenGL utilisées ici.
 const GL_FRAMEBUFFER: u32 = 0x8D40;
 const GL_READ_FRAMEBUFFER: u32 = 0x8CA8;
@@ -450,6 +465,21 @@ impl OpenGl {
             }
             return 0;
         }
+        if op == opx::glShaderSourceBARE86 {
+            // Texte entier dans la commande (DLL : glShaderSourceARB) : identifiant, longueur, octets en ligne.
+            let (shader, len) = (w(0), w(1) as usize);
+            if w(2) == u32::MAX {
+                return 0; // au-delà d'un Mo : pas de source de cette taille
+            }
+            let text: Vec<u8> = a.iter().skip(3).flat_map(|x| x.to_le_bytes()).take(len.min(w(2) as usize)).collect();
+            if let Some(f) = g.x.glShaderSourceARB {
+                let ptr = text.as_ptr().cast::<c_void>();
+                let n = text.len() as i32;
+                // SAFETY: une chaîne de `n` octets, gardée jusqu'au retour.
+                unsafe { f(shader, 1, (&ptr as *const *const c_void).cast(), (&n as *const i32).cast()) };
+            }
+            return 0;
+        }
         if op == opx::glFogCoordPointerEXT {
             self.client.arrays[FOG] = Array { size: 1, ty: w(0), stride: w(1) as i32, ptr: w(2) };
             return 0;
@@ -706,7 +736,10 @@ impl OpenGl {
                             format!("Bare86 OpenGL ({})", r.to_string_lossy())
                         }
                         0x1F02 => "1.1.0".to_string(),
+                        0x1F03 if glsl() => format!("{EXTENSIONS}{GLSL_EXTENSIONS}"),
                         0x1F03 => EXTENSIONS.to_string(),
+                        // GL_SHADING_LANGUAGE_VERSION : wined3d prend le backend GLSL à partir de 1.20.
+                        0x8B8C if glsl() => "1.20".to_string(),
                         _ => return 0,
                     };
                     let mut bytes = s.into_bytes();
@@ -1346,6 +1379,41 @@ mod tests {
         assert!(px.iter().all(|&p| p == 0xFF00FF), "{:06X}", px[0]);
         run(&mut gl, Cmds(Vec::new()).op(op::glGetIntegerv, &[GL_MAX_TEXTURE_UNITS_ARB, 0x200]));
         assert_eq!(&mem.borrow()[0x200..0x204], &(UNITS as u32).to_le_bytes());
+    }
+
+    /// `--glsl` : version de GLSL annoncée, source envoyée en ligne (glShaderSourceBARE86) compilée par l'hôte.
+    #[test]
+    fn glsl_shader_source_compiles() {
+        set_glsl(true);
+        let mut gl = OpenGl::new();
+        let mem = std::cell::RefCell::new(vec![0u8; 0x1000]);
+        let run = |gl: &mut OpenGl, c: &Cmds| {
+            let mut read = |at: u32, buf: &mut [u8]| buf.copy_from_slice(&mem.borrow()[at as usize..at as usize + buf.len()]);
+            let mut write = |at: u32, data: &[u8]| mem.borrow_mut()[at as usize..at as usize + data.len()].copy_from_slice(data);
+            gl.execute(&c.0, (64, 48), &mut read, &mut write)
+        };
+        if run(&mut gl, Cmds(Vec::new()).op(MAKE_CURRENT, &[1])) == 0 {
+            eprintln!("no offscreen OpenGL: test skipped");
+            return;
+        }
+        assert_eq!(run(&mut gl, Cmds(Vec::new()).op(op::glGetString, &[0x8B8C, 0x300, 64])), 1);
+        assert_eq!(&mem.borrow()[0x300..0x305], b"1.20\0");
+        // GL_VERTEX_SHADER_ARB
+        let shader = run(&mut gl, Cmds(Vec::new()).op(opx::glCreateShaderObjectARB, &[0x8B31]));
+        assert_ne!(shader, 0);
+        let src = b"#version 120\nvoid main() { gl_Position = ftransform(); }\n";
+        let mut args = vec![shader, src.len() as u32, src.len() as u32];
+        args.extend(src.chunks(4).map(|c| {
+            let mut w = [0u8; 4];
+            w[..c.len()].copy_from_slice(c);
+            u32::from_le_bytes(w)
+        }));
+        let mut c = Cmds(Vec::new());
+        c.op(opx::glShaderSourceBARE86, &args).op(opx::glCompileShaderARB, &[shader]);
+        run(&mut gl, &c);
+        // GL_OBJECT_COMPILE_STATUS_ARB, écrit à 0x400 (sortie : un entier).
+        run(&mut gl, Cmds(Vec::new()).op(opx::glGetObjectParameterivARB, &[shader, 0x8B81, 0x400]));
+        assert_eq!(mem.borrow()[0x400], 1);
     }
 
     #[test]

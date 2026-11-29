@@ -35,6 +35,8 @@ typedef float GLfloat;
 typedef float GLclampf;
 typedef double GLdouble;
 typedef double GLclampd;
+typedef char GLchar;
+typedef unsigned int GLhandleARB;
 
 #define GLAPI /* exportées par opengl32.def, sans décoration */
 #define glapi __stdcall
@@ -120,7 +122,30 @@ static const void *vbo_at(u32 name, const void *p) {
 static const void *vbo_array(const void *p) { return vbo_at(array_buffer, p); }
 static const void *vbo_index(const void *p) { return vbo_at(element_buffer, p); }
 
+/* Longueur d'une chaîne C (noms passés à glGetUniformLocationARB…). */
+static u32 cstrlen(const char *s) { u32 n = 0; while (s[n]) n++; return n; }
+
 #include "gl_gen.c"
+
+/* --- glShaderSourceARB : morceaux réunis en un seul texte, envoyé dans la commande -------------------------------
+ * (length nul ou longueur négative : chaîne terminée par un zéro). */
+static void glapi shader_source(GLhandleARB shader, GLsizei count, const GLchar **string, const GLint *length) {
+    u32 total = 0;
+    for (GLsizei i = 0; i < count; i++)
+        if (string[i]) total += length && length[i] >= 0 ? (u32)length[i] : cstrlen(string[i]);
+    char *text = HeapAlloc(GetProcessHeap(), 0, total + 1);
+    if (!text) return;
+    u32 at = 0;
+    for (GLsizei i = 0; i < count; i++) {
+        if (!string[i]) continue;
+        u32 n = length && length[i] >= 0 ? (u32)length[i] : cstrlen(string[i]);
+        memcpy(text + at, string[i], n);
+        at += n;
+    }
+    text[at] = 0;
+    glShaderSourceBARE86(shader, (GLsizei)total, text);
+    HeapFree(GetProcessHeap(), 0, text);
+}
 
 /* --- glArrayElement : synchrone, sauf tableaux verrouillés ------------ */
 static int locked;
@@ -256,11 +281,12 @@ GLAPI void glapi glBitmap(GLsizei w, GLsizei h, GLfloat xo, GLfloat yo, GLfloat 
 }
 
 /* --- glGetString : l'hôte écrit la chaîne dans un tampon de la DLL ----- */
-static char strings[4][4096];
+static char strings[5][4096];
 
 GLAPI const GLubyte *glapi glGetString(GLenum name) {
-    if (name < 0x1F00 || name > 0x1F03) return 0;
-    char *s = strings[name - 0x1F00];
+    /* GL_VENDOR…GL_EXTENSIONS, puis GL_SHADING_LANGUAGE_VERSION (8B8Ch) */
+    if ((name < 0x1F00 || name > 0x1F03) && name != 0x8B8C) return 0;
+    char *s = strings[name == 0x8B8C ? 4 : name - 0x1F00];
     u32 *p = cmd(OP_glGetString, 3);
     p[0] = name; p[1] = (u32)s; p[2] = sizeof strings[0];
     return flush() ? (const GLubyte *)s : 0;
@@ -611,6 +637,7 @@ static const struct { const char *name; void *fn; } procs[] = {
     VBO_P(glBufferData), VBO_P(glBufferSubData), VBO_P(glGetBufferSubData),
     VBO_P(glMapBuffer), VBO_P(glUnmapBuffer), VBO_P(glGetBufferParameteriv), VBO_P(glGetBufferPointerv),
     P(glMapBufferRange), P(glFlushMappedBufferRange),
+    {"glShaderSourceARB", (void *)shader_source}, {"glShaderSource", (void *)shader_source},
 };
 
 GLAPI void *glapi wglGetProcAddress(const char *name) {

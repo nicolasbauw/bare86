@@ -1260,3 +1260,22 @@ Doute de l'utilisateur : des dossiers de `DEMOSGRP` oubliés (exemple : CD 28, C
   (triple faute : la démo réutilise ensuite des objets libérés). Seule vraie correction : ne pas passer par ce chemin.
 - **Suite : GLSL dans le relais OpenGL** (glext.txt + gen.py, `glShaderSource`/journaux écrits à la main, chaîne
   GL_SHADING_LANGUAGE_VERSION), puis balayage D3D complet (le backend change pour TOUTES les démos D3D).
+
+### GLSL dans le relais OpenGL (2026-11-29)
+- `glext.txt` : GL_ARB_shader_objects / vertex_shader (noms ARB ; wined3d les prend à défaut des noms du cœur,
+  `MAP_GL_FUNCTION`). `glShaderSourceARB` écrite à la main dans la DLL (`shader_source` : morceaux réunis, envoyés en
+  ligne par `glShaderSourceBARE86`, rejouée dans `special_ext`). `GL_SHADING_LANGUAGE_VERSION` = « 1.20 » (5e chaîne de
+  `glGetString`). Extensions annoncées : ARB_shader_objects, vertex_shader, fragment_shader, shading_language_100.
+- Effet : wine9x prend `glsl_shader_backend` + `glsl_vertex_pipe` + `glsl_fragment_pipe` (au lieu d'ARB + ffp + arbfp).
+  **tatsu tourne** (120 s sans plantage, 1195 images, scènes 3D : lettres, vortex, couloir).
+- Non-régression : `scan-d3d13` (liste d3d1, 27) et `scan-win13reg` (liste win9reg, 81), 120 s, 4 en parallèle, puis
+  les 14 écarts relancés UNE à une, sans/avec GLSL (`scan-reg13old` / `scan-reg13new`, liste dans le scratchpad) :
+  * reculs réels avec GLSL pour tous : **MADNESS** (seule une bande en haut de l'écran, boucle détectée à 67 s),
+    **rzr-fn2** (triple faute à 67 s), **thermo_plastique** (43 → 19 images retenues, rendu pourtant correct),
+    blow_fnb (−7), dtsborn (−7), tings33d (−4) ;
+  * gains : obs_dp 26 → 57, hjb_funk 9 → 58 (sortait à 23 s ; instable avant), stars +5, jupiter3 +3 ;
+    tatsu, spacemess, orion, radiance (ces trois-là : déjà gagnés par la release .27, d3d12 était plus ancien).
+- **Décision : GLSL sur option `--glsl`** (défaut : non annoncé ; les fonctions restent dans la DLL). Profil de tatsu :
+  `--glsl` (profiles.json + data/profiles.txt). Test `opengl::tests::glsl_shader_source_compiles`.
+- Pour en faire le défaut : instruire MADNESS (retained mode, D3D ≤ 7 : blitter/surfaces du chemin GLSL ?), rzr-fn2,
+  plastique ; voir si obs_dp / hjb_funk gagnent vraiment avec GLSL (relancer plusieurs fois).

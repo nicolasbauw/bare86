@@ -489,7 +489,7 @@ def gen_rs_ext(funcs):
     for i, f in enumerate(funcs):
         if f['host']:
             continue
-        lines = ['let mut k = 0usize;']
+        lines = ['#[allow(unused_mut)] let mut k = 0usize;']
         args = []
         outs = []
         for p in f['params']:

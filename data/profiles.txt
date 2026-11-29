@@ -862,7 +862,7 @@
 200219 663bbe85a99a677b --mips 200 --gus # TARTOPOM.EXE — TARTOPOM (X97, PC Team 27)
 200219 042ac6fbcec41483 --mips 200 --gus # tartopom.exe — TARTOPOM.ZIP (EVK97, PC Team 29)
 77824 a1614bff3b12ca70 --mips 200 --gus # taste_16.exe — taste.zip (dejavu00, PC Team 60)
-187354 07ae2ce5291cb29e --mips 200 --gus # tatsu.exe — tatsu_by_fairlight.zip (The Gathering 2k2, PC Team 79)
+187354 07ae2ce5291cb29e --mips 200 --gus --glsl # tatsu.exe — tatsu_by_fairlight.zip (The Gathering 2k2, PC Team 79)
 245760 074038af888cb3a8 --mips 200 --gus --dpmi # tesla.exe — tesla.zip (horizon00, PC Team 60)
 253997 b0c1f57600cff506 --mips 200 --gus --dpmi # tg01.exe — tg01_pcdemo_adigitalodyssey_digitalangels.zip (Bestof Demo 2001, PC Team 77)
 757336 76d0f16dc56d44d9 --mips 200 --gus --dpmi # the1.exe — revoluti.zip (DreamHack98, PC Team 42)
