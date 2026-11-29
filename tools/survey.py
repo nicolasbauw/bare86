@@ -72,6 +72,22 @@ KEY_CANDIDATES = [
     "{wait:3000}1{wait:2000}{enter}{wait:2000}{enter}{wait:500}{enter}{wait:900000}",
 ]
 PROFILE_LOCK = threading.Lock()
+DUP_LOCK = threading.Lock()
+
+
+def signature(root, exe):
+    """Empreinte d'une démo : octets de l'exécutable principal et liste (nom, taille) de tous les fichiers de l'élément :
+    la même démo sous un autre nom ou format d'archive donne la même empreinte (le même moteur avec d'autres données, non)."""
+    import hashlib
+    h = hashlib.sha1()
+    with open(exe, "rb") as f:
+        h.update(f.read())
+    files = []
+    for d, _, fs in os.walk(root):
+        for f in fs:
+            files.append((os.path.relpath(os.path.join(d, f), root).lower(), os.path.getsize(os.path.join(d, f))))
+    h.update(repr(sorted(files)).encode())
+    return h.hexdigest()
 LAST = threading.local()  # résultat annexe de watch_run (CPU), par thread
 EXTENDERS = ("dos4gw", "dos32a", "dos4g", "pmodew")
 SKIP_NAMES = re.compile(r"(setup|install|config|cfg|unp|pkunzip|pkunpak|unzip|arj|lha|readme|view|info|nfo|dos4gw|cwsdpmi|pmode|uvconfig|sndsetup|catalog|vesa|univbe|uninst)", re.I)
@@ -666,6 +682,21 @@ def run_one(item, args, src, only=None):
             return res
         res["exe"] = os.path.relpath(exe, run_dir)
         res["size"] = os.path.getsize(exe)
+        if args.dup_file and not only and not os.path.isdir(item):
+            # même démo déjà passée (autre nom d'archive, autre format, autre dossier de party) : pas relancée
+            sig = signature(run_dir, exe)
+            res["sig"] = sig
+            with DUP_LOCK:
+                try:
+                    seen = json.load(open(args.dup_file))
+                except (OSError, ValueError):
+                    seen = {}
+                if sig in seen and seen[sig] != res["id"]:
+                    res["status"] = "dup"
+                    res["dup_of"] = seen[sig]
+                    return res
+                seen[sig] = res["id"]
+                json.dump(seen, open(args.dup_file, "w"), indent=0)
         if k == "win32" and not args.win32:
             res["status"] = "win32"
             return res
@@ -956,6 +987,8 @@ def main():
     ap.add_argument("--filter", help="expression régulière sur le chemin relatif des éléments")
     ap.add_argument("--items", help="fichier : un chemin relatif d'élément par ligne (comme `item` dans results.jsonl)")
     ap.add_argument("--exe-list", help="fichier : « chemin relatif de l'élément<TAB>exécutable dans l'élément » par ligne ; lance CET exécutable (un résultat par ligne, identifiant « élément__exécutable ») au lieu de l'exécutable principal")
+    ap.add_argument("--dup-file", help="fichier JSON partagé (empreinte -> élément) : une démo déjà passée sous un autre nom ou format est notée `dup` sans être relancée")
+    ap.add_argument("--dedupe-formats", action="store_true", help="une seule archive quand la même (même nom, même dossier) existe en plusieurs formats (.zip, .rar…)")
     ap.add_argument("--max", type=int, help="au plus N éléments (essais)")
     ap.add_argument("--redo", action="store_true", help="refaire les éléments déjà traités")
     ap.add_argument("--retry-static", metavar="KEYS", help="relancer seulement les éléments figés (dernier résultat), avec ce script de touches")
@@ -982,6 +1015,17 @@ def main():
     all_items = items
     if args.filter:
         items = [i for i in items if re.search(args.filter, os.path.relpath(i, src), re.I)]
+    if args.dedupe_formats:
+        # même démo en plusieurs formats d'archive côte à côte (br_void.zip / br_void.rar) : une seule, la plus courante
+        rank = {".zip": 0, ".rar": 1, ".lzh": 2, ".lha": 2, ".arj": 3}
+        best = {}
+        for i in items:
+            stem, ext = os.path.splitext(i)
+            if ext.lower() in rank:
+                k = stem.lower()
+                if k not in best or rank[ext.lower()] < rank[os.path.splitext(best[k])[1].lower()]:
+                    best[k] = i
+        items = [i for i in items if os.path.splitext(i)[1].lower() not in rank or best[os.path.splitext(i)[0].lower()] == i]
     if args.items:
         wanted = {l.strip() for l in open(args.items) if l.strip()}
         items = [i for i in items if os.path.relpath(i, src) in wanted]
