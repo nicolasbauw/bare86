@@ -605,6 +605,9 @@ pub struct Pc<B: Backend = KvmVm> {
     /// tour complet du haut de la boucle.
     fast_next: bool,
     last_full: Instant,
+    /// `BARE86_WATCH=lin` (diagnostic) : mot de 4 octets surveillé à chaque sortie ; un changement est signalé avec
+    /// la sortie précédente (une écriture de l'hôte, invisible des points d'arrêt matériels de l'invité).
+    watch: Option<(u32, Option<u32>, String)>,
     /// Souris PS/2 de l'interface du BIOS (vrai DOS).
     ps2: crate::mouse::Ps2,
     /// DOS fourni par l'hôte ; faux après un démarrage sur image disque.
@@ -855,6 +858,7 @@ impl<B: Backend> Pc<B> {
             wake_armed: None,
             fast_next: false,
             last_full: Instant::now(),
+            watch: std::env::var("BARE86_WATCH").ok().and_then(|v| u32::from_str_radix(v.trim_start_matches("0x"), 16).ok()).map(|a| (a, None, String::new())),
             ps2: Default::default(),
             dos_hle: true,
             boot_drive: 0,
@@ -1532,6 +1536,21 @@ impl<B: Backend> Pc<B> {
     /// Exécute jusqu'au prochain événement (fin du programme ou fin de pas).
     pub fn resume(&mut self) -> Result<Event> {
         loop {
+            if let Some((lin, last, desc)) = &mut self.watch {
+                let cpu = self.vm.state()?;
+                // Sans pagination (mode réel de l'hôte DPMI), l'adresse désigne une autre mémoire : pas de lecture.
+                let b = if cpu.cr0 & 0x8000_0000 != 0 { crate::debug::read_linear(&cpu, self.vm.mem(), *lin, 4) } else { vec![None] };
+                let now = (b.iter().all(Option::is_some)).then(|| u32::from_le_bytes([b[0].unwrap(), b[1].unwrap(), b[2].unwrap(), b[3].unwrap()]));
+                // Hors pagination (mode réel), l'adresse ne se traduit pas : seule une valeur lue compte.
+                if now.is_some() && now != *last {
+                    eprintln!("[watch] {lin:08X}: {last:08X?} -> {now:08X?} after {desc} (EIP={:08X})", cpu.ip);
+                    *last = now;
+                }
+                if now.is_some() {
+                    desc.clear();
+                }
+
+            }
             // Chemin court après une écriture sur un registre de plans (Doom
             // en fait une par colonne de mur, 8 millions par timedemo) : la
             // fenêtre et les IRQ seulement. Le reste (minuteries, son,
@@ -1564,7 +1583,30 @@ impl<B: Backend> Pc<B> {
                 ports.add(port);
                 io.write(port, data.len() as u8, data);
             };
-            match self.vm.run(&mut posted)? {
+            let exit = self.vm.run(&mut posted)?;
+            if let Some((_, _, desc)) = &mut self.watch {
+                let d = match &exit {
+                    Exit::IoOut { port, size, data } => format!("out {port:X}h ({size}, {} bytes)", data.len()),
+                    Exit::IoIn { port, .. } => format!("in {port:X}h"),
+                    Exit::MmioRead { addr, .. } => format!("mmio read {addr:X}"),
+                    Exit::MmioWrite { addr, .. } => format!("mmio write {addr:X}"),
+                    Exit::Hlt => "hlt".into(),
+                    Exit::IrqWindow => "irq window".into(),
+                    Exit::Interrupted => "interrupted".into(),
+                    Exit::Step => "step".into(),
+                    Exit::Breakpoint => "breakpoint".into(),
+                    Exit::Shutdown => "shutdown".into(),
+                    Exit::Other(s) => s.clone(),
+                };
+                // Appel à l'hôte : fonction demandée (AX) et registres utiles.
+                desc.push_str(&d);
+                desc.push_str(" | ");
+                if desc.len() > 600 {
+                    let cut = desc.len() - 600;
+                    desc.drain(..cut);
+                }
+            }
+            match exit {
                 Exit::IoOut { port: HOST_CALL_PORT, .. } => host_call = true,
                 Exit::IoOut { port: crate::glide::proto::PORT, .. } => glide_call = true,
                 Exit::IoOut { port: crate::opengl::PORT, .. } => opengl_call = true,
@@ -1791,6 +1833,11 @@ impl<B: Backend> Pc<B> {
                 self.opengl_call()?;
             }
             if host_call {
+                if let Some((_, _, desc)) = &mut self.watch {
+                    let c = self.vm.state()?;
+                    let g = c.gpr;
+                    desc.push_str(&format!("[host ax={:08X} bx={:08X} cx={:08X} dx={:08X} si={:08X} di={:08X} ds={:04X} es={:04X}] ", g[0], g[3], g[1], g[2], g[6], g[7], c.seg[3].selector, c.seg[0].selector));
+                }
                 self.check_text_ui();
                 let r = self.host_call()?;
                 self.refresh_text_shadow();

@@ -1224,3 +1224,23 @@ Doute de l'utilisateur : des dossiers de `DEMOSGRP` oubliés (exemple : CD 28, C
 - Profils : orion (Entrée, `--ddraw wine`), radiance, spacemess (Entrée) ; base de profils 964.
 - Sauvegarde des téléchargements tiers : `tools/archive-downloads.py`, sur le Seagate et SamData (« Bare86 - archives tierces »).
 - Reste : lbt (2e périphérique D3D), tatsu, DINPUT8, flush ; neveragain trop rapide.
+
+### tatsu (Fairlight) — enquête EN COURS (2026-11-28/29) — POINT DE REPRISE
+- Va plus loin qu'avant grâce à `d3dxof.dll` (importée par `tatsu.fx`) : écran de chargement (Tokyo), puis plante vers 30 s.
+  Le « HLT with IF=0 » n'est qu'une conséquence (faute ring 0 d'HDPMI pendant la sortie d'urgence).
+- Faute déterministe (vitesse, son, ddraw sans effet) : `tatsu.fx`+1C4F9 (chargé en 2E00000), `delete[]` d'un tableau
+  d'objets de 12 o (classe à vtable 10038EC8, destructeur 1001F45C) ; tableau en 0358BA04, compteur `new[]` en 0358BA00
+  (30 = 1Eh légitime) ÉCRASÉ par 0358B00C → itération à partir de 2B80FA88.
+- `tatsu.fx` décompressé avec le VRAI UPX `~/.local/opt/upx-5.3.1/upx -d` (pas /usr/bin/upx = upx-lx) ; désassemblage
+  `objdump -d -M intel`, base fichier 10000000.
+- Point d'arrêt d'écriture (`BARE86_HWBP=358BA00 BARE86_HWBP_W=1`) : ne voit que 0 puis 1E → l'écriture vient d'un
+  contexte invisible (hôte / mode réel). NOUVEL OUTIL (non commité au départ) `BARE86_WATCH=lin` (src/machine.rs) : relit
+  le mot à chaque sortie (pagination active), affiche les sorties depuis la dernière lecture et les registres des
+  appels à l'hôte. Résultat : le changement 1E → 0358B00C arrive pendant une série d'`INT 21h AH=40h` (écriture
+  caractère par caractère, BX=5 : texte « …ption », sans doute un message d'EXCEPTION de DKRNL32 dans hxstderr.log),
+  retour en 24AF84 = enveloppe INT 21h de DKRNL32 (thread.asm).
+- PISTE : une PREMIÈRE exception (de première chance, gérée par la démo) a lieu avant ; c'est son traitement par DKRNL32
+  (écriture du message, contexte/EXCEPTION_RECORD sur une pile ou un tampon) qui écrase 0358BA00. À faire : trouver cette
+  première exception (DKRNL32 de débogage, mais elle remplit le tas de 12345678h ; ou BARE86_WATCH + chercher
+  « exception » dans hxstderr.log avec la DKRNL32 normale), et où DKRNL32 écrit en la traitant.
+- Essai écarté : DKRNL32 qui met toute allocation à zéro (même plantage).
