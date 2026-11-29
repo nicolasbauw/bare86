@@ -1214,6 +1214,12 @@ Doute de l'utilisateur : des dossiers de `DEMOSGRP` oubliés (exemple : CD 28, C
 #### À reprendre plus tard (décidé le 2026-11-29)
 korruptio et wamma « hei lopeta » (PMODE/W, triple faute après « parts ») ; Windows : bh-02 (assertion `_filbuf.c`, noms « ä »), solids (C0000005), paradox2001/604.exe (écran noir) ; insanity (profil dans `profiles.json` seulement) ; PHOENKY (archive tronquée).
 
+### Rapatriement depuis scene.org des parties des CD manquants ou tronqués (2026-11-29)
+- Méthode : listes de parties 1999-2002 de https://files.scene.org/browse/parties/ ; dates des parties via demozoo (pages `demozoo.org/parties/ID/`, ~800 pages ; ~1/3 sans date) ; dossiers `demo/` et `in64/` de chacune (`in4k` ignoré) ; comparaison avec `dos-demos` par NOM de fichier (ou taille > 50 Ko) : approximatif, PC Team renomme parfois (8.3).
+- Fenêtres de mois : CD 51 (nov. 1999) = parties juil.–nov. 1999 ; CD 61 (oct. 2000) = juin–oct. 2000 + assembly00 + takeover00 (sans date demozoo, ajoutés à la main) ; CD 76 (févr. 2002) = oct. 2001–janv. 2002 + dreamhack01 ; CD 71 = mars–juin 2001 ; CD 73 = juil.–sept. 2001 + chaosconstructions01 + xenox01 ; CD 82 = juin–août 2002 ; CD 83 = sept.–oct. 2002 (CD 74 : fenêtre déjà couverte par celle du CD 76). Fenêtres estimées d'après le contenu des CD voisins : à ajuster.
+- Résultat : `dos-demos/sceneorg_cdNN/<party>/<demo|in64>/<fichier>` (cd51 261 Mo, cd61 659, cd71 549, cd73 552, cd76 355, cd82 543, cd83 134 ; 1 008 fichiers). Deux noms à caractères spéciaux (`&`, `'`) récupérés à la main (404 de la requête, mal décodés par le script). Deux zip illisibles même par 7z (corrompus à la source ?) : `sceneorg_cd61/assembly00/demo/kohtuu_b.zip`, `sceneorg_cd76/dreamhack01/in64/f_-_by_painkillers.zip`.
+- Scripts dans le scratchpad (perdus) : dzscrape.py, crawl.py, dl.py ; à refaire si besoin. À FAIRE : balayage survey de ces dossiers (`--filter '^sceneorg_'`).
+
 ### Base de profils : réalisation (2026-11-28, soir)
 - `src/profiles.rs` + `data/profiles.txt` (960 profils, 92 Ko, intégrés au binaire) ; fichier local
   `~/.local/share/bare86/profiles.txt` prioritaire ; `--no-profile`, `--no-gus`, `--no-dpmi` ; ligne `[profile] …`.
