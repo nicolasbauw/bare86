@@ -47,11 +47,11 @@ const DX7_FILES: [&str; 2] = ["d3drm.dll", "d3dxof.dll"];
 /// DirectDraw et Direct3D 1 à 7 (`winedd.dll`), Direct3D 8 (`wined8.dll`) et 9 (`wined9.dll`) au-dessus d'OpenGL
 /// (`wined3d.dll`), donc de l'`opengl32.dll` de Bare86. HX n'a ni Direct3D ni `d3d8.dll`/`d3d9.dll`.
 /// Binaires du fork de Bare86 (https://github.com/nicolasbauw/wine9x : `Lock` accepte toute taille de
-/// `DDSURFACEDESC`, comme Windows), compilés sans journaux.
-const WINE9X_URL: &str = "https://github.com/nicolasbauw/wine9x/releases/download/v1.7.55.45-bare86.1/wine9x-1.7.55.45-bare86.1.zip";
-const WINE9X_SHA256: &str = "de85fe78fbb84488af585cdec66dbeb3ffe2cf9e67004aa334398241b0d416af";
+/// `DDSURFACEDESC`, comme Windows ; éclairage GLSL des lumières D3D ≤ 6 de portée nulle), compilés sans journaux.
+const WINE9X_URL: &str = "https://github.com/nicolasbauw/wine9x/releases/download/v1.7.55.45-bare86.2/wine9x-1.7.55.45-bare86.2.zip";
+const WINE9X_SHA256: &str = "506c2b72942758a372d562f62bd61d7e970b63c50ff9178c454d8bb623b416d4";
 /// `WINED3D.DLL` de cette version : une autre (version officielle installée avant) est remplacée.
-const WINE9X_WINED3D_SHA256: &str = "4c4b56ca9be594feafa7d22c75594333b5dbed10fc26591be0d1f49881448877";
+const WINE9X_WINED3D_SHA256: &str = "13e917f0b7ad68bdbbc7c0b23d8ab8fb74cae79f403b287ff4f1bf375137922d";
 /// Fichier de l'archive -> nom sous `hx/BIN`. Le chargeur de HX renomme `ddraw.dll` en `dddraw.dll` avant de le
 /// chercher : la DirectDraw de wine9x (`WINEDD.DLL`) est servie sous le nom `DDDRAW.DLL` aux programmes Direct3D
 /// seulement (`dos::win32::wants_wine_ddraw`), les autres gardent celle de HX.
@@ -86,10 +86,10 @@ pub fn hx_dir() -> Option<PathBuf> {
 /// nom sous `BIN`, adresse, SHA-256 du binaire du fork, SHA-256 des binaires officiels qu'il remplace.
 /// `DPMILD32.EXE` garde l'en-tête de l'exécutable tel qu'il est dans le fichier (les programmes empaquetés avec
 /// Petite 2.3 le vérifient) ; `DGDI32.DLL` : `SetDIBits` copie `cScanLines` lignes, `RASTERCAPS` déclare
-/// `StretchBlt` et `StretchDIBits`. On ne remplace un fichier que s'il est le binaire officiel (celui de
-/// `DGDI32.DLL` a deux empreintes : brut, ou corrigé par `HX_PATCHES`) ; un fichier que HX n'a pas (`MSVFW32.DLL`, liste
-/// vide) est installé s'il manque ; un échec n'est pas fatal.
-const HX_FORK_RELEASE: &str = "https://github.com/nicolasbauw/HX/releases/download/v2.24-bare86.27";
+/// `StretchBlt` et `StretchDIBits`, `BitBlt` convertit entre pixels 5-6-5 et 5-5-5 (.28). On ne remplace un fichier que s'il est le binaire officiel (celui de
+/// `DGDI32.DLL` a deux empreintes : brut, ou corrigé par `HX_PATCHES`) ; un fichier absent (que HX n'a pas :
+/// `MSVFW32.DLL`, `AVIFIL32.DLL`…) est installé ; un échec n'est pas fatal.
+const HX_FORK_RELEASE: &str = "https://github.com/nicolasbauw/HX/releases/download/v2.24-bare86.28";
 const HX_FORK_FILES: [(&str, &str, &[&str]); 14] = [
     (
         "DPMILD32.EXE",
@@ -101,8 +101,9 @@ const HX_FORK_FILES: [(&str, &str, &[&str]); 14] = [
     ),
     (
         "DGDI32.DLL",
-        "6fdc191980eab589cabf849d91aad9e6ec8178235abfa21d40aa2f52b7739e77",
+        "55c3c281b2ee63c58a5d90be3db933042465c77d904c53719c34f08b44d21030",
         &[
+            "6fdc191980eab589cabf849d91aad9e6ec8178235abfa21d40aa2f52b7739e77",
             "834bbbb9ff2e01c5c04cd00b72fc7306b6b65730511524c2879bc87d67af4913",
             "08a1c62160d177420ba9c74d3c2f20954d12d105e3e7509c4a8a4af8cdd8a2d3",
             "a5b4e8691d3aadaa34ba6956463fd8a57436fde786f4e4956a54a4ee4064d758",
@@ -240,7 +241,8 @@ fn ensure_fork_files(hx: &Path) {
         let path = hx.join("BIN").join(name);
         let replace = match std::fs::read(&path) {
             Ok(current) => official.contains(&format!("{:x}", Sha256::digest(&current)).as_str()),
-            Err(_) => official.is_empty(), // absent : seulement pour un fichier que HX n'a pas
+            // Absent (fichier que HX n'a pas, comme MSVFW32.DLL, dont la liste garde pourtant d'anciennes versions du fork).
+            Err(_) => true,
         };
         if !replace {
             continue;
