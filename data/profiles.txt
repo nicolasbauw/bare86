@@ -990,7 +990,7 @@
 54784 31df3b346ff048eb --mips 200 --gus --dpmi # plain.exe — plain.zip (Mekka symposium 2000, PC Team 59)
 61952 fe0dc435d3de24d3 --mips 200 --gus --dpmi # plain_f.exe — plain_f.zip (Mekka symposium 2000, PC Team 59)
 66048 c6bf4cf57251a16f --mips 200 --gus --dpmi # planet.exe — 3dfx.zip (tg98, PC Team 36)
-66048 2aab6c00d7c4d052 --mips 200 --gus --dpmi # PLANET.EXE — entry038 (PC Team 35)
+66048 2aab6c00d7c4d052 --mips 200 --gus # PLANET.EXE — entry038 (PC Team 35)
 37421 b7b44807068ecc61 --mips 200 --gus # plasm.exe — zharko.zip (durangoparty2k, PC Team 58)
 65268 03efc676664a04a4 --mips 200 --gus --dpmi # plasma.exe — differential.zip (durangoparty2k, PC Team 58)
 26208 14ba58944c70ea80 --mips 200 --gus # plasma.exe — enlar.zip (durangoparty2k, PC Team 58)

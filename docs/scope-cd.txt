@@ -58,3 +58,8 @@
 ! pcteam_cd29/RAGE97/DEMOS/CNT-OOC.ZIP | à reprendre : « Out Of Control » code la GUS en dur à 220h (ports 320h-327h), Bare86 la met à 240h ; reste sur « Loading... »
 ! pcteam_cd29/NETZONE/64KO/ONC.ZIP | démo courte (carte d'anniversaire, 3-4 scènes) qui se termine d'elle-même ; BIRTHD.EXE et GATO8.COM
 ! pcteam_cd29/NETZONE/64KO/CLEANER.ZIP | à reprendre : diaporama ANSI (LAUNCH.EXE + 4 .COM + MOD) qui reste sur le logo Fire Dream ; aucune touche ni option de son n'avance (essais du 2026-11-30)
+# CD 35 : IXALANCE.ZIP ne contient que le lecteur (boîte « Ouvrir *.IXA »), les démos sont ASTRAL32/JIZZ32/STASH32 (.IXA)
+- pcteam_cd35/ixademos/IXALANCE.ZIP   # lecteur seul, pas une démo
+# CD 35
+! pcteam_cd35/entry038 | à reprendre (Windows/OpenGL) : « Planet Cornball » (op3dfx) affiche sa boîte puis écran noir avec l'OPENGL32.DLL de Bare86 (25 échanges, rien dessiné) ; avec l'OPENGL32.DLL 3dfx du dossier quelques images seulement (3 scènes) ; Entrée après ~6 s
+! pcteam_cd35/Venom 3dfx Demo | à reprendre (Windows/Direct3D) : VenomDemo.exe (DirectX 5, 7 min) écrit sa clé de registre (« Driver Name= » vide) et sort en 8 s ; cherche vmdisp9x.dll ; aucun périphérique D3D à choisir ? ; `--ddraw wine` ne change rien
