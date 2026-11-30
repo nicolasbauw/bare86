@@ -161,6 +161,9 @@ pub struct Config {
     pub realtime: bool,
     /// VBE 2.0 avec framebuffer linéaire (sinon VBE 1.2, `--vbe1`).
     pub vbe2: bool,
+    /// Cède du temps à l'hôte pendant les séries de lectures du PIT (attente active sur le compteur) ; `--no-pit-yield` le coupe
+    /// pour les programmes qui lisent le compteur comme source de hasard (UTOPIC : précalcul de 80 s au lieu de quelques secondes).
+    pub pit_yield: bool,
     /// Durée maximale d'exécution (diagnostic : registres affichés à l'arrêt).
     pub limit: Option<Duration>,
     /// Images de A:, B: et C: (`--fda`, `--fdb`, `--hda`) ; plusieurs pour
@@ -190,7 +193,7 @@ pub struct Config {
 
 impl Default for Config {
     fn default() -> Self {
-        Self { extended_kb: 63 * 1024, ems_kb: 4096, mips: None, trace_int: false, trace_io: false, interp: true, jit: crate::jit::policy::Mode::Auto, realtime: false, vbe2: true, limit: None, disks: Default::default(), net: None, cdrom: None, sb_pro: false, env: Vec::new(), sb_ess: false, gus: false, opl: crate::opl::OplModel::Opl3, midi_out: None, midi_bank: Some(crate::midisynth::DEFAULT_BANK) }
+        Self { extended_kb: 63 * 1024, ems_kb: 4096, mips: None, trace_int: false, trace_io: false, interp: true, jit: crate::jit::policy::Mode::Auto, realtime: false, vbe2: true, pit_yield: true, limit: None, disks: Default::default(), net: None, cdrom: None, sb_pro: false, env: Vec::new(), sb_ess: false, gus: false, opl: crate::opl::OplModel::Opl3, midi_out: None, midi_bank: Some(crate::midisynth::DEFAULT_BANK) }
     }
 }
 
@@ -594,6 +597,7 @@ pub struct Pc<B: Backend = KvmVm> {
     ip_profile: Option<BTreeMap<u32, u32>>,
     /// Scrutation du compteur du PIT : début de la série et dernière lecture.
     pit_polls: Option<(Instant, Instant, u16)>,
+    pit_yield: bool,
     /// Scrutation du registre d'état VGA sans autre écriture sur un port :
     /// début de la série et dernière lecture.
     vga_polls: Option<(Instant, Instant)>,
@@ -853,6 +857,7 @@ impl<B: Backend> Pc<B> {
             idle_polls: None,
             ip_profile: std::env::var_os("BARE86_PROFILE_IP").map(|_| BTreeMap::new()),
             pit_polls: None,
+            pit_yield: cfg.pit_yield,
             vga_polls: None,
             spin_retries: 0,
             wake_armed: None,
@@ -1692,7 +1697,7 @@ impl<B: Backend> Pc<B> {
                 }
                 Exit::IoIn { port, size, data } => {
                     self.stats.io_ports.add(port);
-                    if matches!(port, 0x40..=0x42) && Self::pit_poll(&mut self.pit_polls, port) {
+                    if self.pit_yield && matches!(port, 0x40..=0x42) && Self::pit_poll(&mut self.pit_polls, port) {
                         self.stats.pit_yields += 1;
                     }
                     if matches!(port, 0x3BA | 0x3DA)
