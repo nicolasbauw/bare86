@@ -58,4 +58,3 @@
 ! pcteam_cd29/RAGE97/DEMOS/CNT-OOC.ZIP | à reprendre : « Out Of Control » code la GUS en dur à 220h (ports 320h-327h), Bare86 la met à 240h ; reste sur « Loading... »
 ! pcteam_cd29/NETZONE/64KO/ONC.ZIP | démo courte (carte d'anniversaire, 3-4 scènes) qui se termine d'elle-même ; BIRTHD.EXE et GATO8.COM
 ! pcteam_cd29/NETZONE/64KO/CLEANER.ZIP | à reprendre : diaporama ANSI (LAUNCH.EXE + 4 .COM + MOD) qui reste sur le logo Fire Dream ; aucune touche ni option de son n'avance (essais du 2026-11-30)
-! pcteam_cd29/PLACE2BE/64KO | résultat plausible : UTOPIC (Savage), précalcul ~70 s puis logo, 3 scènes, se termine d'elle-même (94 s) ; à confirmer sur une référence

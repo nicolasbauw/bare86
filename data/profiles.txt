@@ -1316,7 +1316,7 @@
 65366 580d7438889f383f --mips 200 --gus # urge.exe — rashurge2.zip (bizarre99, sceneorg_cd51)
 64766 376eafc93f2c1cac --mips 200 --gus # urge_sb.exe — rashurge.zip (bizarre99, sceneorg_cd51)
 56208 a00d07b6b06f19b4 --mips 200 --gus # use.exe — USE.ZIP (DH97, PC Team 31)
-57523 3b2bf2e76ab363b5 --mips 200 --gus # UTOPIC.EXE — 64KO (PLACE2BE, PC Team 29)
+57523 3b2bf2e76ab363b5 --mips 200 --gus --no-pit-yield # UTOPIC.EXE — 64KO (PLACE2BE, PC Team 29)
 290816 b10df2b06df69759 --mips 200 --gus --dpmi # uusmedia.exe — esko.zip (ELEVATOR2000, PC Team 56)
 142740 43765e10d4c5c071 --mips 200 --gus # uzi.exe — LOSTINTH.ZIP (DH97, PC Team 31)
 5034301 c8f532e0c3a6e06f --mips 200 --gus # V2_BOOST.EXE — V2_BOOST (ASM97, PC Team 28)

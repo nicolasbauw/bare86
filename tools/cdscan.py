@@ -152,13 +152,21 @@ def compose(pc, cd, items, results, do_compose, do_todo, notes=None):
                 f.write(json.dumps(x, ensure_ascii=False) + "\n")
         for d, _, x in kept_ids:
             rid = x["id"]
+            if d == os.path.basename(out):
+                # résultat déjà dans le dossier du CD (composition précédente) : même enregistrement ailleurs ? alors ses captures y sont à jour
+                alt = next((e for e in results[rid] if e[0] != d and e[2].get("seconds") == x.get("seconds") and e[2].get("kept") == x.get("kept")), None)
+                if alt:
+                    d = alt[0]
             s = os.path.join(pc, d, "shots", rid)
             t = os.path.join(out, "shots", rid)
-            if os.path.isdir(s) and not os.path.isdir(t):
-                shutil.copytree(s, t)
+            if os.path.isdir(s) and os.path.abspath(s) != os.path.abspath(t):
+                # le résultat retenu peut être plus récent que ce que le dossier du CD contient déjà : on remplace
+                if not os.path.isdir(t) or sorted(os.listdir(s)) != sorted(os.listdir(t)):
+                    shutil.rmtree(t, ignore_errors=True)
+                    shutil.copytree(s, t)
             for sh in glob.glob(os.path.join(pc, d, "sheets", rid + ".png")) + glob.glob(os.path.join(pc, d, "sheets", rid + ".*.png")):
                 t = os.path.join(out, "sheets", os.path.basename(sh))
-                if not os.path.exists(t):
+                if os.path.abspath(sh) != os.path.abspath(t) and (not os.path.exists(t) or os.path.getsize(t) != os.path.getsize(sh)):
                     shutil.copy2(sh, t)
         with open(os.path.join(out, f"items-cd{cd}.txt"), "w", encoding="utf-8") as f:
             f.write("\n".join(items) + "\n")
