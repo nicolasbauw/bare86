@@ -1366,3 +1366,4 @@ korruptio et wamma « hei lopeta » (PMODE/W, triple faute après « parts ») ;
   * timeout : dialogos2001 vfwin_3 ; dreamhack01 yngvenator ; theparty01 retrow07 ;
   * no-exe : dialogos2001 in64 treppe ; dreamhack01 plastro (Java) ; theparty01 hybrisnemesis (lyrics), in64 mfx_4thn ;
   * archive corrompue à la source : dreamhack01 in64 f_-_by_painkillers.
+- **Trace de fusion_b (2026-11-30, `--trace-int`)** : l'appel est `INT 68h AX=4300h` (registres de l'appelant périmés, ES:DI=F000:046F), retour CF=1 sans rien changer ; AX=4300h est la forme d'un test d'installation XMS (INT 2Fh AX=4300h), pas une fonction VBE/AF. Aucun `INT 10h AX=4Fxx` dans les 15 s de la trace (la démo s'arrête sur « end of input » avant l'écran). L'hypothèse VBE/AF est donc non confirmée, probablement fausse : voir plutôt le code de la démo (INT 68h = vecteur en mode protégé ?). Non poursuivi.
