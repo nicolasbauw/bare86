@@ -1346,3 +1346,9 @@ korruptio et wamma « hei lopeta » (PMODE/W, triple faute après « parts ») ;
   taste 57 sauf un essai GLSL à 9 : démo instable déjà connue, famille WM_PAINT).
 - **À reprendre : stars** (`stars_stars_by_acid_rain.zip`, Lobotomia, PC Team 64, in64) s'arrête prématurément sur
   `dkrnl32: exception C000001D` (instruction illégale), avec ou sans GLSL (2 à 10 images retenues). Non instruit.
+
+### À instruire : INT 68h AH=43h et VBE/AF (noté le 2026-11-30)
+- Bare86 gère VBE 1.2/2.0 (4F00-4F03, 05-09, 0A) ; absents : 4F04h, VBE 3.0, VBE/AF (aucune trace dans le code).
+- Dans les résultats de balayage (`scan*/results.jsonl`), 23 démos (CD 29 à 59) affichent « INT 68h AH=43h not handled » : `ok` pour 15 (fusion_b et bleed annoncent « VESA 2.0... » juste avant), `exit` pour 8 (hypno2, tdc-rage, decapita, arse, milleniumfever, mafia, mindctrl, fastintro_23). Hypothèse non vérifiée : sonde d'accélérateur (VBE/AF ?), cf. dossiers `ACCEL_ERROR_IN` / `NO-ACCEL_*` du CD 50.
+- pls_sunf (GRV97, CD 29) : « Protected mode vesa interface not found, try page switching mode ».
+- À FAIRE après le balayage du CD 76 : `--trace-int` sur fusion_b ou bleed pour voir qui appelle INT 68h AH=43h et ce qu'il attend ; relire aussi les résultats du CD 76.
