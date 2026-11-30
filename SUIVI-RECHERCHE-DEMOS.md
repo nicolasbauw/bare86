@@ -1352,3 +1352,17 @@ korruptio et wamma « hei lopeta » (PMODE/W, triple faute après « parts ») ;
 - Dans les résultats de balayage (`scan*/results.jsonl`), 23 démos (CD 29 à 59) affichent « INT 68h AH=43h not handled » : `ok` pour 15 (fusion_b et bleed annoncent « VESA 2.0... » juste avant), `exit` pour 8 (hypno2, tdc-rage, decapita, arse, milleniumfever, mafia, mindctrl, fastintro_23). Hypothèse non vérifiée : sonde d'accélérateur (VBE/AF ?), cf. dossiers `ACCEL_ERROR_IN` / `NO-ACCEL_*` du CD 50.
 - pls_sunf (GRV97, CD 29) : « Protected mode vesa interface not found, try page switching mode ».
 - À FAIRE après le balayage du CD 76 : `--trace-int` sur fusion_b ou bleed pour voir qui appelle INT 68h AH=43h et ce qu'il attend ; relire aussi les résultats du CD 76.
+
+### sceneorg_cd61 et sceneorg_cd76 balayés (2026-11-30) — `scan-sceneorg-cd61/` (251 résultats), `scan-sceneorg-cd76/` (98)
+- CD 61 : 130 exit, 74 ok, 33 no-exe, 13 error, 1 timeout (planches revues par l'utilisateur). CD 76 : 51 exit, 34 ok, 6 error, 4 no-exe, 3 timeout (planches non revues). Aucun message VESA/INT 68h dans le CD 76.
+- **À reprendre, CD 61** :
+  * triple faute (`processor shutdown`) : assembly00 puff_dan, radiohuu ; horizon00 quarantino ; scene_event00 in64/jkf ; `HLT with IF=0` : assembly00 pornstar, conference7007 inq-hv_w32_final (Win32 probable) ;
+  * « end of input: session stopped » : proxy1886 retroac-media, vlp-the_return_of_vlp ; reboot00 not_mouth, not_sorry, pdr-firefield ;
+  * « DOS error 0Bh » (format) : evoke00 fr05_p, konsum_fix (Win32 ?) ; timeout : assembly00 downtown ;
+  * no-exe (33) : surtout des 64k/Amiga/BeOS/formats non-PC (.lha non extraits : alternative00 spedes, assembly00 apx-elec, proxy1886 ×4) ; à vérifier : assembly00 in64 (10), metatag, obeeh_tu, plastico, lapsus_b, ahonen_d ; chaos00 brkdown ; flag00 7min ; kindergarden00 xaa ; takeover00 ryo_unt ; underground_conference00 ×2 ; evoke00 bg-vol01, nce_welt ; scene_event00 adam_7_r ; alternative00 vlp-demo, manse.
+- **À reprendre, CD 76** :
+  * « end of input: session stopped » : dreamhack01 superfluous_by_yaphan et super_fluous_fixed-ver ;
+  * « DOS error 0Bh » : dialogos2001 fr-015_la_sculpture, in64 discoranger ; theparty01 in64 mfx_4thn-win32 (Win32) ;
+  * timeout : dialogos2001 vfwin_3 ; dreamhack01 yngvenator ; theparty01 retrow07 ;
+  * no-exe : dialogos2001 in64 treppe ; dreamhack01 plastro (Java) ; theparty01 hybrisnemesis (lyrics), in64 mfx_4thn ;
+  * archive corrompue à la source : dreamhack01 in64 f_-_by_painkillers.
