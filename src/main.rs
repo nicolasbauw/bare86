@@ -142,7 +142,7 @@ usage: bare86 [options] [program [arguments…]]
                  protected-mode code of programs that lose time on VGA,
                  such as Doom, when the statistics show a gain)
   --jit          dynamic translator always on (measurements)
-  --no-pit-yield do not give time back to the host during runs of reads of the
+  --no-pit-yield  do not give time back to the host during runs of reads of the
                  timer counter (port 40h): for programs that use it as a
                  random source, not as a delay (UTOPIC)
   --no-realtime  keep the emulated CPU at normal priority. By default Bare86
