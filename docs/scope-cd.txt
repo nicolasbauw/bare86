@@ -1,0 +1,61 @@
+# Périmètre des démos par CD (lu par tools/cdscan.py) : « + chemin » inclut, « - chemin » exclut.
+# Chemins relatifs à dos-demos/ ; un préfixe couvre tout ce qui est dessous.
+# Règle (décision du 2026-11-30) : démos et intros 64K ; musiques, graphismes, magazines, jeux,
+# intros 4K et moins, java, outils : hors sujet. Les éléments sans catégorie sont gardés.
+
+# CD 27 (référence validée : 28 éléments)
++ pcteam_cd27/LTP97/CYC_OOM
++ pcteam_cd27/WIR97/INVIT
++ pcteam_cd27/X97/LEGOSYST/TARTOPOM
+# Exclus : jingles (lecteur de MOD GUS + écran de texte fixe, ~90 s) et non des démos à effets (décision du 2026-11-30)
+- pcteam_cd29/ANTIQ297/DEMOS/ARC-DEMO.ZIP   # PELSKA : « MoDPLaYa eNDJiNN By KiSPaL.Ya », DATA001.DAT = module
+- pcteam_cd29/ANTIQ297/64KO/ARC-64K.ZIP     # SHAIZA : même nature ; l'autre exécutable #PITRLZ# est la publicité connue
+# CD 28
++ pcteam_cd28/CYCLONE
++ pcteam_cd28/SATURNE
+# CD 31
++ pcteam_cd31/NATURE
+# CD 32
++ pcteam_cd32/COMPUS~1/INTRO
++ pcteam_cd32/NEITHE~1/NN97_64K.ZIP
++ pcteam_cd32/TMDC2
+# CD 33
++ pcteam_cd33/NETZON~1/IN64K
++ pcteam_cd33/COMMAN~1/INTRO
++ pcteam_cd33/COMMAN~1/ANTIAQUA
++ pcteam_cd33/COMMAN~1/FANTASY
++ pcteam_cd33/HYPE97/PCDEMO
++ pcteam_cd33/ARROUT~1/DSS_EXDS.ZIP   # à confirmer
++ pcteam_cd33/K_MLINK                  # à confirmer
+# CD 34
++ pcteam_cd34/MACHINA
++ pcteam_cd34/STARSYST
++ pcteam_cd34/warpglid
+# CD 35
++ pcteam_cd35/Styler
+- pcteam_cd35/Styler/STYL_SRC.ZIP
++ pcteam_cd35/ixademos
++ pcteam_cd35/best
++ pcteam_cd35/Venom 3dfx Demo
++ pcteam_cd35/entry038
+# CD 36
++ pcteam_cd36/ms98/in64k.zip
++ pcteam_cd36/am98/amb.zip             # à confirmer
++ pcteam_cd36/am98/xamb.zip            # à confirmer
+# CD 38
++ pcteam_cd38/blabla
++ pcteam_cd38/rts                      # à confirmer
+# CD 40 (aucun dossier de catégorie : tout ce qui est démo de party)
++ pcteam_cd40/abduct98
++ pcteam_cd40/evoke98
++ pcteam_cd40/defcon
+
+# Défauts connus et cas à reprendre (« ! chemin | note » : listés dans COMPARAISON.md, pas relancés)
+# CD 29
+! pcteam_cd29/RAGE97/DEMOS/MOTFIX.ZIP | utilitaire (correctif VESA de la démo Motions, FCY-MOTI), pas une démo
+! pcteam_cd29/BIZ97/DEMO/PHOENKY.ZIP | défaut du CD : archive tronquée à 42 071 octets (l'ISO aussi), exécutable de 1,2 Mo incomplet
+! pcteam_cd29/RTL97/DEMOS/YOE-JOOK.ZIP | défaut du CD : fichier vide (0 octet) ; la vraie démo est RTL97/DEMO/YOE-JOOK.ZIP (299 scènes)
+! pcteam_cd29/RAGE97/DEMOS/CNT-OOC.ZIP | à reprendre : « Out Of Control » code la GUS en dur à 220h (ports 320h-327h), Bare86 la met à 240h ; reste sur « Loading... »
+! pcteam_cd29/NETZONE/64KO/ONC.ZIP | démo courte (carte d'anniversaire, 3-4 scènes) qui se termine d'elle-même ; BIRTHD.EXE et GATO8.COM
+! pcteam_cd29/NETZONE/64KO/CLEANER.ZIP | à reprendre : diaporama ANSI (LAUNCH.EXE + 4 .COM + MOD) qui reste sur le logo Fire Dream ; aucune touche ni option de son n'avance (essais du 2026-11-30)
+! pcteam_cd29/PLACE2BE/64KO | résultat plausible : UTOPIC (Savage), précalcul ~70 s puis logo, 3 scènes, se termine d'elle-même (94 s) ; à confirmer sur une référence

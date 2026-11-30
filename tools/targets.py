@@ -15,7 +15,7 @@ import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-CATEGORY = re.compile(r"^(demo|demos|in64|64k|64ko|intro64|accel|no-accel)$", re.I)
+CATEGORY = re.compile(r"^(demo|demos|in64|in64k|64k|64ko|intro64|accel|no-accel)$", re.I)
 
 
 def main():
