@@ -86,10 +86,10 @@ pub fn hx_dir() -> Option<PathBuf> {
 /// nom sous `BIN`, adresse, SHA-256 du binaire du fork, SHA-256 des binaires officiels qu'il remplace.
 /// `DPMILD32.EXE` garde l'en-tête de l'exécutable tel qu'il est dans le fichier (les programmes empaquetés avec
 /// Petite 2.3 le vérifient) ; `DGDI32.DLL` : `SetDIBits` copie `cScanLines` lignes, `RASTERCAPS` déclare
-/// `StretchBlt` et `StretchDIBits`, `BitBlt` convertit entre pixels 5-6-5 et 5-5-5 (.28). On ne remplace un fichier que s'il est le binaire officiel (celui de
+/// `StretchBlt` et `StretchDIBits`, `BitBlt` convertit entre pixels 5-6-5 et 5-5-5 (.28), `GetDeviceCaps` donne HORZSIZE/VERTSIZE/ASPECT* (.29). On ne remplace un fichier que s'il est le binaire officiel (celui de
 /// `DGDI32.DLL` a deux empreintes : brut, ou corrigé par `HX_PATCHES`) ; un fichier absent (que HX n'a pas :
 /// `MSVFW32.DLL`, `AVIFIL32.DLL`…) est installé ; un échec n'est pas fatal.
-const HX_FORK_RELEASE: &str = "https://github.com/nicolasbauw/HX/releases/download/v2.24-bare86.28";
+const HX_FORK_RELEASE: &str = "https://github.com/nicolasbauw/HX/releases/download/v2.24-bare86.29";
 const HX_FORK_FILES: [(&str, &str, &[&str]); 14] = [
     (
         "DPMILD32.EXE",
@@ -101,8 +101,9 @@ const HX_FORK_FILES: [(&str, &str, &[&str]); 14] = [
     ),
     (
         "DGDI32.DLL",
-        "55c3c281b2ee63c58a5d90be3db933042465c77d904c53719c34f08b44d21030",
+        "a155cb3d8c074dd5fb17a70d5d30806b01347aec80800b579d374edbd0f80f5c",
         &[
+            "55c3c281b2ee63c58a5d90be3db933042465c77d904c53719c34f08b44d21030",
             "6fdc191980eab589cabf849d91aad9e6ec8178235abfa21d40aa2f52b7739e77",
             "834bbbb9ff2e01c5c04cd00b72fc7306b6b65730511524c2879bc87d67af4913",
             "08a1c62160d177420ba9c74d3c2f20954d12d105e3e7509c4a8a4af8cdd8a2d3",
