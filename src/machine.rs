@@ -105,10 +105,6 @@ const TERM_FRAME: Duration = Duration::from_millis(33);
 const PIT_POLL_GAP: Duration = Duration::from_micros(100);
 const PIT_POLL_AFTER: Duration = Duration::from_millis(2);
 const PIT_POLL_SLEEP: Duration = Duration::from_micros(100);
-/// Lectures rapprochées de 3DAh avant de dormir jusqu'au blanc vertical : à 2 ms, une démo qui
-/// attend le retour de balayage (coredump) brûlait ces 2 ms à ≈ 10 µs par lecture (une sortie de VM)
-/// à chaque image, soit ≈ 30 % d'un cœur ; à 0,5 ms, 18 %.
-const VGA_POLL_AFTER: Duration = Duration::from_micros(500);
 /// Sonde d'attente active (`Pc::spin_check`) : instructions exécutées à
 /// blanc au plus ; sommeil maximal (borne aussi le retard des IRQ sans
 /// échéance connue, comme la fin d'un bloc DMA de la Sound Blaster :
@@ -2301,7 +2297,7 @@ impl<B: Backend> Pc<B> {
 
     /// Attente du blanc vertical par scrutation de 3DAh (Keen, Wolfenstein :
     /// la routine d'id suit le bit 0 ligne à ligne, ≈ 47 000 lectures par
-    /// seconde). Au-delà de `VGA_POLL_AFTER` de lectures rapprochées sans
+    /// seconde). Au-delà de `PIT_POLL_AFTER` de lectures rapprochées sans
     /// écriture sur un autre port que le PIC (un effet de raster écrirait la
     /// palette ou un registre entre deux attentes), le vCPU dort jusqu'à
     /// `VBLANK_MARGIN` avant le prochain blanc vertical, sans dépasser la
@@ -2317,7 +2313,7 @@ impl<B: Backend> Pc<B> {
             _ => now,
         };
         let mut slept = false;
-        if now - start > VGA_POLL_AFTER {
+        if now - start > PIT_POLL_AFTER {
             let mut d = vga.until_vblank().saturating_sub(VBLANK_MARGIN);
             if let Some(irq) = next_irq {
                 d = d.min(irq.saturating_duration_since(now));
