@@ -165,15 +165,16 @@ impl Throttle {
             | (self.credited - self.credited_at_pace >= self.period)
     }
 
-    /// Appelé après un débordement du compteur (`take_overflow`).
-    pub fn pace(&mut self) -> io::Result<()> {
+    /// Appelé après un débordement du compteur (`take_overflow`) : attente jusqu'à l'échéance
+    /// des instructions exécutées, sans dépasser `wake` (prochaine interruption d'horloge).
+    /// Dormir jusqu'au bout retardait l'IRQ 0 de près d'une tranche : à 40 MIPS, le lecteur
+    /// MIDAS de coredump, qui l'arme 0,5 ms avant le retour vertical, perdait des trames et sa
+    /// musique jouait 40 % trop lentement.
+    pub fn pace(&mut self, wake: Option<std::time::Instant>) -> io::Result<()> {
         self.credited_at_pace = self.credited;
         let executed = self.counter.read()? + self.credited;
-        let due = std::time::Duration::from_secs_f64(executed as f64 / self.rate);
-        let now = self.start.elapsed();
-        if due > now {
-            std::thread::sleep(due - now);
-        }
+        let due = self.start + std::time::Duration::from_secs_f64(executed as f64 / self.rate);
+        crate::timer::sleep_until(wake.map_or(due, |w| w.min(due)));
         self.counter.arm()
     }
 }

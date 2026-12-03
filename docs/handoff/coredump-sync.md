@@ -54,15 +54,18 @@ Signature de l'échec : la minuterie PIT (IRQ 0) reste à la période par défau
 - Correctif : `timer::sleep_until` (dernières 1,5 ms dormies par tranches de 250 µs), utilisé par `wait_until` et
   `vga_poll`. Retards > 0,5 ms : 2–5 par 5 s. CPU +1 à 3 points (~27 %).
 
-## Gel du vaisseau (non résolu)
-- Planches comparées à la référence (`dos-demos/videos/coredump/reference.webm` sur le disque externe) : jusqu'à ~1:08
-  les poses du vaisseau suivent la référence ; de 1:08 à 1:14, notre animation joue en ~5 s les poses de 1:16–1:26 de la
-  référence, puis le vaisseau est parti et les astéroïdes figent jusqu'à la coupe (1:28, calée sur la musique).
-- À 70 MIPS, le vaisseau dure ~32 s comme dans la référence (mais tout est décalé de ~8 s) ; à 100 et 200, ~22 s.
-- Écartés : IRQ 8 de la RTC (aucune ; 70h/71h = masquage NMI de DOS/4GW), compteur du BIOS (18,0 tics/s stable),
-  cadence de l'IRQ 0 (~127/s stable), attentes de vsync par seconde (~195 stable).
-- Piste suivante : trouver l'horloge d'animation dans le code de la démo (variable incrémentée par image ou par
-  callback MIDAS, ou position du module), et ce qui l'accélère vers 1:08.
+## Gel du vaisseau (expliqué)
+- Boucle de la scène (code en 1706F5h–170809h) : `inc [1942ECh]` (pas d'animation, borné à la dernière clé), rendu,
+  copie de 64 000 octets, attente d'un front de vsync, jusqu'à la position de musique `[197C4Ch]` ≥ 19h. Animation
+  calée sur les IMAGES, pas sur le temps : sa durée dépend de la vitesse de la machine. Trouvé par instantanés mémoire
+  (1942E0h : 0→700, puis 1942ECh : 230→999) et `BARE86_HWBP=1942ec BARE86_HWBP_W=1`.
+- Bare86 à 200 MIPS rend ~57 images/s ; la référence, ~37 en moyenne dans la scène : le vaisseau finit avant la coupe.
+- Défaut trouvé au passage : `Throttle::pace` dormait jusqu'à son échéance sans regarder la prochaine IRQ 0 ; à 40–50
+  MIPS, MIDAS perdait des trames et la musique jouait 20–40 % trop lentement (coupes musicales 28 s au lieu de 20 s).
+  Corrigé (sommeil borné par `next_timer_irq`, puis `service_timers`) ; 192 tests et CD 27 identiques. Non commité.
+- Avec ce correctif, à 40 MIPS toute la chronologie colle à la référence (vaisseau jusqu'à la coupe, musique à l'heure).
+- `--mips` compte les instructions retirées à coût égal : le code x87 et les copies vers la VRAM d'un vrai Pentium
+  coûtent bien plus de cycles par instruction ; 200 « MIPS Bare86 » valent plus qu'un Pentium 200 sur du rendu 3D.
 
 ## Pistes (hypothèses, non vérifiées)
 1. MIDAS (de mémoire, à vérifier dans le désassemblage) mesure plusieurs périodes de retour entre deux fronts de 3DAh avec le compteur 0 du PIT et rejette si l'écart dépasse un seuil. Bare86 a déjà `timer_now`/`EDGE` (src/vga.rs ~l.205–225) qui « fige » la date du minuteur pour les lectures qui suivent de peu le front (démo MISG). Chercher pourquoi cela ne suffit pas pour COREDUMP : veille (`std::thread::sleep`) qui retarde la lecture du front de plus de `EDGE_PEG_WINDOW` (100 µs) ; jitter de réveil ; IRQ RTC/PIT injectée entre le front et la lecture du compteur.

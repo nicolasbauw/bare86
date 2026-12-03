@@ -2001,10 +2001,14 @@ impl<B: Backend> Pc<B> {
         if self.input_finished() {
             return Err("end of input: session stopped".into());
         }
-        if let Some(t) = &mut self.throttle
-            && t.take_overflow()
-        {
-            t.pace()?;
+        if self.throttle.as_ref().is_some_and(|t| t.take_overflow()) {
+            // Sans dormir au-delà de la prochaine interruption d'horloge : servie à l'heure,
+            // le reste de l'avance sera dormi au bridage suivant.
+            let wake = self.next_timer_irq();
+            if let Some(t) = &mut self.throttle {
+                t.pace(wake)?;
+            }
+            self.service_timers()?;
         }
         self.deliver_irq()?;
         Ok(())
