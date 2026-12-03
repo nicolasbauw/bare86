@@ -910,6 +910,13 @@ Relevé en route (Commander Keen 4 v1.4 shareware, archive.org `Keen4e-sw`, MD5 
 
 - ~~DOS réimplémenté côté hôte ou vrai noyau FreeDOS dans la VM ?~~ Tranché : voir [Choix du DOS](#choix-du-dos).
 - ~~Licence du projet ?~~ Tranché : voir [Licence](#licence).
+- **Bridage `--mips` pondéré (amélioration de fin de projet ou version future, décision du propriétaire du projet,
+  2026-12-03)** : `--mips` compte les instructions retirées à coût égal ; sur un Pentium, le code x87 (FDIV ≈ 39 cycles,
+  code compilé mal ordonnancé), les copies vers la VRAM par le bus (64 000 octets par image : plusieurs ms) et les
+  défauts de cache coûtent bien plus. Sur un rendu 3D, « 200 MIPS Bare86 » vont donc plus vite qu'un Pentium 200 :
+  coredump (animation calée sur les images) gelait sa scène du vaisseau à 200 et colle à la référence à 50
+  (profil réglé à 50 en attendant). Piste : second compteur matériel des opérations x87 retirées (à vérifier sur
+  Ryzen, et compté pour l'invité), pondéré dans `Throttle` ; éventuellement un coût par octet écrit en VRAM.
 
 ---
 

@@ -226,7 +226,7 @@
 4502395 af7e9f3c36cff2fe --mips 200 --gus # control.exe — CNT-OOC.ZIP (RAGE97, PC Team 29)
 171790 ea9b150500e267a8 --mips 200 --gus # copycat.exe — copycat.zip (evoke99, sceneorg_cd51)
 65474 0c2a44d16bcb5f52 --mips 200 --gus # core.exe — core.zip (conference3000, sceneorg_cd51)
-250089 4754784d27bd7598 --mips 200 --gus # COREDUMP.EXE — COREDUMP (WIR97, PC Team 27)
+250089 4754784d27bd7598 --mips 50 --gus # COREDUMP.EXE — COREDUMP (WIR97, PC Team 27)
 36272 abd2871ea7b7cdfe --mips 200 --gus # corny.exe — corny.zip (dialogos99, sceneorg_cd51)
 661415 6edebf616afe0491 --mips 200 --gus # corrup.exe — CORRUP.ZIP (EVK97, PC Team 29)
 494056 e1692a08b4c9c8a1 --mips 200 --gus # corrupt.exe — corrupt.zip (arroutada99, sceneorg_cd51)
