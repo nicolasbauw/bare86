@@ -35,6 +35,30 @@ pub fn kick_pending() -> bool {
     KICKED.with(|k| k.load(Ordering::Relaxed))
 }
 
+/// Fin d'un sommeil (`sleep_until`) dormie par tranches courtes, et durée d'une tranche.
+const DEEP_IDLE_GUARD: Duration = Duration::from_micros(1500);
+const SHALLOW_SLICE: Duration = Duration::from_micros(250);
+
+/// Sommeil jusqu'à `until`, réveillé à l'heure. Un sommeil de quelques millisecondes laisse le
+/// cœur descendre dans un état de veille profond (C3 d'un Ryzen AI 9 : sortie annoncée en 350 µs)
+/// dont le réveil coûtait jusqu'à 1 ms, une fois sur cent : coredump (MIDAS), qui arme l'IRQ 0
+/// 0,5 ms avant la synchronisation verticale, manquait alors le retour, perdait une trame, et sa
+/// musique ralentissait (surtout en plein écran, hôte plus au repos). La fin du sommeil se dort
+/// par tranches trop courtes pour cet état.
+pub fn sleep_until(until: std::time::Instant) {
+    let now = std::time::Instant::now();
+    if until > now + DEEP_IDLE_GUARD {
+        std::thread::sleep(until - now - DEEP_IDLE_GUARD);
+    }
+    loop {
+        let now = std::time::Instant::now();
+        if now >= until {
+            return;
+        }
+        std::thread::sleep((until - now).min(SHALLOW_SLICE));
+    }
+}
+
 /// Signal du battement ; envoyé aussi par d'autres threads (réseau) pour
 /// faire sortir le vCPU de `KVM_RUN` sans attendre la période.
 pub fn signal() -> libc::c_int {

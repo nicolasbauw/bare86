@@ -1539,7 +1539,7 @@ impl<B: Backend> Pc<B> {
                     unsafe { libc::ppoll(&mut pfd, 1, &ts, std::ptr::null()) };
                     link.clear_event();
                 }
-                None => std::thread::sleep(until - now),
+                None => crate::timer::sleep_until(until),
             }
         }
     }
@@ -2325,7 +2325,7 @@ impl<B: Backend> Pc<B> {
                 d = d.min(irq.saturating_duration_since(now));
             }
             if d >= PIT_POLL_SLEEP {
-                std::thread::sleep(d);
+                crate::timer::sleep_until(now + d);
                 slept = true;
             }
         }
