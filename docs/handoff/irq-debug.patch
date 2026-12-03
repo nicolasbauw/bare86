@@ -1,0 +1,31 @@
+diff --git a/src/machine.rs b/src/machine.rs
+index b948943..e79f0f1 100644
+--- a/src/machine.rs
++++ b/src/machine.rs
+@@ -102,6 +102,7 @@ const TERM_FRAME: Duration = Duration::from_millis(33);
+ 
+ /// Scrutation du PIT (`Pc::pit_poll`) : écart maximal entre deux lectures
+ /// d'une même série, durée de série avant de céder, temps cédé par lecture.
++static IRQ0_COUNT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+ const PIT_POLL_GAP: Duration = Duration::from_micros(100);
+ const PIT_POLL_AFTER: Duration = Duration::from_millis(2);
+ const PIT_POLL_SLEEP: Duration = Duration::from_micros(100);
+@@ -1183,6 +1184,18 @@ impl<B: Backend> Pc<B> {
+         let masked = self.pic.borrow().irq0_masked();
+         if pit.take_irq0(now, masked) {
+             self.pic.borrow_mut().raise(0);
++            IRQ0_COUNT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
++        }
++        // Mesure temporaire (BARE86_IRQ_DEBUG=1) : cadence réelle de l'IRQ 0 et période programmée, par 5 s.
++        if std::env::var_os("BARE86_IRQ_DEBUG").is_some() {
++            static T: std::sync::Mutex<Option<Instant>> = std::sync::Mutex::new(None);
++            let mut t = T.lock().unwrap();
++            let t0 = *t.get_or_insert(now);
++            if now - t0 >= Duration::from_secs(5) {
++                let n = IRQ0_COUNT.swap(0, std::sync::atomic::Ordering::Relaxed);
++                eprintln!("[irq] pit irq0 {:.0}/s | irq0 period {:?}", n as f64 / (now - t0).as_secs_f64(), pit.irq0_period());
++                *t = Some(now);
++            }
+         }
+         let mut rtc = self.rtc.borrow_mut();
+         if rtc.take_irq(now) {
