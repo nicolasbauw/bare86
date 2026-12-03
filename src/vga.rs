@@ -199,25 +199,69 @@ pub enum Access {
     Emulated,
 }
 
-/// Retard maximal, après le début de l'impulsion de synchronisation verticale, avec lequel on
-/// recale la date que voit le minuteur (au-delà, le programme a vraiment été retardé).
+/// Retard maximal, après le début de l'impulsion de synchronisation verticale, avec lequel une
+/// lecture de 3DAh qui ne suit pas une scrutation recale la date que voit le minuteur (au-delà,
+/// le programme a vraiment été retardé).
 const EDGE_PEG_MAX_NS: u128 = 150_000;
-/// Fenêtre, après la lecture qui a vu le front, où le minuteur montre la date du front.
-const EDGE_PEG_WINDOW: Duration = Duration::from_micros(100);
-/// Dernier front montant de l'impulsion verticale vu par le programme : (date du front, date de la lecture).
-static EDGE: std::sync::Mutex<Option<(Instant, Instant)>> = std::sync::Mutex::new(None);
+/// Bornes de la chaîne qui suit la lecture du front (`timer_now`) : délai réel depuis cette
+/// lecture, nombre d'accès au minuteur.
+const EDGE_CHAIN_MAX: Duration = Duration::from_millis(1);
+const EDGE_CHAIN_ACCESSES: u32 = 16;
 
-/// Date que voit le minuteur 8254 à `now` : pour les accès qui suivent de peu la lecture de 3DAh qui
-/// a vu le front montant du retour vertical, la date de ce front. Un programme qui mesure la
-/// période du balayage (arme le minuteur sur un front, le relit sur le suivant) trouve ainsi
-/// toujours la même valeur, comme sur un PC où la scrutation prend une microseconde ; ici chaque
-/// lecture de 3DAh coûte une sortie de VM (≈ 10 µs) et la période mesurée variait de ± 40 µs
-/// (la démo MISG, qui refuse un écart, déclarait ne pas pouvoir se synchroniser).
-pub fn timer_now(now: Instant) -> Instant {
-    match *EDGE.lock().unwrap() {
-        Some((edge, seen)) if now >= seen && now - seen < EDGE_PEG_WINDOW => edge,
-        _ => now,
+/// Front montant de l'impulsion verticale vu par le programme.
+struct Edge {
+    /// Date du front.
+    at: Instant,
+    /// Date de la lecture de 3DAh qui l'a vu.
+    seen: Instant,
+    /// Accès au minuteur servis depuis à la date du front.
+    accesses: u32,
+}
+
+#[derive(Default)]
+struct Chain {
+    edge: Option<Edge>,
+    /// Aucun accès à un autre port que le minuteur et l'état VGA depuis la dernière lecture
+    /// de l'état.
+    unbroken: bool,
+}
+
+thread_local! {
+    /// Propre au thread du vCPU (les tests font tourner plusieurs machines en parallèle).
+    static CHAIN: std::cell::RefCell<Chain> = std::cell::RefCell::default();
+}
+
+/// Accès à un port, vu par le bus avant le périphérique : tout autre port que le minuteur
+/// (40h–43h, 61h) et l'état VGA rompt la chaîne de `timer_now`.
+pub fn port_access(port: u16) {
+    if !matches!(port, 0x40..=0x43 | 0x61 | 0x3BA | 0x3DA) {
+        CHAIN.with_borrow_mut(|c| {
+            c.edge = None;
+            c.unbroken = false;
+        });
     }
+}
+
+/// Date que voit le minuteur 8254 à `now` : pour les accès qui suivent la lecture de 3DAh qui a vu
+/// le front montant du retour vertical, sans autre port entre eux (au plus `EDGE_CHAIN_ACCESSES`,
+/// dans `EDGE_CHAIN_MAX`), la date de ce front. Un programme qui mesure la période du balayage
+/// (arme le minuteur sur un front, le relit sur le suivant) trouve ainsi toujours la même valeur,
+/// comme sur un PC où la scrutation prend une microseconde ; ici chaque accès coûte une sortie de
+/// VM (≈ 10 µs, parfois 50) et la période mesurée variait de ± 40 µs (la démo MISG, qui refuse un
+/// écart, déclarait ne pas pouvoir se synchroniser). Le lecteur MIDAS (coredump) exige deux
+/// mesures égales à ± 1 µs ; une fenêtre fixe de 100 µs après le front ne couvrait pas ses trois
+/// écritures sur un hôte chargé (plein écran 4K) : « Unable to synchronize to display refresh ».
+pub fn timer_now(now: Instant) -> Instant {
+    CHAIN.with_borrow_mut(|c| match &mut c.edge {
+        Some(e) if now >= e.seen && now - e.seen < EDGE_CHAIN_MAX && e.accesses < EDGE_CHAIN_ACCESSES => {
+            e.accesses += 1;
+            e.at
+        }
+        _ => {
+            c.edge = None;
+            now
+        }
+    })
 }
 
 pub struct Vga {
@@ -634,13 +678,15 @@ impl Vga {
         let vblank = line >= visible;
         let vsync = vsync_lines.contains(&line);
         // Front montant vu par le programme : date réelle de l'impulsion, que le minuteur
-        // montre pour les accès qui suivent aussitôt (`edge_time`).
+        // montre pour les accès qui suivent aussitôt (`timer_now`). Vu en retard au fil d'une
+        // scrutation (rien d'autre que l'état et le minuteur depuis la lecture précédente) :
+        // le retard vient de l'hôte, le front est daté quand même.
+        let polling = CHAIN.with_borrow_mut(|c| std::mem::replace(&mut c.unbroken, true));
         if vsync && !self.last_vsync {
             let since = (line - vsync_lines.start) * LINE_NS + t % LINE_NS;
-            if since < EDGE_PEG_MAX_NS {
-                let edge = now - Duration::from_nanos(since as u64);
-                *EDGE.lock().unwrap() = Some((edge, now));
-            }
+            let edge = (since < EDGE_PEG_MAX_NS || (polling && since < EDGE_CHAIN_MAX.as_nanos()))
+                .then(|| Edge { at: now - Duration::from_nanos(since as u64), seen: now, accesses: 0 });
+            CHAIN.with_borrow_mut(|c| c.edge = edge);
         }
         self.last_vsync = vsync;
         let hblank = t % LINE_NS >= LINE_NS - HBLANK_NS;
@@ -1033,6 +1079,31 @@ mod tests {
         // Un changement de mode remet le DAC à 6 bits.
         v.set_mode(0x13, false);
         assert!(!v.dac8);
+    }
+
+    /// Le minuteur reste à la date du front vu par une scrutation de 3DAh malgré un retard de
+    /// l'hôte (MIDAS : trois écritures au PIT après le front), jusqu'à l'accès à un autre port.
+    #[test]
+    fn timer_pegs_to_vsync_edge_until_other_port() {
+        let mut v = Vga::new().unwrap();
+        port_access(0x3C8);
+        let deadline = Instant::now() + Duration::from_millis(100);
+        while v.status() & 8 != 0 {
+            assert!(Instant::now() < deadline);
+        }
+        while v.status() & 8 == 0 {
+            assert!(Instant::now() < deadline);
+        }
+        let seen = Instant::now();
+        std::thread::sleep(Duration::from_micros(300));
+        port_access(0x43);
+        let edge = timer_now(Instant::now());
+        assert!(edge <= seen);
+        port_access(0x40);
+        assert_eq!(timer_now(Instant::now()), edge);
+        port_access(0x3C8);
+        let now = Instant::now();
+        assert_eq!(timer_now(now), now);
     }
 
     #[test]

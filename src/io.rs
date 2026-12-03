@@ -51,6 +51,7 @@ impl IoBus {
     /// `data` : un ou plusieurs accès de `size` octets (instruction de chaîne).
     pub fn read(&mut self, port: u16, size: u8, data: &mut [u8]) {
         let size = size.clamp(1, 4);
+        crate::vga::port_access(port);
         for chunk in data.chunks_mut(usize::from(size)) {
             let v = match self.find(port) {
                 Some(d) => d.read(port, size),
@@ -66,6 +67,7 @@ impl IoBus {
 
     pub fn write(&mut self, port: u16, size: u8, data: &[u8]) {
         let size = size.clamp(1, 4);
+        crate::vga::port_access(port);
         for chunk in data.chunks(usize::from(size)) {
             let mut b = [0u8; 4];
             b[..chunk.len()].copy_from_slice(chunk);

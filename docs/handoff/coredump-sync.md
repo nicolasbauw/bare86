@@ -23,6 +23,47 @@ Signature de l'échec : la minuterie PIT (IRQ 0) reste à la période par défau
 - **Essai raté** : seuil de 0,5 ms pour 3DAh (commit 8a11922, annulé par 62c1a19) : CPU 28 % → 18 %, MAIS échecs de synchro 1/48 → 8/48 (12 essais × 4 séries). La mesure du retour par MIDAS est donc sensible à la veille pendant la boucle de lecture de 3DAh. Non-régression CD 27 (29 éléments, statuts et écrans noirs) et 191 tests : sans signal sur ce défaut.
 - Profil par IP (`BARE86_PROFILE_IP=1`) : trompeur (échantillonne aux sorties) ; boucle d'attente à 0x17C6B2 (`in al,dx / test al,8 / je`, attente du pic de synchro) ; port 70h/71h ≈ 1 000 accès/s (RTC) ; 3DAh dominant.
 
+## Résultat (session Opus, 2026-12-03 soir ; non commité)
+- **Mesure de MIDAS** (tmrGetScrSync, fichier 0x2093C de COREDUMP.EXE) : par essai, attend un front de vsync (bit 3 de 3DAh),
+  PIT canal 0 en mode 3, compte 0 (`out 43h,36h ; out 40h,0 ; out 40h,0`), attend le front suivant, verrouille et lit
+  (`out 43h,0 ; in 40h ×2`) ; deux fois. Rejet si les deux mesures diffèrent de plus de ±2 comptes (≈ ±1 µs en mode 3),
+  puis il faut deux essais concordants ; 4 essais au plus.
+- **Cause** : `timer_now` figeait le minuteur au front seulement 100 µs (temps réel) après la lecture du front. Une sortie
+  de VM coûte ~10 µs, parfois 30–60 µs : la 3e écriture au PIT tombait parfois au-delà (vu : 105 µs → 7C10h au lieu de
+  7B00h). Sur un hôte chargé (compositeur en plein écran 4K), c'est presque toujours. Reproduit : délai artificiel de
+  40 µs par écriture au PIT → ancien 6/6 échecs, nouveau 0/6 (et 0/4 à 200 µs).
+- **Correctif** (src/vga.rs, src/io.rs) : « chaîne » au lieu de la fenêtre : le minuteur reste à la date du front tant que
+  le programme n'accède qu'au PIT (40h–43h, 61h) et à l'état VGA (au plus 16 accès au PIT, 1 ms) ; tout autre port
+  (vu par `IoBus`) la rompt. Un front vu en retard au fil d'une scrutation (rien d'autre que 3DAh/PIT depuis la lecture
+  précédente) est daté quand même, jusqu'à 1 ms. État par thread (`thread_local`). Test `timer_pegs_to_vsync_edge_until_other_port`.
+- **CPU** : seuil de veille de 3DAh repris à 0,5 ms (8a11922) par-dessus : 38–43 % → 25–27 % d'un cœur (40 s, fenêtre).
+- **Taux d'échec** (binaire final) : 1/24 fenêtre, 0/12 plein écran, 0/12 plein écran + délai 40 µs, 0/45 tracés.
+  Les 2 échecs résiduels vus (1/24 chacun) sont tombés pendant un balayage du CD 27 en parallèle (forte charge) ;
+  cause non capturée (pistes : pause de l'hôte > 1 ms, ou impulsion vsync de 318 µs ratée après un réveil tardif).
+- Non-régression : 192 tests ; CD 27 (29 éléments, 60 s) HEAD contre correctif et contre correctif + 0,5 ms : identiques.
+- Traces : `git apply docs/handoff/sync-trace.patch` (sur le correctif) + `BARE86_SYNC_DEBUG=1` : fronts (retard,
+  scrutation, figé ou non) et accès au PIT (délai depuis le front).
+- Essai de l'utilisateur : la synchro fonctionne. Restaient : (1) gel du vaisseau, (2) ralentissement en plein écran.
+
+## Suite : ralentissement en plein écran (corrigé, à confirmer chez l'utilisateur)
+- MIDAS arme l'IRQ 0 ~0,5 ms avant la vsync (compte 402Ch) et l'attend dans l'ISR : une IRQ en retard de plus de
+  0,5 ms lui fait perdre une trame (musique et démo ralentissent). Mesure (patch temporaire `BARE86_LAT`) : 15–35 IRQ 0
+  sur ~550 en retard de plus de 0,5 ms par tranche de 5 s, et des réveils de `vga_poll` en retard jusqu'à 1,1 ms.
+- Cause : état C3 du Ryzen AI 9 (sortie annoncée 350 µs) pendant les sommeils de quelques ms ; `sleep` de 2–12 ms :
+  p99 du retard 0,6–0,9 ms, max 1 ms. Plein écran : hôte plus au repos, d'où pire (hypothèse).
+- Correctif : `timer::sleep_until` (dernières 1,5 ms dormies par tranches de 250 µs), utilisé par `wait_until` et
+  `vga_poll`. Retards > 0,5 ms : 2–5 par 5 s. CPU +1 à 3 points (~27 %).
+
+## Gel du vaisseau (non résolu)
+- Planches comparées à la référence (`dos-demos/videos/coredump/reference.webm` sur le disque externe) : jusqu'à ~1:08
+  les poses du vaisseau suivent la référence ; de 1:08 à 1:14, notre animation joue en ~5 s les poses de 1:16–1:26 de la
+  référence, puis le vaisseau est parti et les astéroïdes figent jusqu'à la coupe (1:28, calée sur la musique).
+- À 70 MIPS, le vaisseau dure ~32 s comme dans la référence (mais tout est décalé de ~8 s) ; à 100 et 200, ~22 s.
+- Écartés : IRQ 8 de la RTC (aucune ; 70h/71h = masquage NMI de DOS/4GW), compteur du BIOS (18,0 tics/s stable),
+  cadence de l'IRQ 0 (~127/s stable), attentes de vsync par seconde (~195 stable).
+- Piste suivante : trouver l'horloge d'animation dans le code de la démo (variable incrémentée par image ou par
+  callback MIDAS, ou position du module), et ce qui l'accélère vers 1:08.
+
 ## Pistes (hypothèses, non vérifiées)
 1. MIDAS (de mémoire, à vérifier dans le désassemblage) mesure plusieurs périodes de retour entre deux fronts de 3DAh avec le compteur 0 du PIT et rejette si l'écart dépasse un seuil. Bare86 a déjà `timer_now`/`EDGE` (src/vga.rs ~l.205–225) qui « fige » la date du minuteur pour les lectures qui suivent de peu le front (démo MISG). Chercher pourquoi cela ne suffit pas pour COREDUMP : veille (`std::thread::sleep`) qui retarde la lecture du front de plus de `EDGE_PEG_WINDOW` (100 µs) ; jitter de réveil ; IRQ RTC/PIT injectée entre le front et la lecture du compteur.
 2. Plein écran : un démarrage plus lent/instable (changement de mode du compositeur 4K) pendant la fenêtre de mesure de MIDAS ; vérifier si la mesure se fait pendant le chargement et si le vCPU y est retardé (temps de réveil de `wait_until`/`heartbeat`).

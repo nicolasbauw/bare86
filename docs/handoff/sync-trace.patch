@@ -1,0 +1,25 @@
+--- a/src/vga.rs	2026-12-03 20:59:30.289869165 +0100
++++ b/src/vga.rs	2026-12-03 20:59:30.302666447 +0100
+@@ -252,6 +252,12 @@
+ /// mesures égales à ± 1 µs ; une fenêtre fixe de 100 µs après le front ne couvrait pas ses trois
+ /// écritures sur un hôte chargé (plein écran 4K) : « Unable to synchronize to display refresh ».
+ pub fn timer_now(now: Instant) -> Instant {
++    if std::env::var_os("BARE86_SYNC_DEBUG").is_some() {
++        CHAIN.with_borrow(|c| match &c.edge {
++            Some(e) => eprintln!("[sync] pit seen+{:?} n={}", now.saturating_duration_since(e.seen), e.accesses),
++            None => eprintln!("[sync] pit unpegged"),
++        });
++    }
+     CHAIN.with_borrow_mut(|c| match &mut c.edge {
+         Some(e) if now >= e.seen && now - e.seen < EDGE_CHAIN_MAX && e.accesses < EDGE_CHAIN_ACCESSES => {
+             e.accesses += 1;
+@@ -686,6 +692,9 @@
+             let since = (line - vsync_lines.start) * LINE_NS + t % LINE_NS;
+             let edge = (since < EDGE_PEG_MAX_NS || (polling && since < EDGE_CHAIN_MAX.as_nanos()))
+                 .then(|| Edge { at: now - Duration::from_nanos(since as u64), seen: now, accesses: 0 });
++            if std::env::var_os("BARE86_SYNC_DEBUG").is_some() {
++                eprintln!("[sync] edge since={since}ns polling={polling} pegged={}", edge.is_some());
++            }
+             CHAIN.with_borrow_mut(|c| c.edge = edge);
+         }
+         self.last_vsync = vsync;
