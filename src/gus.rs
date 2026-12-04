@@ -36,6 +36,9 @@ pub const IRQ: u8 = 7;
 pub const ULTRASND: &str = "240,3,3,7,7";
 
 const RAM_SIZE: usize = 1024 * 1024;
+/// Plus long délai d'une IRQ entre la sélection d'un registre (ou d'une voix) et l'accès à sa
+/// valeur (`holds_irq`).
+const SELECT_HOLD: Duration = Duration::from_micros(50);
 const VOICES: usize = 32;
 const MIN_VOICES: u8 = 14;
 /// Positions des voix : 9 bits de fraction.
@@ -156,6 +159,8 @@ pub struct Gus {
     voice: Option<usize>,
     voice_index: u8,
     selected: u8,
+    /// Sélection (3x2 ou 3x3) pas encore suivie d'un accès à la valeur (3x4, 3x5) : depuis quand.
+    select_open: Option<Instant>,
     data: u16,
     dram_addr: u32,
     dma_ctrl: u8,
@@ -214,6 +219,7 @@ impl Gus {
             voice: None,
             voice_index: 0,
             selected: 0,
+            select_open: None,
             data: 0,
             dram_addr: 0,
             dma_ctrl: 0,
@@ -316,6 +322,16 @@ impl Gus {
     // ---- Minuteries ----
 
     /// Prochaine échéance d'une minuterie qui compte.
+    /// Une IRQ doit attendre : la voix ou le registre vient d'être choisi, sa valeur pas encore
+    /// lue ni écrite. Le gestionnaire de SMEGMA (WIR97) choisit les registres de sa minuterie sans
+    /// rétablir la sélection : une IRQ servie entre la sélection et la valeur détournait celle-ci
+    /// (3 pour l'arrêt d'une voix) vers la commande des minuteries (45h), qui coupait l'IRQ de la
+    /// minuterie : musique et démo arrêtées. L'IRQ n'est injectée qu'aux sorties de la VM, dont
+    /// ces accès sont la plupart pendant que la musique se prépare. Bornée à `SELECT_HOLD`.
+    pub fn holds_irq(&self, now: Instant) -> bool {
+        self.select_open.is_some_and(|t| now.saturating_duration_since(t) < SELECT_HOLD)
+    }
+
     pub fn next_due(&self) -> Option<Instant> {
         self.timers.iter().filter_map(|t| t.due).min()
     }
@@ -546,6 +562,9 @@ impl Gus {
     }
 
     fn read_port(&mut self, port: u16, word: bool) -> u16 {
+        if matches!(port.wrapping_sub(BASE), 0x104 | 0x105) {
+            self.select_open = None;
+        }
         match port.wrapping_sub(BASE) {
             0x006 => u16::from(self.irq_status),
             0x008 => {
@@ -581,6 +600,11 @@ impl Gus {
     }
 
     fn write_port(&mut self, port: u16, val: u16, word: bool) {
+        match port.wrapping_sub(BASE) {
+            0x102 | 0x103 => self.select_open = Some(Instant::now()),
+            0x104 | 0x105 => self.select_open = None,
+            _ => {}
+        }
         match port.wrapping_sub(BASE) {
             0x000 => {
                 self.mix = val as u8;
@@ -775,6 +799,23 @@ mod tests {
 
     /// Détection classique : écriture puis relecture de la mémoire de la
     /// carte par 3x7 après remise à zéro.
+    /// Pas d'IRQ entre la sélection d'un registre et sa valeur, ni au-delà de `SELECT_HOLD`.
+    #[test]
+    fn irq_held_between_select_and_value() {
+        let mut g = Gus::new();
+        let now = Instant::now();
+        assert!(!g.holds_irq(now));
+        g.write_port(BASE + 0x102, 3, false);
+        g.write_port(BASE + 0x103, 0x00, false);
+        assert!(g.holds_irq(Instant::now()));
+        assert!(!g.holds_irq(Instant::now() + SELECT_HOLD));
+        g.write_port(BASE + 0x105, 0x03, false);
+        assert!(!g.holds_irq(Instant::now()));
+        g.write_port(BASE + 0x103, 0x8F, false);
+        g.read_port(BASE + 0x105, false);
+        assert!(!g.holds_irq(Instant::now()));
+    }
+
     #[test]
     fn dram_peek_poke() {
         let mut g = Gus::new();

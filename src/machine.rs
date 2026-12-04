@@ -1454,6 +1454,12 @@ impl<B: Backend> Pc<B> {
             return Ok(());
         }
         let pending = self.pic.borrow().pending().is_some();
+        // Ni entre la sélection d'un registre de la GUS et sa valeur (`Gus::holds_irq`) : servie
+        // à la sortie suivante, l'accès à la valeur.
+        if pending && self.gus.as_ref().is_some_and(|g| g.borrow().holds_irq(Instant::now())) {
+            self.vm.request_irq_window(false);
+            return Ok(());
+        }
         if pending && self.vm.can_inject() {
             let ack = self.pic.borrow_mut().acknowledge();
             if let Some(vector) = ack {
