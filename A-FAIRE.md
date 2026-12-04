@@ -65,6 +65,7 @@ Règles : un point repoussé s'ajoute ICI (plus dans une section du SUIVI) ; un 
   (cyan/vert : palette ?), warpglid (noir). → `docs/scope-cd.txt`, SUIVI « CD 35 terminé ».
 - **Win32 à une scène du CD 51 (scene.org)** : 23 démos (ai_origi, randomruk, ast-beta, china, p2501…). → SUIVI,
   « sceneorg_cd51 balayé ».
+- **taz_tac2-final** (Trax 2K, intro 64k, CD 57) : sort en 1 s la plupart du temps (une fois sur six : 61 s, 12 captures), avec l'ancienne comme la nouvelle `SB16.DLL`. → SUIVI, CD 28, « Seconde non-régression ».
 - **Instables d'un essai à l'autre** (même installation) : kfresnel_final, kprincefinal (noirs par intermittence),
   ducktrination, plastique, tings33d, bitwise-array, history, kvasigen, taste. Cause inconnue (minutage ?).
 - **Limites connues du fork** : messages à handle coupé sur 16 bits non récupérés hors `WM_ERASEBKGND` ; `WM_QUIT`
