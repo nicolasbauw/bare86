@@ -76,10 +76,15 @@ difference is under the hood, and shows with demanding late-90s games.
   DirectSound and GDI. HX is taken from the game's `PATH` or `C:\HX`; if there
   is none, Bare86 downloads the official HXRT and HXGUI 2.23 archives once
   (with `curl`, SHA-256 checked) into `~/.local/share/bare86/HX` and shows it
-  as drive Z:. It then replaces seven of its files (`DPMILD32.EXE`, the PE
-  loader; `DGDI32.DLL`, the GDI emulation; `DUSER32.DLL`, the USER32 emulation;
-  `VESA32.DLL`, `WINMM.DLL`, `OLE32.DLL` and `COMCTL32.DLL`, which gained functions that demos import) with those of
-  [a fork of HX](https://github.com/nicolasbauw/HX) (same download rules). The
+  as drive Z:. It then replaces twelve of its files with those of
+  [a fork of HX](https://github.com/nicolasbauw/HX) (same download rules):
+  `DPMILD32.EXE`, the PE loader; `DGDI32.DLL`, the GDI emulation; `DUSER32.DLL`,
+  the USER32 emulation; `DKRNL32.DLL`, the KERNEL32 emulation; `DDDRAW.DLL` and
+  `DSOUND.DLL`, DirectDraw and DirectSound; `WINMM.DLL` and `SB16.DLL`, the
+  wave output and its Sound Blaster driver; `VESA32.DLL`, `OLE32.DLL`,
+  `COMCTL32.DLL` and `VERSION.DLL`, which gained functions that demos import.
+  It adds three that HX does not have: `MSVFW32.DLL`, `AVIFIL32.DLL` and
+  `WININET.DLL`. The
   loader maps the executable's own header, without which programs packed with
   Petite 2.3 stop with “This file has been tampered with”. The GDI emulation
   fixes `SetDIBits` and `StretchDIBits`, scales `StretchBlt`/`StretchDIBits`
