@@ -1944,8 +1944,9 @@ impl<B: Backend> Pc<B> {
                 crate::debug::disassemble(self.vm.mem(), cpu.seg[1].selector, cpu.ip as u16, 4)
             };
             let screen = bios::screen_text(self.vm.mem()).join("\n");
+            let dump = std::env::var("BARE86_DUMP").map(|s| crate::debug::dump_spec(&cpu, self.vm.mem(), &s)).unwrap_or_default();
             return Err(format!(
-                "time limit reached\n{}\n{}\n{:?}\nscreen:\n{}",
+                "time limit reached\n{}\n{}\n{dump}{:?}\nscreen:\n{}",
                 crate::debug::format_regs(&cpu),
                 code.join("\n"),
                 self.stats,

@@ -183,6 +183,20 @@ pub fn format_segs(c: &Cpu) -> String {
 }
 
 /// Vidage hexadécimal de `bytes` (`None` : page absente) à partir de `at`.
+/// Mémoire invitée demandée par `BARE86_DUMP=adresse:longueur,…` (hexadécimal, adresses linéaires), pour le rapport de `--limit`.
+pub fn dump_spec(cpu: &Cpu, mem: &GuestMem, spec: &str) -> String {
+    let mut out = String::new();
+    for item in spec.split(',') {
+        let (a, n) = item.split_once(':').unwrap_or((item, "40"));
+        let (Ok(lin), Ok(n)) = (u32::from_str_radix(a.trim_start_matches("0x"), 16), usize::from_str_radix(n, 16)) else { continue };
+        for (row, chunk) in read_linear(cpu, mem, lin, n).chunks(16).enumerate() {
+            let hex: Vec<String> = chunk.iter().map(|b| b.map_or("??".to_string(), |x| format!("{x:02X}"))).collect();
+            out += &format!("{:08X}  {}\n", lin.wrapping_add(row as u32 * 16), hex.join(" "));
+        }
+    }
+    out
+}
+
 fn hexdump(at: u32, bytes: &[Option<u8>]) {
     for (row, chunk) in bytes.chunks(16).enumerate() {
         let hex: Vec<String> = chunk.iter().map(|b| b.map_or("??".to_string(), |x| format!("{x:02X}"))).collect();
