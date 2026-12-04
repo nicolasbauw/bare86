@@ -1,0 +1,108 @@
+# Bare86 — points ouverts et correctifs repoussés
+
+Liste centrale (ouverte le 2026-12-04, à la demande de l'utilisateur) de ce qui reste à faire, dispersé jusqu'ici dans
+`SUIVI-RECHERCHE-DEMOS.md` (« SUIVI »), `docs/JOURNAL.md` (« JOURNAL »), `docs/scope-cd.txt` (lignes `!`) et les
+`todo-cdNN.txt` des dossiers `scan-cdNN/`. Une ligne par point : symptôme, piste, renvoi vers la source (chercher le
+nom de la démo ou le titre de section cité). Le détail reste dans la source ; ici on ne garde que l'état.
+
+Règles : un point repoussé s'ajoute ICI (plus dans une section du SUIVI) ; un point réglé est retiré d'ici et noté
+« RÉGLÉ » dans la source. Ne traiter ces points que sur demande.
+
+## 1. Correctifs repoussés (décidés « plus tard »)
+
+- **`--sb pro2` + WINMM de HX (chemin 8 bits)** : FUSED plante dans `winmm.dll+2161`. Piste lue dans la source, non
+  testée : `WriteToSndBuffer2` (`SrcEmu/WINMM/WAVEOUT.ASM`) soustrait `reserved` deux fois. Touche toute SB Pro avec un
+  programme 16 bits. → SUIVI, « CD 28 revu à la main », FUSED.
+- **SD_COLF** (CD 28) : triple faute ou gel sur le starfield ≈ 1 fois sur 2 ; `INT F4h…FEh` puis DOS/4GW 2001 exception
+  0Dh. Insensible à `--no-gus`, `--mips`, `--no-jit`, `--no-pit-yield`. « Debug de fin de projet ». → SUIVI, CD 28.
+- **Second Reality, triple faute rare** : même famille que SD_COLF, même échéance. → SUIVI, CD 28 (décision commune).
+- **Bridage `--mips` pondéré** (x87, écritures VRAM) : à coût égal, 200 MIPS vont trop vite en 3D (coredump réglé à 50
+  en attendant). → JOURNAL, « Questions ouvertes ».
+
+## 2. Émulation (Bare86)
+
+- **GUS en dur à 220h** (CNT-OOC, CD 29) : Bare86 la place à 240h ; option de port de base. → `docs/scope-cd.txt`.
+- **orthicon « grayscale mode »**, mode 7 « (Grayscale) » d'anataus : vérifier les attributs VBE 4F01h
+  (`write_mode_info`). → SUIVI, « Rescan des démos à une scène ».
+- **reflex / in64** (même `demo.exe`) : figés sur « loading » 500 s sous HDPMI32. → même section.
+- **korruptio, wamma « hei lopeta »** (PMODE/W, moteur usmp) : triple faute après « parts » ; exception 0Eh avec
+  `--dpmi`. → SUIVI, « Rattrapage des 27 éléments ».
+- **CLEANER** (CD 29/33) : diaporama ANSI bloqué sur le logo Fire Dream. → `docs/scope-cd.txt`.
+- Démos DOS isolées relevées pendant les balayages (HJB_NEON, ATMOZ2 `INT 6Ch AX=0005h`, SYS4KX, RESNOW, MINDCTRL
+  `F000:E862`, SNS_7GFN, HYPNO2 0 capture retenue, WIPE_N64 à comparer à sa vidéo de référence) : → SUIVI, chercher le
+  nom de chaque démo.
+- **INT 10h AH=6Fh**, IRQ 2–7 par défaut / `40:8E`, `INT 68h AX=4300h` (hypothèse VBE/AF probablement fausse) : petits
+  manques du BIOS. → SUIVI (« À instruire : INT 68h ») et JOURNAL.
+- **Avertissement MIDAS** « Unable to synchronize to display refresh » : à revérifier depuis le réglage du retour
+  vertical. → SUIVI.
+- **Shell intégré** : CHOICE, XCOPY, redirections pour les `.BAT` des démos ; `DIR`/`COPY` affichent les noms OEM
+  (≥ 80h) en UTF-8 avec remplacement (cosmétique). → SUIVI, CD 28 (HLC-JRM).
+- **Noms OEM** : d'autres démos extraites d'archives à noms accentués ont pu échouer comme HLC-JRM (chercher « fichier
+  introuvable » sur un nom avec un octet ≥ 80h dans les balayages). → SUIVI, CD 28.
+- **Démos dépendantes de la vitesse** (R_TV, immort, MISG, AGENTO…) : profils `--mips` en attendant le bridage pondéré.
+- **Précalculs « interminables »** : d'autres démos peuvent relever de `--no-pit-yield` (`--stats` : `pit_yields` ≈
+  lectures de 040h). → SUIVI, « CD 29 terminé ».
+- **Mémoire vidéo passée à 16 Mo** : aucun balayage DOS refait depuis (à surveiller). → SUIVI, « DirectDraw, palettes ».
+- **Restes mineurs du JOURNAL** (point 6) : polices chargées par les programmes, 8×8/8×14 ; Keen 4 sans EMS (détection
+  `EMMXXXX0`) ; changement de CD à chaud non vu par UDVD2/SHSUCDX ; D: vide au lieu de « non prêt » après éjection.
+
+## 3. Programmes Windows (HX, wine9x, opengl32)
+
+- **Direct3D** : lbt (2e périphérique D3D sur le même DirectDraw, refusé par Wine) ; neveragain trop rapide (Flip sans
+  `SwapBuffers` : pas de cadence) ; rzr-fn2 (triple faute intermittente) ; Direct3D 8 (`d3d8.dll`, ≈ 15–22 démos) via
+  wined8 à mesurer démo par démo. → SUIVI, « Chantier Direct3D », « VBO et WM_PAINT », « Retained mode ».
+- **stars** (Lobotomia, CD 64) : `dkrnl32: exception C000001D` (instruction illégale), non instruit. → SUIVI, « Releases
+  et GLSL par défaut ».
+- **flush** : « Simm has caused an illegal exception » vers 86 s. → SUIVI, « Chantier Direct3D » (non-régression).
+- **DINPUT8** absente (2 démos) ; **DirectSoundCreate8** absente (pirtual). → SUIVI, « Les 21 sorties muettes ».
+- **Sorties muettes / plantages non élucidés** : 3s-h3o (quitte après `ChangeDisplaySettings`), cnf-style (C0000005
+  dans DKRNL32), oror-faded (écran d'accueil MFC sans bouton), scwarzbild et plastorama2000 (gestionnaire SEH à 0xE3),
+  level2 (« not a valid 3D Studio r4 mesh »), solids (C0000005 à +E047), bh-02 (assertion `_filbuf.c`, noms « ä »),
+  paradox2001 `604.exe` (écran noir), jx_exinf (noir avec notre DUSER32 : contrôles de la boîte de réglages ?),
+  rzr-mind (DirectDraw par `LoadLibrary`, reste sur le bureau), newgen_backthen (rappel Zxx de FMOD jamais appelé),
+  07-6thjune (`fmod.dll+2182A`), houston/… à revoir. → SUIVI, sections « Chantier Windows ».
+- **CD 35** : entry038 (OpenGL op3dfx noir), Venom 3dfx Demo (DirectX 5, sort en 8 s), couleurs des démos IXALANCE
+  (cyan/vert : palette ?), warpglid (noir). → `docs/scope-cd.txt`, SUIVI « CD 35 terminé ».
+- **Win32 à une scène du CD 51 (scene.org)** : 23 démos (ai_origi, randomruk, ast-beta, china, p2501…). → SUIVI,
+  « sceneorg_cd51 balayé ».
+- **Instables d'un essai à l'autre** (même installation) : kfresnel_final, kprincefinal (noirs par intermittence),
+  ducktrination, plastique, tings33d, bitwise-array, history, kvasigen, taste. Cause inconnue (minutage ?).
+- **Limites connues du fork** : messages à handle coupé sur 16 bits non récupérés hors `WM_ERASEBKGND` ; `WM_QUIT`
+  rendu avant des messages postés plus tôt ; VBO agrandi qui change d'adresse ; `DrawIcon` ne dessine rien.
+- **DLL absentes restantes** : msvcp50, msvcrt40, mfc40, dplayx, glide3x (virhe), RPCRT4 (weediz), `uiconsoles.dll`
+  (tommy) ; Java de Microsoft (do_zen) hors de portée. `ChooseColorA`, ordinal 0x1A2 d'OLEAUT32 (une démo chacun).
+- **Après publication** : proposer les correctifs du fork à l'amont (HX, wine9x) ; mention du support Win32 dans le
+  README.
+
+## 4. Outils et balayages
+
+- **Lancer chaque exécutable** des archives à plusieurs exécutables (`exe-list-dos.tsv` traité par `scan-dos2` ; à
+  étendre au Win32 et aux CD suivants). → SUIVI, « Trous du balayage DOS ».
+- **Archives imbriquées** classées hors sujet (`AM98/in4k`, `MS98/demo`) à dépaqueter. → même section.
+- **Éléments plafonnés à 48 captures** à relancer ; doublons d'images médianes sur toute la collection. → même section.
+- **SFX** : tout balayage antérieur au correctif « dossier refait avant chaque réessai » peut avoir des captures
+  faussées. → SUIVI, « Suite du rattrapage ».
+- **Recherche CLIP + OCR** (remplace Gemma). → SUIVI, « Reconnaissance d'image sans jetons ».
+- **Optimisation CPU, seconde phase** (`cpu-profile.py` sur les plus chauds, causes par type). → SUIVI, « Trace de ce
+  qui pousse le CPU ».
+- **Catalogue des résultats** (`catalogue.jsonl`) et site de captures (non décidé). → SUIVI, « Catalogue des résultats ».
+- **Régénérer `data/profiles.txt`** (`tools/make-profiles.py`) après chaque CD ; profils de `scan-une-scene2` non
+  reportés.
+
+## 5. Démos à reprendre (recherche de la démo aux cochons)
+
+Ne s'y mettre que si la démo aux cochons reste introuvable (décision du 2026-11-25).
+- Plan CD par CD : SUIVI, « PLAN DE REPRISE » (CD 37, 28, 31, 33, 34, 40, 30, 32, puis 36, 38, 39) ; cas notés `!`
+  dans `docs/scope-cd.txt` (5 entrées « à confirmer ») ; `scan-cdNN/todo-cdNN.txt`.
+- Listes de démos à reprendre : SUIVI, « À REPRENDRE SI LA DÉMO AUX COCHONS… », « À reprendre plus tard (décidé le
+  2026-11-29) » (insanity, PHOENKY…), « sceneorg_cd51 » (menus DOS à chaîner), « sceneorg_cd61 et sceneorg_cd76 ».
+- Archives corrompues à chercher ailleurs : PHOENKY, NN97_64K, kohtuu_b, f_-_by_painkillers.
+- CD manquants (51, 61, 76 : scene.org fait pour 51, 61, 76 ; CD 24–26 ; CD 2003–2004) : SUIVI, « Trous dans la
+  collection », « Audit de complétude ».
+
+## 6. Fin de projet et idées
+
+- Processeur annoncé plus récent (`--cpu`), choix du type de cœur (`--cores`), IPX, machine « PC fin 90 » (image
+  FreeDOS), S3 Trio64/ViRGE et bus PCI, 3dfx Voodoo. → JOURNAL, points 4 bis, 5, 7.
+- Traduction des messages (seul `--help` est en anglais) ; publication sur crates.io et `--register-binfmt`. → JOURNAL.
+- Lanceur : pas encore essayé en vraie fenêtre. → JOURNAL, point 4.
