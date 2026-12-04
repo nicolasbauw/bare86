@@ -6,6 +6,7 @@
 //! un nom court généré (`LONGNO~1.TXT`), stable tant que le répertoire ne
 //! change pas. Les fichiers cachés hôtes (`.git`…) sont ignorés.
 
+use std::os::unix::ffi::OsStrExt;
 use std::path::{Path, PathBuf};
 
 use super::vfs::{self, Meta};
@@ -54,9 +55,27 @@ fn valid_char(c: u8) -> bool {
     c.is_ascii_uppercase() || c.is_ascii_digit() || c >= 0x80 || b"!#$%&'()-@^_`{}~".contains(&c)
 }
 
+/// Majuscules du DOS : ASCII et lettres accentuées de la page de code 437
+/// (« ö » 94h devient « Ö » 99h : `ALKU.MÖH` s'ouvre aussi par `alku.mäh`).
+fn oem_upper(s: &[u8]) -> Vec<u8> {
+    s.iter()
+        .map(|&c| match c {
+            0x81 => 0x9A,
+            0x82 => 0x90,
+            0x84 => 0x8E,
+            0x86 => 0x8F,
+            0x87 => 0x80,
+            0x91 => 0x92,
+            0x94 => 0x99,
+            0xA4 => 0xA5,
+            _ => c.to_ascii_uppercase(),
+        })
+        .collect()
+}
+
 /// Composant DOS en majuscules, tronqué en 8.3 comme le fait DOS.
 fn to_83(comp: &[u8]) -> Result<Vec<u8>, u16> {
-    let up = comp.to_ascii_uppercase();
+    let up = oem_upper(comp);
     let (base, ext) = match up.iter().position(|&c| c == b'.') {
         Some(i) => (&up[..i], &up[i + 1..]),
         None => (&up[..], &[][..]),
@@ -81,10 +100,12 @@ fn to_83(comp: &[u8]) -> Result<Vec<u8>, u16> {
     Ok(out)
 }
 
-/// Nom hôte vu par DOS s'il est déjà valide en 8.3.
-fn native_83(name: &str) -> Option<Vec<u8>> {
-    let up = name.as_bytes().to_ascii_uppercase();
-    if name == "." || name == ".." {
+/// Nom hôte vu par DOS s'il est déjà valide en 8.3. Les octets ≥ 80h ne sont
+/// admis que dans un nom qui n'est pas de l'UTF-8 (nom OEM d'une archive DOS) :
+/// un nom UTF-8 accentué reçoit un nom court généré.
+fn native_83(name: &[u8]) -> Option<Vec<u8>> {
+    let up = oem_upper(name);
+    if name == b"." || name == b".." {
         return None;
     }
     let (base, ext) = match up.iter().rposition(|&c| c == b'.') {
@@ -92,7 +113,8 @@ fn native_83(name: &str) -> Option<Vec<u8>> {
         None => (&up[..], &[][..]),
     };
     let fits = !base.is_empty() && base.len() <= 8 && ext.len() <= 3 && !(up.ends_with(b"."));
-    (fits && base.iter().chain(ext).all(|&c| valid_char(c) && c < 0x80)).then_some(up)
+    let oem = std::str::from_utf8(name).is_err();
+    (fits && base.iter().chain(ext).all(|&c| valid_char(c) && (oem || c < 0x80))).then_some(up)
 }
 
 /// Une entrée de répertoire hôte, avec son nom court.
@@ -112,7 +134,8 @@ pub fn list(dir: &Path) -> Vec<DirEntry> {
     // Les noms natifs d'abord, pour qu'un nom généré ne leur prenne pas leur place.
     let mut pending = Vec::new();
     for (name, path, meta) in names {
-        match native_83(&name) {
+        let raw = path.file_name().map_or(name.as_bytes(), |n| n.as_bytes());
+        match native_83(raw) {
             Some(s) if !taken.contains(&s) => {
                 taken.push(s.clone());
                 out.push(DirEntry { short: s, host: path, meta });
@@ -334,7 +357,8 @@ impl Drives {
 
     /// Entrée de `dir` désignée par un composant court ou long.
     fn find_long(dir: &Path, comp: &[u8]) -> Option<DirEntry> {
-        list(dir).into_iter().find(|e| e.short.eq_ignore_ascii_case(comp) || long_name(e).eq_ignore_ascii_case(comp))
+        let up = oem_upper(comp);
+        list(dir).into_iter().find(|e| e.short == up || long_name(e).eq_ignore_ascii_case(comp))
     }
 
     /// Répertoire hôte et noms courts des composants (qui doivent exister).
@@ -540,8 +564,8 @@ mod tests {
     fn names() {
         assert_eq!(to_83(b"readme.txt").unwrap(), b"README.TXT");
         assert_eq!(to_83(b"longfilename.text").unwrap(), b"LONGFILE.TEX");
-        assert_eq!(native_83("Doom.wad").unwrap(), b"DOOM.WAD");
-        assert!(native_83("long name.txt").is_none());
+        assert_eq!(native_83(b"Doom.wad").unwrap(), b"DOOM.WAD");
+        assert!(native_83(b"long name.txt").is_none());
         assert_eq!(&fcb_pattern(b"*.EXE"), b"????????EXE");
         assert_eq!(&fcb_pattern(b"A?C"), b"A?C        ");
         assert!(fcb_matches(&fcb_pattern(b"*.*"), b"README"));
@@ -570,6 +594,26 @@ mod tests {
         assert_eq!(d.resolve(b"D:\\X").err(), Some(ERR_INVALID_DRIVE));
         assert_eq!(d.resolve(b"\\NOPE\\X").err(), Some(ERR_PATH_NOT_FOUND));
         fs::remove_dir_all(&dir).unwrap();
+    }
+
+    /// Nom OEM d'une archive DOS (octet 99h, « Ö » en 437, invalide en UTF-8) :
+    /// visible de DOS, et ouvert avec la lettre minuscule (94h).
+    #[test]
+    fn oem_host_name() {
+        use std::ffi::OsStr;
+        let dir = std::env::temp_dir().join(format!("bare86-oem-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        fs::write(dir.join(OsStr::from_bytes(b"ALKU.M\x99H")), b"x").unwrap();
+        let mut d = Drives::new();
+        d.mount(2, dir.clone());
+        for p in [&b"C:\\ALKU.M\x99H"[..], b"alku.m\x94h"] {
+            match d.resolve(p) {
+                Ok(Target::Path { exists, .. }) => assert!(exists, "{p:?}"),
+                _ => panic!("{p:?}"),
+            }
+        }
+        let _ = fs::remove_dir_all(&dir);
     }
 
     #[test]

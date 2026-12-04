@@ -206,7 +206,8 @@ pub fn read_dir(dir: &Path) -> io::Result<Vec<(String, PathBuf, Meta)>> {
     Ok(fs::read_dir(dir)?
         .filter_map(|e| e.ok())
         .filter_map(|e| {
-            let name = e.file_name().into_string().ok()?;
+            // Nom non UTF-8 (octets OEM d'une archive DOS, « ALKU.M\x99H ») : gardé, vu de DOS par ses octets.
+            let name = e.file_name().to_string_lossy().into_owned();
             let meta = fs::metadata(e.path()).ok()?;
             Some((name, e.path(), Meta::host(&meta)))
         })
