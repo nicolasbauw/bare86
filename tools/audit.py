@@ -10,6 +10,7 @@ que des écrans d'erreur ou de configuration. Chaque élément reçoit des drape
   EARLY   rendu au DOS en moins de 20 s
   CPU     pic de plus de 0,9 cœur sur 0,5 s (champs cpu*, attente active de l'invité ?)
   STATIC  écran figé (attend une touche)
+  STUCK   son figé avant la limite (silence ou bourdon constant après une musique : démo bloquée ?)
   TEXT    fini sur un écran de texte (message, menu, retour au DOS)
 
   python3 -I tools/audit.py DOSSIER_RÉSULTATS [--bad] [--ids]
@@ -46,6 +47,8 @@ def flags(r):
         f.append("CPU")
     if r.get("static"):
         f.append("STATIC")
+    if "sound_stuck" in r:
+        f.append("STUCK")
     return sorted(set(f))
 
 

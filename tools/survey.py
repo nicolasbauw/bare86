@@ -12,7 +12,10 @@ et une ligne de résultat sont écrites. Reprend là où il s'est arrêté
   python3 -I tools/survey.py --src COLLECTION --out RÉSULTATS [--jobs 4]
 
 Résultats dans RÉSULTATS :
-  results.jsonl      une ligne par élément (état, exécutable, message, son…)
+  results.jsonl      une ligne par élément (état, exécutable, message, son…, et
+                     `sound_stuck` : seconde où le son s'est figé, silence ou
+                     bourdon constant, si la musique variait avant ; démo
+                     bloquée probable, hors `--full` qui n'enregistre pas le son)
   shots/ID/          captures (f-0005.png…, f.png à la fin)
   sheets/ID.png      planche des captures de l'élément
   review/page-NNN.png  planches de revue : une ligne par élément, `--per-page`
@@ -364,6 +367,59 @@ def sound_peak(path):
         return max((abs(x) for x in a[::7]), default=0)
     except Exception:
         return -1
+
+
+# Son figé (`sound_stuck`) : volume efficace par tranches de 100 ms, puis, pour chaque seconde, son niveau moyen et
+# sa variation (écart-type / moyenne). Une musique varie (0,1 à 0,6 ; 0,05 dans les passages calmes) ; une démo
+# figée dont le lecteur de modules s'est arrêté se tait, ou laisse ses voix en boucle bourdonner à niveau constant
+# (SMEGMA, minuterie de la GUS coupée : 0,02).
+STUCK_CV = 0.04
+STUCK_LEVEL_SPREAD = 0.1
+STUCK_SILENT = 30
+STUCK_MIN_SECONDS = 8
+MUSIC_CV = 0.1
+MUSIC_SECONDS = 3
+
+
+def sound_seconds(path):
+    """[(niveau moyen, variation)] par seconde du fichier WAV."""
+    with wave.open(path) as w:
+        rate, chans = w.getframerate(), w.getnchannels()
+        a = array.array("h", w.readframes(w.getnframes()))
+    win = rate * chans // 10
+    rms = []
+    for i in range(0, len(a) - win + 1, win):
+        part = a[i:i + win:5]
+        rms.append((sum(x * x for x in part) / len(part)) ** 0.5)
+    out = []
+    for k in range(len(rms) // 10):
+        v = rms[k * 10:(k + 1) * 10]
+        m = sum(v) / 10
+        sd = (sum((x - m) ** 2 for x in v) / 10) ** 0.5
+        out.append((m, sd / m if m else 0.0))
+    return out
+
+
+def sound_stuck(path):
+    """Seconde à partir de laquelle le son est figé (silence ou niveau stable) jusqu'à la fin, après une musique
+    qui variait (`MUSIC_SECONDS` secondes au moins), si cela dure au moins `STUCK_MIN_SECONDS` ; sinon None."""
+    try:
+        sec = sound_seconds(path)
+    except Exception:
+        return None
+    start = len(sec)
+    while start > 0:
+        m, cv = sec[start - 1]
+        tail = [x for x, _ in sec[start - 1:]]
+        silent = m < STUCK_SILENT
+        steady = cv < STUCK_CV and max(tail) - min(tail) <= STUCK_LEVEL_SPREAD * max(tail)
+        if not (silent and all(x < STUCK_SILENT for x in tail) or steady and min(tail) >= STUCK_SILENT):
+            break
+        start -= 1
+    # Musique avant : quelques secondes qui varient (pas seulement le démarrage de la carte, 64K_2 du CD 27).
+    if len(sec) - start < STUCK_MIN_SECONDS or sum(1 for _, cv in sec[:start] if cv > MUSIC_CV) < MUSIC_SECONDS:
+        return None
+    return start
 
 
 PARAM_HINT = re.compile(r"param|usage|argument|command.?line", re.I)
@@ -882,6 +938,11 @@ def run_one(item, args, src, only=None):
         if use and status_exit(res):
             res["usage"] = use[:120]
         res["sound_peak"] = sound_peak(wav)
+        # Seulement si le programme tourne encore à la limite : rendu au DOS, il se tait normalement.
+        if res.get("status") == "ok":
+            stuck = sound_stuck(wav)
+            if stuck is not None:
+                res["sound_stuck"] = stuck
         try:
             os.remove(wav)
         except OSError:
@@ -945,12 +1006,14 @@ def review(args):
         name = f"page-{n // args.per_page + 1:03}.png"
         cmd = ["montage"]
         for r in page:
-            tag = r["status"] + (", figé" if r.get("static") else "")
+            tag = r["status"] + (", figé" if r.get("static") else "") + (f", son figé à {r['sound_stuck']} s" if "sound_stuck" in r else "")
             cmd += ["-label", f"{r['id']} [{tag}]", os.path.join(args.out, "sheets", r["id"] + ".png")]
         cmd += ["-tile", "1x", "-geometry", "+2+6", "-pointsize", "13", os.path.join(rdir, name)]
         subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         index.append(f"## {name}")
-        index += [f"- `{r['id']}` — {r['status']}{', figé' if r.get('static') else ''}, {r.get('exe', '')}, son {r.get('sound_peak', '')}, touches `{r.get('keys', '')}`" for r in page]
+        for r in page:
+            stuck = f" (figé à {r['sound_stuck']} s)" if "sound_stuck" in r else ""
+            index.append(f"- `{r['id']}` — {r['status']}{', figé' if r.get('static') else ''}, {r.get('exe', '')}, son {r.get('sound_peak', '')}{stuck}, touches `{r.get('keys', '')}`")
         index.append("")
     open(os.path.join(rdir, "index.md"), "w").write("\n".join(index))
     print(f"{len(rows)} éléments, {(len(rows) + args.per_page - 1) // args.per_page} pages dans {rdir}")

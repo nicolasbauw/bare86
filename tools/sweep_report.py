@@ -7,7 +7,7 @@ autonome (ETAT.html) dans le dossier de résultats.
 
 Pour chaque CD de la liste : état (à faire, en cours, terminé), éléments traités / à traiter, répartition
 des statuts, nombre de scènes, durée, puis les éléments « à revoir » (statut inhabituel, avertissement du
-BIOS/DOS, peu de scènes, image statique, arrêt très rapide). Peut être relancé à tout moment, y compris
+BIOS/DOS, peu de scènes, image statique, son figé, arrêt très rapide). Peut être relancé à tout moment, y compris
 pendant un balayage : il ne lit que results.jsonl, progress.json et la liste. sweep.py l'appelle seul à la
 fin de chaque CD."""
 
@@ -75,6 +75,8 @@ def to_review(x, rel=""):
         why.append(f"{x.get('kept', 0)} scène(s)")
     if x.get("static"):
         why.append("statique")
+    if "sound_stuck" in x:
+        why.append(f"son figé à {x['sound_stuck']} s")
     if x.get("status") == "exit" and x.get("seconds", 999) < 45 and x.get("kept", 0) < few:
         why.append("arrêt rapide")
     if why and x.get("message"):
