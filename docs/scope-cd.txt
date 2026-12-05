@@ -48,7 +48,7 @@
 # CD 40 (aucun dossier de catégorie : tout ce qui est démo de party)
 + pcteam_cd40/abduct98
 + pcteam_cd40/evoke98
-+ pcteam_cd40/defcon
+- pcteam_cd40/defcon   # magazine (DefcoN mag, menu de rubriques) : hors sujet, règle du 2026-11-30
 
 # Défauts connus et cas à reprendre (« ! chemin | note » : listés dans COMPARAISON.md, pas relancés)
 # CD 29
