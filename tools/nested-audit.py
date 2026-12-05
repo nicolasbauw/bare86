@@ -85,6 +85,7 @@ def main():
     ap.add_argument("--out", help="rapport TSV")
     ap.add_argument("--tmp", default=None, help="dossier d'extraction (défaut : temporaire)")
     a = ap.parse_args()
+    sys.stdout.reconfigure(errors="replace")  # noms de fichiers non UTF-8 dans les archives
     pc = os.path.abspath(a.pc)
     src = os.path.join(pc, "dos-demos")
     lo, hi = (int(x) for x in a.cds.split("-"))
@@ -113,7 +114,7 @@ def main():
                 for p, k, s in missing:
                     print(f"      {p}  ({k}, {s} o)")
     if a.out:
-        with open(a.out, "w", encoding="utf-8") as f:
+        with open(a.out, "w", encoding="utf-8", errors="replace") as f:
             f.write("cd\titem\tportee\texes\tcouverts\tmanquants\tnon_depaquetees\n")
             for cd, rel, sc, n, c, missing, failed in rows:
                 f.write(f"{cd}\t{rel}\t{sc}\t{n}\t{c}\t{';'.join(p for p, _, _ in missing)}\t{';'.join(failed)}\n")

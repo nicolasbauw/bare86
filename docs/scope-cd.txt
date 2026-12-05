@@ -93,3 +93,7 @@
 ~ pcteam_cd37_takeover98_demo_immort.zip__rtm.exe | environnement d'exécution DPMI de Borland (RTM.EXE) pour IMMORT.EXE, utilitaire
 ~ pcteam_cd38_WIR98_DEMO_REHASH.ZIP__rtm.exe | idem
 ~ pcteam_cd29_GAR97_DEMO_MRT-NKP.ZIP__inits.exe | vérificateur des fichiers de données (« Checking Data Files ») qui précède NEKRO1.EXE, pas une démo
+~ pcteam_cd36_ms98_demo.zip__aby_x_digital.com | publicité de BBS (« Digital Nightmare BBS »)
+~ pcteam_cd36_ms98_demo.zip__scd_x_digital.com | idem
+~ pcteam_cd40_abduct98_anataus.zip__turboh.com | publicité de BBS (« TurboHyttyn »)
+~ pcteam_cd32_ASSEMB_1_DEMOS_SNS_7GFN.ZIP__uvconfig.exe | configurateur d'UniVBE, utilitaire
