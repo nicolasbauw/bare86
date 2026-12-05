@@ -715,7 +715,9 @@ impl Bios {
             // l'appelant a écrit « VBE2 ».
             0x00 => {
                 let vbe2 = mem.read_u32(es_di) == u32::from_le_bytes(*b"VBE2") && self.vbe2;
-                mem.fill(es_di, if vbe2 { 512 } else { 256 }, 0);
+                // 256 octets suffisent : rien n'est écrit au-delà (les données OEM VBE 2.0 de 100h à 1FFh restent vides). Certains programmes
+                // (Proxima, « prx_life ») n'allouent que 256 octets pour ce bloc : 512 écraseraient l'en-tête du bloc mémoire suivant.
+                mem.fill(es_di, 256, 0);
                 mem.write(es_di, b"VESA");
                 mem.write_u16(es_di + 4, if self.vbe2 { 0x0200 } else { 0x0102 });
                 mem.write_u32(es_di + 6, rom(VBE_OEM));
