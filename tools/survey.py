@@ -448,13 +448,15 @@ def thumb_diff(a, b):
 
 def frame_cap(args, duration, loop, n_scenes=0):
     """Nombre maximal de scènes gardées pour un programme : `--max-frames` s'il est donné ;
-    sinon `--min-frames` (48) pour une démo courte ou qui boucle, une scène par
+    sinon `--min-frames` (48) pour une démo courte (ou dont la boucle est courte), une scène par
     `--seconds-per-frame` secondes de démo au-delà, et, quand les scènes sont DENSES (une toutes
     les `--dense-seconds` secondes ou moins), toutes celles vues, jusqu'à `--frames-cap`."""
     if args.max_frames:
         return args.max_frames
     if loop:
-        return args.min_frames
+        # Démo qui boucle : un seul tour est gardé ; plafond d'un programme sans boucle dont la durée est celle d'UN tour
+        # (une boucle de 13 minutes avait 48 captures sur 286 scènes), jamais moins de `--min-frames`.
+        duration, n_scenes = (loop.get("seconds") or 0), (loop.get("scenes") or 0)
     cap = max(args.min_frames, min(args.frames_cap, round(duration / args.seconds_per_frame)))
     if n_scenes and duration and duration / n_scenes <= args.dense_seconds:
         cap = max(cap, min(args.frames_cap, n_scenes))

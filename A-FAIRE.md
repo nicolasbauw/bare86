@@ -19,6 +19,8 @@ Règles : un point repoussé s'ajoute ICI (plus dans une section du SUIVI) ; un 
 - **Bridage `--mips` pondéré** (x87, écritures VRAM) : à coût égal, 200 MIPS vont trop vite en 3D (coredump réglé à 50
   en attendant). → JOURNAL, « Questions ouvertes ».
 
+- **Revue du 2026-12-05 (CD 28-32)** : plafond de 48 captures = ancien scan (MISG, AU_MMMM, FSE_MEMO, RC-CORE, TACO2 refaits) et règle de boucle (survey : une boucle longue garde maintenant un plafond proportionnel à la durée d'un tour, YIE 48 → 148). NATURE réglée (menu [1], `Driver 0` = rendu logiciel, le pilote Voodoo plante : 257 scènes). Restent : **ATMOZ2** (le menu de cartes de Credex PI-mode affiche des chiffres corrompus ; touches 0, 2-6, 8, 9 → `INT 6Ch AX=0005` non géré, touche 1 → PAS « autodetection failure » ; aucun `.mse` n'est ouvert, un `open` de nom vide échoue) ; **RESNOW** (inchangé, quelle que soit la vitesse) ; **SD_COLF** (triple faute intermittente ; avec l'EASY.COM factice : écran noir ; sans : 1 scène sur 1 à 4 selon l'essai).
+
 ## 2. Émulation (Bare86)
 
 - **Cartes son des profils** (2026-12-05) : décision = GUS seule pour les profils DOS (`--gus`, sans `--also-sb`), pas de GUS pour les exécutables Windows (HX : SB16 seule ; aucune référence à la GUS dans 1 322 PE, scan des chaînes). Vérifié par échantillon : CD 27 (29 démos, 3 configs, seul FELLOW échoue en SB seule), 102 démos DOS en GUS seule (`gusseule-dos`), 8 suspects relancés un à un : identiques dans les 3 configs. Seule exception : CNT-OOC (`--also-sb`). Le SON n'a pas été comparé ; balayage complet jugé inutile.
