@@ -74,3 +74,5 @@
 ~ pcteam_cd36_ms98_demo.zip__bul_x_line1.exe | idem (pièce de bul_x/start.exe)
 ~ pcteam_cd36_ms98_demo.zip__bul_x_line2.exe | idem (pièce de bul_x/start.exe)
 ~ pcteam_cd36_ms98_demo.zip__bul_x_rohr1.exe | idem (pièce de bul_x/start.exe)
+~ pcteam_cd36_ms98_demo.zip__oct_x_31337.exe | lancé par oct_x/demo.exe (c:\command.com /c 31337) : même démo, la version avec musique est demo.exe
+~ pcteam_cd36_ms98_demo.zip | archive prise en bloc (0 capture) : ses exécutables sont traités un par un

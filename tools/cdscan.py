@@ -116,7 +116,9 @@ def weak(x):
     """Raison pour laquelle un résultat reste à instruire (chaîne vide : correct)."""
     if x is None:
         return "jamais lancé"
-    if x.get("status") not in GOOD:
+    # « end of input » : la liste de touches s'est terminée avant la limite de temps, pas un échec de la démo
+    ended = x.get("status") == "error" and "end of input" in str(x.get("message", ""))
+    if x.get("status") not in GOOD and not ended:
         return str(x.get("status"))
     if x.get("kept", 0) < 5:
         return f"{x.get('kept', 0)} scène(s)"

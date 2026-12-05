@@ -1520,7 +1520,10 @@ impl Dos {
             let tail_at = far(block + 2);
             let mut tail = vec![0u8; usize::from(mem.read_u8(tail_at)).min(126)];
             mem.read(tail_at + 1, &mut tail);
-            let t = tail.trim_ascii();
+            // La ligne finit au premier retour chariot : certains programmes déclarent une longueur de 126 et
+            // remplissent la fin de zéros (« /c 31337\r\0\0… »).
+            let cr = tail.iter().position(|&c| c == b'\r').unwrap_or(tail.len());
+            let t = tail[..cr].trim_ascii();
             let Some(line) = t.strip_prefix(b"/C").or_else(|| t.strip_prefix(b"/c")) else {
                 return Ok(Out::Err(fs::ERR_FILE_NOT_FOUND));
             };
