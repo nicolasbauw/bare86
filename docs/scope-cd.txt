@@ -76,3 +76,19 @@
 ~ pcteam_cd36_ms98_demo.zip__bul_x_rohr1.exe | idem (pièce de bul_x/start.exe)
 ~ pcteam_cd36_ms98_demo.zip__oct_x_31337.exe | lancé par oct_x/demo.exe (c:\command.com /c 31337) : même démo, la version avec musique est demo.exe
 ~ pcteam_cd36_ms98_demo.zip | archive prise en bloc (0 capture) : ses exécutables sont traités un par un
+~ pcteam_cd29_ANTIQ297_64KO_HULALA.ZIP__pitrlz_.exe | publicité ACE BBS (liste de nœuds), connue
+~ pcteam_cd29_ANTIQ297_DEMOS_CN_G.ZIP__pitrlz_.exe | idem
+~ pcteam_cd29_BIZ97_IN64_FL-DOP2.ZIP__izxcppkm.com | idem (programme à nom aléatoire)
+~ pcteam_cd29_BIZ97_IN64_IMG_DEVO.ZIP__bentlhyu.com | idem
+~ pcteam_cd29_BIZ97_IN64_INF-FRM.ZIP__uicliznd.com | idem
+~ pcteam_cd32_TMDC2_TMDC2INV.ZIP__aojpptci.com | idem
+~ pcteam_cd28_ASM97_IN64_M_MELONI__VNT.EXE | message texte de Revelation (« This addy didn't contain shadebobs… »), pas une démo ; la démo est MELONI.EXE
+~ pcteam_cd32_ASSEMB_1_64K_M_MELONI.ZIP__vnt.exe | idem
+~ pcteam_cd32_NEITHE_1_NN97_64K.ZIP__insomnia.exe | écran ANSI statique (« the Chaos 605 »), pas une démo ; les démos sont dans #1 et #2
+~ pcteam_cd29_PLACE2BE_DEMOS_ISAY.ZIP__temp_isay_s3vbe20.exe | pilote VBE 2.0 résident (S3), utilitaire
+~ pcteam_cd29_PLACE2BE_DEMOS_WEG.ZIP__water.exe | partie de la démo multi-fichiers WEG.ZIP (traitée en bloc et par parties principales)
+~ pcteam_cd29_PLACE2BE_DEMOS_WEG.ZIP__zoom.exe | idem
+~ pcteam_cd29_PLACE2BE_DEMOS_WEG.ZIP__place.exe | idem
+~ pcteam_cd29_PLACE2BE_DEMOS_WEG.ZIP__tundbl01.com | idem
+~ pcteam_cd37_takeover98_demo_immort.zip__rtm.exe | environnement d'exécution DPMI de Borland (RTM.EXE) pour IMMORT.EXE, utilitaire
+~ pcteam_cd38_WIR98_DEMO_REHASH.ZIP__rtm.exe | idem
