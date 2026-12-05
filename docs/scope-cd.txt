@@ -97,3 +97,6 @@
 ~ pcteam_cd36_ms98_demo.zip__scd_x_digital.com | idem
 ~ pcteam_cd40_abduct98_anataus.zip__turboh.com | publicité de BBS (« TurboHyttyn »)
 ~ pcteam_cd32_ASSEMB_1_DEMOS_SNS_7GFN.ZIP__uvconfig.exe | configurateur d'UniVBE, utilitaire
+! pcteam_cd40/evoke98/orthicon.zip | défaut du CD : l'archive (92 Ko) ne contient que demo.exe ; les données (gfx\*.tga, toriod.3ds…) manquent, la démo quitte après la vérification VESA et le contrôle « grayscale » ('~' pour continuer) ; testé le 2026-12-05
+- pcteam_cd37/takeover98/in64$   # doublon : le demo.exe du dossier est celui de reflex.zip (identique octet pour octet)
+! pcteam_cd37/takeover98/in64/reflex.zip | défaut probable du CD (à confirmer) : demo.exe = programme Turbo Pascal de 3,8 Ko + module MXM de 32 Ko ; affiche « loading... please wait » puis boucle à vide (`jmp $` en 014B:0046) : aucun fichier ouvert, aucun vecteur détourné (seul INT 1Bh) ; testé le 2026-12-05 (HDPMI32 ou non, GUS, 200 MIPS)
