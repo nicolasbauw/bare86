@@ -40,6 +40,7 @@ sur un disque où la place ne manque pas.
 """
 import argparse
 import json
+import fnmatch
 import os
 import re
 import shutil
@@ -680,6 +681,12 @@ def run_prep(prep, root, args):
                         os.remove(os.path.join(dirpath, f))
         for c in step.get("copy", []):  # {"from": chemin absolu, "to": nom} : fichier de l'hôte copié dans le dossier de travail (ex. le vrai DOS4GW.EXE)
             shutil.copy(c["from"], os.path.join(root, c["to"]))
+        for c in step.get("copy_into", []):  # {"match": motif, "to": sous-dossier} : copie les fichiers du dossier de travail (sans casse) dans un sous-dossier
+            # créé au besoin : archive « à plat » dont la démo attend des dossiers (ex. coffee : pics\\, music\\, 3d\\)
+            os.makedirs(os.path.join(root, c["to"]), exist_ok=True)
+            for f in os.listdir(root):
+                if os.path.isfile(os.path.join(root, f)) and fnmatch.fnmatch(f.lower(), c["match"].lower()):
+                    shutil.copy(os.path.join(root, f), os.path.join(root, c["to"], f))
         for w in step.get("write", []):  # {"file": nom, "hex": octets} : fichier créé dans le dossier de travail (ex. EASY.COM = MOV AX,4C00h / INT 21h)
             with open(os.path.join(root, w["file"]), "wb") as fh:
                 fh.write(bytes.fromhex(w["hex"]))
