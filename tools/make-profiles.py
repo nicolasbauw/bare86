@@ -67,11 +67,13 @@ def options(r, profile):
         out += ["--mips", DEFAULT_MIPS]
     if "--no-gus" not in opts and not r.get("no_gus"):
         out.append("--gus")
+        if "--gus-only" not in opts:
+            out.append("--also-sb")  # configuration mixte des balayages (GUS en plus de la SB)
     if r.get("dpmi") and "--dpmi" not in opts:
         out.append("--dpmi")
     if r.get("ems0") and "--ems" not in opts:
         out += ["--ems", "0"]
-    return out + [o for o in opts if o != "--no-gus"]
+    return out + [o for o in opts if o not in ("--no-gus", "--gus-only", "--no-retry")]
 
 
 def command(r, shared_bats=()):

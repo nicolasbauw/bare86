@@ -191,6 +191,8 @@ pub struct Config {
     pub gus: bool,
     /// Base des ports de la GUS (`--gus-base`).
     pub gus_base: u16,
+    /// `--also-sb` : la Sound Blaster reste présente avec la GUS (sinon `--gus` la remplace : un PC n'a qu'une carte son).
+    pub also_sb: bool,
     /// Puce FM : OPL3 (SB Pro 2, SB16), OPL2, double OPL2 (SB Pro 1).
     pub opl: crate::opl::OplModel,
     /// Enregistrement de la musique MIDI (MPU-401) en fichier MIDI standard.
@@ -201,7 +203,7 @@ pub struct Config {
 
 impl Default for Config {
     fn default() -> Self {
-        Self { extended_kb: 63 * 1024, ems_kb: 4096, mips: None, trace_int: false, trace_io: false, interp: true, jit: crate::jit::policy::Mode::Auto, realtime: false, vbe2: true, pit_yield: true, limit: None, disks: Default::default(), net: None, cdrom: None, sb_pro: false, env: Vec::new(), sb_ess: false, gus: false, gus_base: crate::gus::BASE, opl: crate::opl::OplModel::Opl3, midi_out: None, midi_bank: Some(crate::midisynth::DEFAULT_BANK) }
+        Self { extended_kb: 63 * 1024, ems_kb: 4096, mips: None, trace_int: false, trace_io: false, interp: true, jit: crate::jit::policy::Mode::Auto, realtime: false, vbe2: true, pit_yield: true, limit: None, disks: Default::default(), net: None, cdrom: None, sb_pro: false, env: Vec::new(), sb_ess: false, gus: false, gus_base: crate::gus::BASE, also_sb: false, opl: crate::opl::OplModel::Opl3, midi_out: None, midi_bank: Some(crate::midisynth::DEFAULT_BANK) }
     }
 }
 
@@ -665,6 +667,7 @@ impl<B: Backend> Pc<B> {
         bios.install(vm.mem());
         let mut dos = dos::Dos::new();
         dos.sb_pro = cfg.sb_pro || cfg.sb_ess;
+        dos.no_blaster = cfg.gus && !cfg.also_sb;
         dos.set_ems(cfg.ems_kb > 0);
         dos.env = cfg.env.clone();
         if cfg.gus {
@@ -770,15 +773,20 @@ impl<B: Backend> Pc<B> {
             g
         });
         // DSP et mixeur ; 228h–229h reviennent à la FM.
-        io.map(crate::sb16::BASE + 4..=crate::sb16::BASE + 7, Box::new(crate::sb16::Sb16Ports(sb.clone())));
-        io.map(crate::sb16::BASE + 0x0A..=crate::sb16::BASE + 0x0F, Box::new(crate::sb16::Sb16Ports(sb.clone())));
-        // Servis pendant une rafale (sans en déclencher) : les boucles de
-        // détection qui scrutent le DSP restent dans l'interpréteur.
-        io.burst_on(crate::sb16::BASE + 4..=crate::sb16::BASE + 7, false);
-        io.burst_on(crate::sb16::BASE + 0x0A..=crate::sb16::BASE + 0x0F, false);
+        // Une seule carte son : avec `--gus`, la Sound Blaster (DSP, mixeur, FM) n'existe pas, sauf `--also-sb`.
+        let sb_on = !cfg.gus || cfg.also_sb;
+        if sb_on {
+            io.map(crate::sb16::BASE + 4..=crate::sb16::BASE + 7, Box::new(crate::sb16::Sb16Ports(sb.clone())));
+            io.map(crate::sb16::BASE + 0x0A..=crate::sb16::BASE + 0x0F, Box::new(crate::sb16::Sb16Ports(sb.clone())));
+            // Servis pendant une rafale (sans en déclencher) : les boucles de
+            // détection qui scrutent le DSP restent dans l'interpréteur.
+            io.burst_on(crate::sb16::BASE + 4..=crate::sb16::BASE + 7, false);
+            io.burst_on(crate::sb16::BASE + 0x0A..=crate::sb16::BASE + 0x0F, false);
+        }
         let opl = Rc::new(RefCell::new(crate::opl::Opl::new()));
         opl.borrow_mut().model = cfg.opl;
-        for ports in [0x388..=0x38B, crate::sb16::BASE..=crate::sb16::BASE + 3, crate::sb16::BASE + 8..=crate::sb16::BASE + 9] {
+        let fm_ports: &[std::ops::RangeInclusive<u16>] = if sb_on { &[0x388..=0x38B, crate::sb16::BASE..=crate::sb16::BASE + 3, crate::sb16::BASE + 8..=crate::sb16::BASE + 9] } else { &[] };
+        for ports in fm_ports.iter().cloned() {
             io.map(ports.clone(), Box::new(crate::opl::OplPorts(opl.clone())));
             // Les pilotes FM attendent après chaque écriture en relisant
             // l'état (≈ 35 lectures, temporisation AdLib) : une sortie de VM

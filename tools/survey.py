@@ -693,7 +693,7 @@ def run_prep(prep, root, args):
         if "run" in step:
             exe = next((os.path.join(d, f) for d, _, fs in os.walk(root) for f in fs if f.lower() == step["run"].lower()), None)
             if exe:
-                cmd = [args.bare86, "--no-realtime", "--limit", str(step.get("limit", 20)), "--keys", step.get("keys", "{enter}"), "--gus",
+                cmd = [args.bare86, "--no-realtime", "--limit", str(step.get("limit", 20)), "--keys", step.get("keys", "{enter}"), "--gus", "--also-sb",
                        "--mips", str(args.mips or 200), os.path.basename(exe)]
                 subprocess.run(cmd, cwd=os.path.dirname(exe), stdin=subprocess.DEVNULL, capture_output=True, timeout=step.get("limit", 20) + 60)
 
@@ -772,7 +772,7 @@ def run_one(item, args, src, only=None):
         if not args.full:
             cmd += ["--wav", wav]
         if args.gus:
-            cmd.append("--gus")
+            cmd += ["--gus", "--also-sb"]  # configuration mixte des balayages : GUS en plus de la SB (Bare86 seul : --gus remplace la SB)
         if args.mips:
             cmd += ["--mips", str(args.mips)]
         # Paramètres : ceux d'un .BAT du dossier qui lance cet exécutable ;
@@ -824,6 +824,10 @@ def run_one(item, args, src, only=None):
             if "--mips" in opts and "--mips" in cmd:
                 i = cmd.index("--mips")  # le bridage du profil remplace celui par défaut
                 del cmd[i:i + 2]
+            if "--gus-only" in opts:  # pseudo-option : GUS seule, sans Sound Blaster
+                opts = [o for o in opts if o != "--gus-only"]
+                if "--also-sb" in cmd:
+                    cmd.remove("--also-sb")
             if "--no-gus" in opts:  # pseudo-option : démo qui s'arrête dès qu'elle voit la GUS
                 opts = [o for o in opts if o != "--no-gus"]
                 if "--gus" in cmd:

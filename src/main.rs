@@ -96,6 +96,8 @@ usage: bare86 [options] [program [arguments…]]
                  addition to the Sound Blaster (--no-gus: without)
   --gus-base HEX  GUS port base (default 240; 220 for programs that hard-code it;
                  implies --gus)
+  --also-sb      keep the Sound Blaster with --gus (default: --gus replaces it,
+                 a PC has one sound card)
   --opl opl2|dualopl2|opl3|cqm|esfm   FM chip, instead of the card's own:
                  OPL2 (YM3812, AdLib and early Sound Blasters), two OPL2, OPL3,
                  Creative's CQM (Sound Blaster 16 Vibra, AWE64) or ESS's ESFM
@@ -371,6 +373,7 @@ fn main() -> ExitCode {
             "--boot" => boot = true,
             "--gus" => cfg.gus = true,
             "--no-gus" => cfg.gus = false,
+            "--also-sb" => cfg.also_sb = true,
             "--gus-base" => {
                 // Base en hexadécimal (220, 240, 260…), implique --gus.
                 let base = args.next().and_then(|v| u16::from_str_radix(v.trim_start_matches("0x"), 16).ok());

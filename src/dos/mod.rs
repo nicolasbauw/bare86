@@ -116,6 +116,8 @@ pub struct Dos {
     cd: Option<mscdex::Mscdex>,
     /// Carte annoncée par `BLASTER` : Sound Blaster Pro (sinon SB16).
     pub sb_pro: bool,
+    /// Pas de Sound Blaster (carte GUS seule) : pas de `BLASTER`.
+    pub no_blaster: bool,
     /// Variables ajoutées à l'environnement maître (`--set NOM=VALEUR`),
     /// prioritaires sur celles par défaut.
     pub env: Vec<(String, String)>,
@@ -187,6 +189,7 @@ impl Dos {
             flushed: false,
             cd: None,
             sb_pro: false,
+            no_blaster: false,
             env: Vec::new(),
             pending_media: Vec::new(),
             win32_started: false,
@@ -231,7 +234,7 @@ impl Dos {
     /// tient pas dans le bloc est laissé de côté, avec un avertissement.
     fn master_env(&self) -> Vec<u8> {
         let base = if self.sb_pro { MASTER_ENV_PRO } else { MASTER_ENV_SB16 };
-        let mut vars: Vec<Vec<u8>> = base.split(|&b| b == 0).filter(|v| !v.is_empty()).map(<[u8]>::to_vec).collect();
+        let mut vars: Vec<Vec<u8>> = base.split(|&b| b == 0).filter(|v| !v.is_empty() && !(self.no_blaster && v.starts_with(b"BLASTER="))).map(<[u8]>::to_vec).collect();
         for (name, value) in &self.env {
             let entry = format!("{name}={value}").into_bytes();
             vars.retain(|v| !v.starts_with(format!("{name}=").as_bytes()));
