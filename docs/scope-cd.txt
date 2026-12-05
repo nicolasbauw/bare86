@@ -1,5 +1,5 @@
 # Périmètre des démos par CD (lu par tools/cdscan.py) : « + chemin » inclut, « - chemin » exclut.
-# Chemins relatifs à dos-demos/ ; un préfixe couvre tout ce qui est dessous.
+# Chemins relatifs à dos-demos/ ; un préfixe couvre tout ce qui est dessous, sauf « chemin$ » (cet élément seulement).
 # Règle (décision du 2026-11-30) : démos et intros 64K ; musiques, graphismes, magazines, jeux,
 # intros 4K et moins, java, outils : hors sujet. Les éléments sans catégorie sont gardés.
 

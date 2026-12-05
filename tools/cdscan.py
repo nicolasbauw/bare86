@@ -54,6 +54,8 @@ def load_scope_rules(path):
 
 
 def under(rel, prefix):
+    if prefix.endswith("$"):  # « chemin$ » : cet élément seulement, pas ce qu'il y a dessous
+        return rel == prefix[:-1]
     return rel == prefix or rel.startswith(prefix.rstrip("/") + "/")
 
 
