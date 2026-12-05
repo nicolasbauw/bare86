@@ -83,6 +83,9 @@ const KEY_SPACING: Duration = Duration::from_millis(2);
 const KEY_HOLD: Duration = Duration::from_millis(40);
 /// Attente maximale de la fin de l'IRQ 1 avant l'octet suivant.
 const KEY_IRQ_WAIT: Duration = Duration::from_millis(50);
+/// Touche précédente restée plus longtemps dans le tampon du BIOS : le programme n'y lit pas (port 60h
+/// interrogé directement, mindflow), la suivante est livrée quand même.
+const KEY_BIOS_WAIT: Duration = Duration::from_secs(2);
 /// Délai laissé à un programme qui scrute le clavier après la fin de l'entrée.
 const QUIT_GRACE: Duration = Duration::from_millis(300);
 /// Période des images envoyées à l'affichage (70 Hz, comme la VGA).
@@ -1387,7 +1390,11 @@ impl<B: Backend> Pc<B> {
         {
             let mem = self.vm.mem();
             let key_press = b & 0x80 == 0 && b != 0xE0 && keyboard::modifier(b).is_none();
-            if !key_press || int09_hooked(mem) || bios::peek_key(mem).is_none() {
+            if !key_press
+                || int09_hooked(mem)
+                || bios::peek_key(mem).is_none()
+                || self.last_scancode.is_none_or(|t| now.duration_since(t) >= KEY_BIOS_WAIT)
+            {
                 if keyboard::keylog() {
                     eprintln!("[key] 8042 {b:02X} (queue {})", self.keys.len() - 1);
                 }
