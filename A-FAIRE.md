@@ -25,6 +25,7 @@ Règles : un point repoussé s'ajoute ICI (plus dans une section du SUIVI) ; un 
 
 ## 2. Émulation (Bare86)
 
+- **Archives « à plat » : démos qui ouvrent des sous-dossiers absents** (découvert avec `coffee`, 2026-12-05) : la démo ouvrait `pics\\`, `music\\`, `3d\\`, l'ouverture échouait (erreur 3), elle continuait sans données et affichait du noir sans aucune erreur. Le balayage ne le voit pas. À faire : faire noter à `survey.py` (via `--trace-int`, ou un compteur dans Bare86) les ouvertures `INT 21h AH=3Dh` échouées dont le chemin contient `\\`, et relancer les démos à peu de scènes sur les CD 27 à 40 ; correctif = étape `copy_into` du profil (déjà disponible, voir `coffee`).
 - **Cartes son des profils** (2026-12-05) : décision = GUS seule pour les profils DOS (`--gus`, sans `--also-sb`), pas de GUS pour les exécutables Windows (HX : SB16 seule ; aucune référence à la GUS dans 1 322 PE, scan des chaînes). Vérifié par échantillon : CD 27 (29 démos, 3 configs, seul FELLOW échoue en SB seule), 102 démos DOS en GUS seule (`gusseule-dos`), 8 suspects relancés un à un : identiques dans les 3 configs. Seule exception : CNT-OOC (`--also-sb`). Le SON n'a pas été comparé ; balayage complet jugé inutile.
 - **« grayscale mode » (anataus, CD 40)**, mode 7 « (Grayscale) » : vérifier les attributs VBE 4F01h
   (`write_mode_info`). → SUIVI, « Rescan des démos à une scène ». (orthicon : traité le 2026-12-05, c'est un défaut du CD, voir `scope-cd.txt`.)
