@@ -21,7 +21,8 @@ Règles : un point repoussé s'ajoute ICI (plus dans une section du SUIVI) ; un 
 
 ## 2. Émulation (Bare86)
 
-- **GUS en dur à 220h** (CNT-OOC, CD 29) : Bare86 la place à 240h ; option de port de base. → `docs/scope-cd.txt`.
+- **Cartes son des profils** (2026-12-05) : tous les profils (`--gus --also-sb`) ont été validés avec GUS + SB ensemble ; mesuré sur le CD 27 (`nonreg-cd27-{mixte,sb,gus}`) : images identiques dans les 3 configs sauf FELLOW (0 scène en SB seule : touches du SETUP réglées avec la GUS). Le SON n'a pas été comparé. À faire : choisir par démo la vraie carte (balayage son), CD 28+.
+- **CNT-OOC** : fonctionne avec `--gus-base 220 --also-sb` seulement (SB seule : figée sur « Loading... », GUS seule : s'arrête). Détection non désassemblée. → `docs/scope-cd.txt`.
 - **orthicon « grayscale mode »**, mode 7 « (Grayscale) » d'anataus : vérifier les attributs VBE 4F01h
   (`write_mode_info`). → SUIVI, « Rescan des démos à une scène ».
 - **reflex / in64** (même `demo.exe`) : figés sur « loading » 500 s sous HDPMI32. → même section.

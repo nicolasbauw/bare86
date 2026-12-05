@@ -772,7 +772,7 @@ def run_one(item, args, src, only=None):
         if not args.full:
             cmd += ["--wav", wav]
         if args.gus:
-            cmd += ["--gus", "--also-sb"]  # configuration mixte des balayages : GUS en plus de la SB (Bare86 seul : --gus remplace la SB)
+            cmd += ["--gus"] if args.gus_only else ["--gus", "--also-sb"]  # configuration mixte des balayages : GUS en plus de la SB (Bare86 seul : --gus remplace la SB)
         if args.mips:
             cmd += ["--mips", str(args.mips)]
         # Paramètres : ceux d'un .BAT du dossier qui lance cet exécutable ;
@@ -814,7 +814,7 @@ def run_one(item, args, src, only=None):
             best, scores = probe_keys(cmd, os.path.dirname(exe), shots, args)
             profile = {"keys": best, "probe": scores}
             save_profile(args.profiles, f"{rel}|{only}" if only else rel, profile)
-        no_retry = False
+        no_retry = bool(args.no_retry_all)
         if profile:
             cmd = with_option(cmd, "--keys", profile.get("keys", args.keys))
             opts = profile.get("opts", [])
@@ -1052,7 +1052,9 @@ def main():
     ap.add_argument("--probe", type=int, default=0, help="sonde les scripts de touches (KEY_CANDIDATES), SECONDES chacun, pour les éléments sans profil ; le meilleur est mémorisé dans --profiles")
     ap.add_argument("--profiles", help="fichier JSON des profils par élément (clavier `keys`, options `opts`, notes) : lu, et complété par --probe")
     ap.add_argument("--keys", default=DEFAULT_KEYS, help="script de touches (défaut : aucune touche, entrée gardée ouverte)")
-    ap.add_argument("--no-gus", dest="gus", action="store_false", help="sans Gravis UltraSound")
+    ap.add_argument("--no-gus", dest="gus", action="store_false", help="sans Gravis UltraSound (Sound Blaster seule)")
+    ap.add_argument("--gus-only", action="store_true", help="Gravis UltraSound seule, sans Sound Blaster (défaut des balayages : les deux, --also-sb)")
+    ap.add_argument("--no-retry", dest="no_retry_all", action="store_true", help="aucun réessai (sans GUS, --dpmi) : pour comparer des configurations")
     ap.add_argument("--win32", action="store_true", help="lancer aussi les programmes Windows (par HX)")
     ap.add_argument("--dll-pack", help="dossier de DLL ajoutées à côté des programmes Windows qui ne les apportent pas (MSVCRT, MSVCP50, GLU32…)")
     ap.add_argument("--filter", help="expression régulière sur le chemin relatif des éléments")
