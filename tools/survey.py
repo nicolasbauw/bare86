@@ -693,7 +693,7 @@ def run_prep(prep, root, args):
         if "run" in step:
             exe = next((os.path.join(d, f) for d, _, fs in os.walk(root) for f in fs if f.lower() == step["run"].lower()), None)
             if exe:
-                cmd = [args.bare86, "--no-realtime", "--limit", str(step.get("limit", 20)), "--keys", step.get("keys", "{enter}"), "--gus", "--also-sb",
+                cmd = [args.bare86, "--no-realtime", "--limit", str(step.get("limit", 20)), "--keys", step.get("keys", "{enter}"), "--gus",
                        "--mips", str(args.mips or 200), os.path.basename(exe)]
                 subprocess.run(cmd, cwd=os.path.dirname(exe), stdin=subprocess.DEVNULL, capture_output=True, timeout=step.get("limit", 20) + 60)
 
@@ -772,7 +772,7 @@ def run_one(item, args, src, only=None):
         if not args.full:
             cmd += ["--wav", wav]
         if args.gus:
-            cmd += ["--gus"] if args.gus_only else ["--gus", "--also-sb"]  # configuration mixte des balayages : GUS en plus de la SB (Bare86 seul : --gus remplace la SB)
+            cmd += ["--gus", "--also-sb"] if args.also_sb else ["--gus"]  # GUS seule par défaut (Bare86 : --gus remplace la SB)
         if args.mips:
             cmd += ["--mips", str(args.mips)]
         # Paramètres : ceux d'un .BAT du dossier qui lance cet exécutable ;
@@ -824,10 +824,6 @@ def run_one(item, args, src, only=None):
             if "--mips" in opts and "--mips" in cmd:
                 i = cmd.index("--mips")  # le bridage du profil remplace celui par défaut
                 del cmd[i:i + 2]
-            if "--gus-only" in opts:  # pseudo-option : GUS seule, sans Sound Blaster
-                opts = [o for o in opts if o != "--gus-only"]
-                if "--also-sb" in cmd:
-                    cmd.remove("--also-sb")
             if "--no-gus" in opts:  # pseudo-option : démo qui s'arrête dès qu'elle voit la GUS
                 opts = [o for o in opts if o != "--no-gus"]
                 if "--gus" in cmd:
@@ -1053,7 +1049,7 @@ def main():
     ap.add_argument("--profiles", help="fichier JSON des profils par élément (clavier `keys`, options `opts`, notes) : lu, et complété par --probe")
     ap.add_argument("--keys", default=DEFAULT_KEYS, help="script de touches (défaut : aucune touche, entrée gardée ouverte)")
     ap.add_argument("--no-gus", dest="gus", action="store_false", help="sans Gravis UltraSound (Sound Blaster seule)")
-    ap.add_argument("--gus-only", action="store_true", help="Gravis UltraSound seule, sans Sound Blaster (défaut des balayages : les deux, --also-sb)")
+    ap.add_argument("--also-sb", action="store_true", help="GUS ET Sound Blaster (défaut : GUS seule ; un profil peut mettre `--also-sb` dans ses options)")
     ap.add_argument("--no-retry", dest="no_retry_all", action="store_true", help="aucun réessai (sans GUS, --dpmi) : pour comparer des configurations")
     ap.add_argument("--win32", action="store_true", help="lancer aussi les programmes Windows (par HX)")
     ap.add_argument("--dll-pack", help="dossier de DLL ajoutées à côté des programmes Windows qui ne les apportent pas (MSVCRT, MSVCP50, GLU32…)")

@@ -60,20 +60,26 @@ def find_ci(root, rel):
     return cur
 
 
-def options(r, profile):
+def is_pe(data):
+    """Exécutable Windows (PE) : lancé par HX, qui a besoin de la Sound Blaster 16 (waveOut) ; pas de GUS."""
+    if data[:2] != b"MZ" or len(data) < 0x40:
+        return False
+    off = int.from_bytes(data[0x3C:0x40], "little")
+    return data[off:off + 4] == b"PE\0\0"
+
+
+def options(r, profile, pe=False):
     opts = list(profile.get("opts", []))
     out = []
     if "--mips" not in opts:
         out += ["--mips", DEFAULT_MIPS]
-    if "--no-gus" not in opts and not r.get("no_gus"):
+    if "--no-gus" not in opts and not r.get("no_gus") and not pe:
         out.append("--gus")
-        if "--gus-only" not in opts:
-            out.append("--also-sb")  # configuration mixte des balayages (GUS en plus de la SB)
     if r.get("dpmi") and "--dpmi" not in opts:
         out.append("--dpmi")
     if r.get("ems0") and "--ems" not in opts:
         out += ["--ems", "0"]
-    return out + [o for o in opts if o not in ("--no-gus", "--gus-only", "--no-retry")]
+    return out + [o for o in opts if o not in ("--no-gus", "--no-retry")]
 
 
 def command(r, shared_bats=()):
@@ -108,7 +114,9 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--pc", required=True, help="dossier « CD PC Team » (dos-demos/, scan*/, profiles.json)")
     ap.add_argument("--min-scenes", type=int, default=1, help="scènes minimales du meilleur essai (défaut 1)")
+    ap.add_argument("--items-out", help="fichier : un élément DOS profilé avec --gus par ligne (pour le balayage GUS seule)")
     args = ap.parse_args()
+    gus_items = set()
     src = os.path.join(args.pc, "dos-demos")
     profiles = json.load(open(os.path.join(args.pc, "profiles.json")))
     best = best_results(args.pc)
@@ -139,11 +147,13 @@ def main():
                 data = open(exe, "rb").read()
                 key = (len(data), hashlib.sha256(data).hexdigest()[:16])
                 profile = profiles.get(f"{item}|{only}" if only else item) or {}
-                line = f"{key[0]} {key[1]} {' '.join(quote(o) for o in options(r, profile))}"
+                line = f"{key[0]} {key[1]} {' '.join(quote(o) for o in options(r, profile, is_pe(data)))}"
                 cmd = command(r, shared)
                 if cmd:
                     line += " | " + " ".join(quote(w) for w in cmd)
                 line += f" # {name_of(item, r['exe'], profile)}"
+                if "--gus" in line.split(" # ")[0].split() and not only:
+                    gus_items.add(item)
                 if key not in entries or kept > entries[key][0]:
                     entries[key] = (kept, line)
             if n % 50 == 0:
@@ -154,6 +164,8 @@ def main():
     print("# TAILLE EMPREINTE OPTIONS… [| COMMANDE] # NOM")
     for _, line in sorted(entries.values(), key=lambda e: e[1].split(" # ", 1)[1].lower()):
         print(line)
+    if args.items_out:
+        open(args.items_out, "w").write("\n".join(sorted(gus_items)) + "\n")
     print(len(entries), "profils", file=sys.stderr)
 
 
