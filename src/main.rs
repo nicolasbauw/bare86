@@ -94,6 +94,8 @@ usage: bare86 [options] [program [arguments…]]
                  AudioDrive ES1688 (Sound Blaster Pro compatible, ESFM FM)
   --gus          Gravis UltraSound (240h, DMA 3, IRQ 7, ULTRASND set) in
                  addition to the Sound Blaster (--no-gus: without)
+  --gus-base HEX  GUS port base (default 240; 220 for programs that hard-code it;
+                 implies --gus)
   --opl opl2|dualopl2|opl3|cqm|esfm   FM chip, instead of the card's own:
                  OPL2 (YM3812, AdLib and early Sound Blasters), two OPL2, OPL3,
                  Creative's CQM (Sound Blaster 16 Vibra, AWE64) or ESS's ESFM
@@ -369,6 +371,17 @@ fn main() -> ExitCode {
             "--boot" => boot = true,
             "--gus" => cfg.gus = true,
             "--no-gus" => cfg.gus = false,
+            "--gus-base" => {
+                // Base en hexadécimal (220, 240, 260…), implique --gus.
+                let base = args.next().and_then(|v| u16::from_str_radix(v.trim_start_matches("0x"), 16).ok());
+                match base {
+                    Some(b) if (0x200..=0x3F0).contains(&b) && b % 0x10 == 0 => (cfg.gus, cfg.gus_base) = (true, b),
+                    _ => {
+                        eprintln!("--gus-base: hexadecimal base 200..3F0 in steps of 10 (e.g. 220)");
+                        return ExitCode::from(2);
+                    }
+                }
+            }
             "--no-profile" => {}
             "--sb" => match args.next().as_deref() {
                 // SB Pro 2 (OPL3), SB Pro 1 (deux OPL2), SB16 (OPL3).

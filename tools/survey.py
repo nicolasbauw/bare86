@@ -814,9 +814,13 @@ def run_one(item, args, src, only=None):
             best, scores = probe_keys(cmd, os.path.dirname(exe), shots, args)
             profile = {"keys": best, "probe": scores}
             save_profile(args.profiles, f"{rel}|{only}" if only else rel, profile)
+        no_retry = False
         if profile:
             cmd = with_option(cmd, "--keys", profile.get("keys", args.keys))
             opts = profile.get("opts", [])
+            if "--no-retry" in opts:  # pseudo-option : pas de réessai sans GUS ni avec --dpmi (échec connu, intermittent ou immuable)
+                opts = [o for o in opts if o != "--no-retry"]
+                no_retry = True
             if "--mips" in opts and "--mips" in cmd:
                 i = cmd.index("--mips")  # le bridage du profil remplace celui par défaut
                 del cmd[i:i + 2]
@@ -892,7 +896,7 @@ def run_one(item, args, src, only=None):
         # Les réessais ne valent que pour un programme qui s'arrête vite sans rien montrer : un programme encore vivant après 90 s (écran
         # presque fixe, petit mouvement) n'est pas un échec de lancement, et chaque réessai durerait aussi longtemps (« lapsuus » : 3 × 11 min).
         quick = (res.get("duration") or 0) < 90
-        if quick and args.full and (res.get("kept") or 0) <= 1 and "--gus" in cmd:
+        if quick and args.full and not no_retry and (res.get("kept") or 0) <= 1 and "--gus" in cmd:
             nogus = [a for a in cmd if a != "--gus"]
             out2, timed2 = execute(nogus)
             res["no_gus_retry"] = True
@@ -901,7 +905,7 @@ def run_one(item, args, src, only=None):
                 res["no_gus"] = True
         # Extendeur exotique qui exige un hôte DPMI sans le dire (Zurenava 0.42 : « nicht.exe », rien d'affiché) : sans scène,
         # un dernier essai avec l'hôte DPMI de HX résident.
-        if quick and args.full and (res.get("kept") or 0) < 2 and "--dpmi" not in cmd and not res.get("dpmi"):
+        if quick and args.full and not no_retry and (res.get("kept") or 0) < 2 and "--dpmi" not in cmd and not res.get("dpmi"):
             withdpmi = cmd[:1] + ["--dpmi"] + cmd[1:]
             out3, timed3 = execute(withdpmi)
             res["dpmi_retry"] = True

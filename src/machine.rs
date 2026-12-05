@@ -189,6 +189,8 @@ pub struct Config {
     /// Gravis UltraSound en 240h, DMA 3, IRQ 7 (`ULTRASND`), en plus de la
     /// Sound Blaster.
     pub gus: bool,
+    /// Base des ports de la GUS (`--gus-base`).
+    pub gus_base: u16,
     /// Puce FM : OPL3 (SB Pro 2, SB16), OPL2, double OPL2 (SB Pro 1).
     pub opl: crate::opl::OplModel,
     /// Enregistrement de la musique MIDI (MPU-401) en fichier MIDI standard.
@@ -199,7 +201,7 @@ pub struct Config {
 
 impl Default for Config {
     fn default() -> Self {
-        Self { extended_kb: 63 * 1024, ems_kb: 4096, mips: None, trace_int: false, trace_io: false, interp: true, jit: crate::jit::policy::Mode::Auto, realtime: false, vbe2: true, pit_yield: true, limit: None, disks: Default::default(), net: None, cdrom: None, sb_pro: false, env: Vec::new(), sb_ess: false, gus: false, opl: crate::opl::OplModel::Opl3, midi_out: None, midi_bank: Some(crate::midisynth::DEFAULT_BANK) }
+        Self { extended_kb: 63 * 1024, ems_kb: 4096, mips: None, trace_int: false, trace_io: false, interp: true, jit: crate::jit::policy::Mode::Auto, realtime: false, vbe2: true, pit_yield: true, limit: None, disks: Default::default(), net: None, cdrom: None, sb_pro: false, env: Vec::new(), sb_ess: false, gus: false, gus_base: crate::gus::BASE, opl: crate::opl::OplModel::Opl3, midi_out: None, midi_bank: Some(crate::midisynth::DEFAULT_BANK) }
     }
 }
 
@@ -668,7 +670,7 @@ impl<B: Backend> Pc<B> {
         if cfg.gus {
             // Avant celles de `--set`, qui peuvent les remplacer.
             dos.env.insert(0, ("ULTRADIR".into(), "C:\\ULTRASND".into()));
-            dos.env.insert(0, ("ULTRASND".into(), crate::gus::ULTRASND.into()));
+            dos.env.insert(0, ("ULTRASND".into(), crate::gus::ultrasnd(cfg.gus_base)));
         }
         dos.boot(vm.mem());
         // Compteur refusé par le noyau : pleine vitesse, avec l'explication.
@@ -751,16 +753,13 @@ impl<B: Backend> Pc<B> {
         }
         let mpu = crate::mpu401::Mpu401::new(sinks).shared();
         io.map(crate::mpu401::BASE..=crate::mpu401::BASE + 1, Box::new(crate::mpu401::MpuPorts(mpu)));
-        // DSP et mixeur ; 228h–229h reviennent à la FM.
-        io.map(crate::sb16::BASE + 4..=crate::sb16::BASE + 7, Box::new(crate::sb16::Sb16Ports(sb.clone())));
-        io.map(crate::sb16::BASE + 0x0A..=crate::sb16::BASE + 0x0F, Box::new(crate::sb16::Sb16Ports(sb.clone())));
-        // Servis pendant une rafale (sans en déclencher) : les boucles de
-        // détection qui scrutent le DSP restent dans l'interpréteur.
-        io.burst_on(crate::sb16::BASE + 4..=crate::sb16::BASE + 7, false);
-        io.burst_on(crate::sb16::BASE + 0x0A..=crate::sb16::BASE + 0x0F, false);
+        // La GUS est mappée avant la SB16 et la FM : à 220h (`--gus-base 220`) elle prend les ports en commun (la première
+        // correspondance gagne ; 220h, 226h, 228h–22Bh).
         let gus = cfg.gus.then(|| {
-            let g = Rc::new(RefCell::new(crate::gus::Gus::new()));
-            let b = crate::gus::BASE;
+            let mut gus = crate::gus::Gus::new();
+            gus.base = cfg.gus_base;
+            let g = Rc::new(RefCell::new(gus));
+            let b = cfg.gus_base;
             for ports in [b..=b, b + 6..=b + 6, b + 8..=b + 0x0B, b + 0x102..=b + 0x107] {
                 io.map(ports, Box::new(crate::gus::GusPorts(g.clone())));
             }
@@ -770,6 +769,13 @@ impl<B: Backend> Pc<B> {
             io.burst_on(b + 0x102..=b + 0x107, true);
             g
         });
+        // DSP et mixeur ; 228h–229h reviennent à la FM.
+        io.map(crate::sb16::BASE + 4..=crate::sb16::BASE + 7, Box::new(crate::sb16::Sb16Ports(sb.clone())));
+        io.map(crate::sb16::BASE + 0x0A..=crate::sb16::BASE + 0x0F, Box::new(crate::sb16::Sb16Ports(sb.clone())));
+        // Servis pendant une rafale (sans en déclencher) : les boucles de
+        // détection qui scrutent le DSP restent dans l'interpréteur.
+        io.burst_on(crate::sb16::BASE + 4..=crate::sb16::BASE + 7, false);
+        io.burst_on(crate::sb16::BASE + 0x0A..=crate::sb16::BASE + 0x0F, false);
         let opl = Rc::new(RefCell::new(crate::opl::Opl::new()));
         opl.borrow_mut().model = cfg.opl;
         for ports in [0x388..=0x38B, crate::sb16::BASE..=crate::sb16::BASE + 3, crate::sb16::BASE + 8..=crate::sb16::BASE + 9] {

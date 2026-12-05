@@ -52,10 +52,10 @@
 
 # Défauts connus et cas à reprendre (« ! chemin | note » : listés dans COMPARAISON.md, pas relancés)
 # CD 29
-! pcteam_cd29/RAGE97/DEMOS/MOTFIX.ZIP | utilitaire (correctif VESA de la démo Motions, FCY-MOTI), pas une démo
+! pcteam_cd29/RAGE97/DEMOS/MOTFIX.ZIP | utilitaire (correctif VESA de la démo Motions, FCY-MOTI), pas une démo ; testé le 2026-12-04 : il affiche la bannière PMODE/W puis rend la main, comportement normal (rien à corriger)
 ! pcteam_cd29/BIZ97/DEMO/PHOENKY.ZIP | défaut du CD : archive tronquée à 42 071 octets (l'ISO aussi), exécutable de 1,2 Mo incomplet
 ! pcteam_cd29/RTL97/DEMOS/YOE-JOOK.ZIP | défaut du CD : fichier vide (0 octet) ; la vraie démo est RTL97/DEMO/YOE-JOOK.ZIP (299 scènes)
-! pcteam_cd29/RAGE97/DEMOS/CNT-OOC.ZIP | à reprendre : « Out Of Control » code la GUS en dur à 220h (ports 320h-327h), Bare86 la met à 240h ; reste sur « Loading... »
+! pcteam_cd29/RAGE97/DEMOS/CNT-OOC.ZIP | à reprendre : « Out Of Control » code la GUS en dur à 220h (ports 320h-327h), Bare86 la met à 240h ; reste sur « Loading... » ; testé le 2026-12-04 : ENV correct (ULTRASND=240…) mais la démo sonde les ports 323h-327h (base 220h en dur), ULTRASND=220 n'y change rien ; il faut une GUS à 220h dans Bare86
 ! pcteam_cd29/NETZONE/64KO/ONC.ZIP | démo courte (carte d'anniversaire, 3-4 scènes) qui se termine d'elle-même ; BIRTHD.EXE et GATO8.COM
 ! pcteam_cd29/NETZONE/64KO/CLEANER.ZIP | à reprendre : diaporama ANSI (LAUNCH.EXE + 4 .COM + MOD) qui reste sur le logo Fire Dream ; aucune touche ni option de son n'avance (essais du 2026-11-30)
 # CD 35 : IXALANCE.ZIP ne contient que le lecteur (boîte « Ouvrir *.IXA »), les démos sont ASTRAL32/JIZZ32/STASH32 (.IXA)

@@ -33,7 +33,9 @@ pub const DMA: usize = 3;
 pub const IRQ: u8 = 7;
 /// Valeur de la variable `ULTRASND` (base, DMA de lecture et
 /// d'enregistrement, IRQ de la carte et du MIDI).
-pub const ULTRASND: &str = "240,3,3,7,7";
+pub fn ultrasnd(base: u16) -> String {
+    format!("{base:X},{DMA},{DMA},{IRQ},{IRQ}")
+}
 
 const RAM_SIZE: usize = 1024 * 1024;
 /// Plus long délai d'une IRQ entre la sélection d'un registre (ou d'une voix) et l'accès à sa
@@ -145,6 +147,8 @@ impl Default for Timer {
 }
 
 pub struct Gus {
+    /// Adresse de base des ports (`--gus-base`, 240h par défaut : certaines démos codent 220h en dur).
+    pub base: u16,
     ram: Vec<u8>,
     voices: [Voice; VOICES],
     /// Voix qui demandent une IRQ d'onde ou de volume (un bit par voix), et
@@ -208,6 +212,7 @@ impl Gus {
             [angle.cos() as f32, angle.sin() as f32]
         });
         let mut g = Self {
+            base: BASE,
             ram: vec![0; RAM_SIZE],
             voices: [Voice::default(); VOICES],
             wave_irq: 0,
@@ -562,10 +567,10 @@ impl Gus {
     }
 
     fn read_port(&mut self, port: u16, word: bool) -> u16 {
-        if matches!(port.wrapping_sub(BASE), 0x104 | 0x105) {
+        if matches!(port.wrapping_sub(self.base), 0x104 | 0x105) {
             self.select_open = None;
         }
-        match port.wrapping_sub(BASE) {
+        match port.wrapping_sub(self.base) {
             0x006 => u16::from(self.irq_status),
             0x008 => {
                 let mut t = 0u8;
@@ -600,12 +605,12 @@ impl Gus {
     }
 
     fn write_port(&mut self, port: u16, val: u16, word: bool) {
-        match port.wrapping_sub(BASE) {
+        match port.wrapping_sub(self.base) {
             0x102 | 0x103 => self.select_open = Some(Instant::now()),
             0x104 | 0x105 => self.select_open = None,
             _ => {}
         }
-        match port.wrapping_sub(BASE) {
+        match port.wrapping_sub(self.base) {
             0x000 => {
                 self.mix = val as u8;
                 self.latch_select = true;
@@ -768,7 +773,7 @@ pub struct GusPorts(pub std::rc::Rc<std::cell::RefCell<Gus>>);
 impl IoDevice for GusPorts {
     fn read(&mut self, port: u16, size: u8) -> u32 {
         let mut g = self.0.borrow_mut();
-        if size >= 2 && port != BASE + 0x104 {
+        if size >= 2 && port != g.base + 0x104 {
             let lo = g.read_port(port, false) & 0xFF;
             let hi = g.read_port(port + 1, false) & 0xFF;
             return u32::from(lo | (hi << 8));
@@ -778,7 +783,7 @@ impl IoDevice for GusPorts {
 
     fn write(&mut self, port: u16, size: u8, value: u32) {
         let mut g = self.0.borrow_mut();
-        if size >= 2 && port != BASE + 0x104 {
+        if size >= 2 && port != g.base + 0x104 {
             g.write_port(port, (value & 0xFF) as u16, false);
             g.write_port(port + 1, ((value >> 8) & 0xFF) as u16, false);
             return;
