@@ -50,6 +50,8 @@ import threading
 import time
 import wave
 import array
+
+os.environ.setdefault("BARE86_OPENFAIL", "1")  # Bare86 signale les ouvertures de fichiers échouées (champ open_fail)
 from concurrent.futures import ThreadPoolExecutor
 
 ARCHIVES = (".zip", ".arj", ".rar", ".lzh", ".lha")
@@ -941,6 +943,12 @@ def run_one(item, args, src, only=None):
             res["status"] = "error"
         else:
             res["status"] = "exit"
+        # Ouvertures de fichiers échouées (sortie `[open-fail]` de Bare86) : une démo qui ne trouve pas ses données (archive « à plat »
+        # sans les sous-dossiers attendus) tourne à vide sans rien dire ; le TSV de cdscan les remonte.
+        fails = sorted({l.split("] ", 1)[1].strip() for l in lines if l.startswith("[open-fail] ")})
+        fails = [f for f in fails if f and not f.lower().endswith((".log", ".cfg", ".ini", ".dll"))]
+        if fails:
+            res["open_fail"] = fails[:8]
         msgs = [l for l in lines if l.startswith("error:") and "time limit" not in l] + [l for l in lines if "not handled" in l]
         res["message"] = (msgs[0] if msgs else "")[:200]
         if "screen:" in out:

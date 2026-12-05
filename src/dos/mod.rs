@@ -1243,6 +1243,11 @@ impl Dos {
                     _ => (al, 0),
                 };
                 let r = self.open(mem, &path, mode, create);
+                // Diagnostic de balayage : `BARE86_OPENFAIL=1` signale sur stderr les ouvertures en lecture qui échouent
+                // (fichier ou dossier absent), cause fréquente d'une démo qui tourne à vide (voir tools/survey.py).
+                if ah == 0x3D && matches!(r, Err(fs::ERR_FILE_NOT_FOUND | fs::ERR_PATH_NOT_FOUND)) && std::env::var_os("BARE86_OPENFAIL").is_some() {
+                    eprintln!("[open-fail] {}", String::from_utf8_lossy(&path));
+                }
                 Self::ax_result(cpu, r)
             }
             0x3E => Out::from(self.close(mem, cpu.w(BX))),
