@@ -63,3 +63,8 @@
 # CD 35
 ! pcteam_cd35/entry038 | à reprendre (Windows/OpenGL) : « Planet Cornball » (op3dfx) affiche sa boîte puis écran noir avec l'OPENGL32.DLL de Bare86 (25 échanges, rien dessiné) ; avec l'OPENGL32.DLL 3dfx du dossier quelques images seulement (3 scènes) ; Entrée après ~6 s
 ! pcteam_cd35/Venom 3dfx Demo | à reprendre (Windows/Direct3D) : VenomDemo.exe (DirectX 5, 7 min) écrit sa clé de registre (« Driver Name= » vide) et sort en 8 s ; cherche vmdisp9x.dll ; aucun périphérique D3D à choisir ? ; `--ddraw wine` ne change rien
+
+# Doublons (même empreinte de fichier dans deux sous-dossiers d'une archive) : un seul est traité (règle « ~ id | note », décision du 2026-12-05)
+~ pcteam_cd36_ms98_demo.zip__dre_x_scdreams.exe | identique à scd_x/scdreams.exe
+~ pcteam_cd36_ms98_in64k.zip__e9_x_d4z_suen.exe | identique à d4z_x/d4z_suen.exe (élément complet de l'archive)
+~ pcteam_cd36_ms98_in64k.zip__eic_x_tsq_meg.exe | identique à tsq_x/tsq_meg.exe

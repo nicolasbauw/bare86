@@ -36,11 +36,18 @@ def cd_of(rel):
     return int(m.group(1)) if m else None
 
 
+DUPS = {}  # id -> note : « ~ id | note » dans scope-cd.txt, même fichier qu'un autre résultat : écarté (pas traité deux fois)
+
+
 def load_scope_rules(path):
     """(inclusions, exclusions, notes) ; « ! chemin | note » : défaut connu (rangé dans le tableau, pas relancé)."""
     inc, exc, notes = [], [], {}
     if os.path.exists(path):
         for l in open(path, encoding="utf-8"):
+            if l.lstrip()[:1] == "~":
+                k, _, v = l.strip()[1:].partition("|")
+                DUPS[k.strip()] = v.strip()
+                continue
             if l.lstrip()[:1] == "!":
                 k, _, v = l.strip()[1:].partition("|")
                 notes[k.strip()] = v.strip()
@@ -123,9 +130,11 @@ def compose(pc, cd, items, results, do_compose, do_todo, notes=None):
     out = os.path.join(pc, f"scan-cd{cd}")
     by_item = collections.defaultdict(list)
     for rid, entries in results.items():
+        if rid in DUPS:
+            continue
         b = best_of(entries)
         by_item[b[2].get("item")].append(b)
-    rows, todo, kept_ids = [], [], []
+    rows, todo, kept_ids, weak_exes = [], [], [], []
     for rel in items:
         bests = by_item.get(rel, [])
         known = next((v for k, v in notes.items() if under(rel, k)), None)
@@ -144,6 +153,8 @@ def compose(pc, cd, items, results, do_compose, do_todo, notes=None):
         for b in bests:
             rows.append((rel, b, weak(b[2])))
             kept_ids.append(b)
+            if weak(b[2]) and len(bests) > 1:
+                weak_exes.append((b[2].get("id"), weak(b[2])))
         if all(weak(b[2]) for b in bests):
             todo.append(rel)
     if do_compose:
@@ -175,6 +186,7 @@ def compose(pc, cd, items, results, do_compose, do_todo, notes=None):
     if do_todo and os.path.isdir(out):
         with open(os.path.join(out, f"todo-cd{cd}.txt"), "w", encoding="utf-8") as f:
             f.write("\n".join(todo) + ("\n" if todo else ""))
+    compose.weak_exes = weak_exes
     return rows, todo, out
 
 
@@ -227,6 +239,8 @@ def main():
         for rel in todo:
             ws = [w for r, b, w in rows if r == rel]
             print("    ", rel, "—", ", ".join(w or "ok" for w in ws))
+        for rid, w in compose.weak_exes:
+            print("     exécutable faible dans une archive :", rid, "—", w)
     return 0
 
 
