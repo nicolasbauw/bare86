@@ -2555,6 +2555,13 @@ impl<B: Backend> Pc<B> {
         bios::screen_text(self.vm.mem())
     }
 
+    /// Framebuffer SVGA : (octets non nuls, position du premier), pour `--stats`.
+    pub fn fb_nonzero(&self) -> (usize, Option<usize>) {
+        let v = self.vga.borrow();
+        let fb = v.fb();
+        (fb.iter().filter(|&&b| b != 0).count(), fb.iter().position(|&b| b != 0))
+    }
+
     /// Octet de la fenêtre graphique : tampon linéaire en chain4, plan 0 sinon (tests).
     #[cfg(test)]
     pub fn vga_byte(&self, off: usize) -> u8 {
