@@ -68,3 +68,9 @@
 ~ pcteam_cd36_ms98_demo.zip__dre_x_scdreams.exe | identique à scd_x/scdreams.exe
 ~ pcteam_cd36_ms98_in64k.zip__e9_x_d4z_suen.exe | identique à d4z_x/d4z_suen.exe (élément complet de l'archive)
 ~ pcteam_cd36_ms98_in64k.zip__eic_x_tsq_meg.exe | identique à tsq_x/tsq_meg.exe
+~ pcteam_cd36_ms98_demo.zip__bul_x_rohr2.exe | même effet que bul_x/start.exe (start lance rohr2) : boucle infinie, CPU ≈ 99 %
+~ pcteam_cd36_ms98_demo.zip__bul_x_bullshi.exe | pièce de la démo « bullshit » lancée par bul_x/start.exe : sort aussitôt seule (INT 10h AH=EFh)
+~ pcteam_cd36_ms98_demo.zip__bul_x_komet2.exe | idem (pièce de bul_x/start.exe)
+~ pcteam_cd36_ms98_demo.zip__bul_x_line1.exe | idem (pièce de bul_x/start.exe)
+~ pcteam_cd36_ms98_demo.zip__bul_x_line2.exe | idem (pièce de bul_x/start.exe)
+~ pcteam_cd36_ms98_demo.zip__bul_x_rohr1.exe | idem (pièce de bul_x/start.exe)

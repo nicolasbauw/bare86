@@ -83,7 +83,7 @@ Règles : un point repoussé s'ajoute ICI (plus dans une section du SUIVI) ; un 
 
 ## 4. Outils et balayages
 
-- **Audit des démos cachées** (demandé le 2026-12-05 : sans la revue manuelle du CD 36, elles seraient restées inconnues) : archives dans des archives (zip dans zip, `AM98/in4k`, `MS98/demo`…) et archives à plusieurs exécutables dont seuls certains ont un résultat. Méthode prévue : pour chaque archive du périmètre (CD 27 et suivants), dépaqueter récursivement, lister les exécutables et comparer à `results.jsonl` (id `archive__sous-chemin`) ; ce que `cdscan` ne voit pas (il juge l'archive entière). Lecture seule d'abord, puis relancer les manquants par `--exe-list` dans `scan-cdNN-essai-*` et composer.
+- **Audit des démos cachées** (demandé le 2026-12-05) : `tools/nested-audit.py` (lecture seule ; dépaquette sans limite de profondeur ; liste les exécutables sans résultat). Fait pour le périmètre des CD 27 à 40 (282 archives) : seul le CD 36 cachait de vraies démos (`ms98/demo.zip`, `tg98/demo.zip` : 16 exécutables lancés, 12 retenus ; sinnsyk, mtest, insane réglés par profil). Les autres cas sont des extenders, des visionneuses (`look.com`, `*nfo.exe`), la pub connue `#pitrlz#.exe` et CLEANER (cas connu). Restent à regarder : `MRT-NKP.ZIP` → `inits.exe` (CD 29), `3_ARISE.ZIP` → `first.exe` (CD 33), `ONC.ZIP` → `gato8.com` (CD 33). À faire : relancer l'audit avec `--all` (archives HORS périmètre des CD 27 à 40, qui peuvent cacher des démos) puis les CD 41 et suivants ; ajouter une règle `~` (docs/scope-cd.txt) pour chaque doublon trouvé.
 - **`scan-win-complet` interrompu** par le plantage du 2026-12-05 (47 résultats, CD 48 à 78) : à reprendre CD par CD
   à partir du CD 36 ; 3 démos à refaire (coma3 `realgeometry` CD 75, lobotomia02 `blow_fnb` CD 82, Evoke 2002 `sdi_hurt`
   CD 83) dont 15 PNG illisibles (entrées NTFS cassées, `chkdsk` Windows nécessaire).
@@ -96,7 +96,9 @@ Règles : un point repoussé s'ajoute ICI (plus dans une section du SUIVI) ; un 
   faussées. → SUIVI, « Suite du rattrapage ».
 - **Recherche CLIP + OCR** (remplace Gemma). → SUIVI, « Reconnaissance d'image sans jetons ».
 - **Optimisation CPU, seconde phase** (`cpu-profile.py` sur les plus chauds, causes par type). → SUIVI, « Trace de ce
-  qui pousse le CPU ».
+  qui pousse le CPU » ; JOURNAL, « Attentes actives : économie d'énergie » ; `docs/cpu-hotlist.md` (à régénérer avec
+  `tools/cpu-report.py`). Relevé le 2026-12-05 : plusieurs démos du CD 36 (lot `scan-cd36-essai-caches`) restent à ~100 %
+  d'un cœur pendant leurs 600 s : à lister après le balayage.
 - **Catalogue des résultats** (`catalogue.jsonl`) et site de captures (non décidé). → SUIVI, « Catalogue des résultats ».
 - **Régénérer `data/profiles.txt`** (`tools/make-profiles.py`) après chaque CD ; profils de `scan-une-scene2` non
   reportés.
