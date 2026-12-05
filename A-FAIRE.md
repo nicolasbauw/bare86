@@ -98,7 +98,7 @@ Règles : un point repoussé s'ajoute ICI (plus dans une section du SUIVI) ; un 
 - **Optimisation CPU, seconde phase** (`cpu-profile.py` sur les plus chauds, causes par type). → SUIVI, « Trace de ce
   qui pousse le CPU » ; JOURNAL, « Attentes actives : économie d'énergie » ; `docs/cpu-hotlist.md` (à régénérer avec
   `tools/cpu-report.py`). Relevé le 2026-12-05 sur `scan-cd36` (48 éléments, CPU moyen 0,26 cœur) : 3 chaudes seulement : `bul_x/start`
-  (calcul, 99 % pendant 900 s), `am98/IN64.zip` → `2pi/2pikpeos.exe` (calcul, 75 %) et `prx_life` (boucle d'INT 06h : un défaut, pas une vraie charge).
+  (calcul, 99 % pendant 900 s), `am98/IN64.zip` → `2pi/2pikpeos.exe` (calcul, 75 %). (`prx_life` était chaude à cause d'un défaut, corrigé : plus de boucle d'INT 06h.)
 - **Catalogue des résultats** (`catalogue.jsonl`) et site de captures (non décidé). → SUIVI, « Catalogue des résultats ».
 - **Régénérer `data/profiles.txt`** (`tools/make-profiles.py`) après chaque CD ; profils de `scan-une-scene2` non
   reportés.
