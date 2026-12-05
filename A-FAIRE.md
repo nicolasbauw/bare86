@@ -66,8 +66,8 @@ Règles : un point repoussé s'ajoute ICI (plus dans une section du SUIVI) ; un 
   paradox2001 `604.exe` (écran noir), jx_exinf (noir avec notre DUSER32 : contrôles de la boîte de réglages ?),
   rzr-mind (DirectDraw par `LoadLibrary`, reste sur le bureau), newgen_backthen (rappel Zxx de FMOD jamais appelé),
   07-6thjune (`fmod.dll+2182A`), houston/… à revoir. → SUIVI, sections « Chantier Windows ».
-- **CD 35** : entry038 (OpenGL op3dfx noir), Venom 3dfx Demo (DirectX 5, sort en 8 s), couleurs des démos IXALANCE
-  (cyan/vert : palette ?), warpglid (noir). → `docs/scope-cd.txt`, SUIVI « CD 35 terminé ».
+- **CD 35 / CD 34** : Venom 3dfx Demo (voir plus haut), warpglid (noir). entry038 réglée ; les démos IXALANCE sont
+  sans intérêt (décision du 2026-12-05). → `docs/scope-cd.txt`, SUIVI « CD 35 terminé ».
 - **Win32 à une scène du CD 51 (scene.org)** : 23 démos (ai_origi, randomruk, ast-beta, china, p2501…). → SUIVI,
   « sceneorg_cd51 balayé ».
 - **taz_tac2-final** (Trax 2K, intro 64k, CD 57) : sort en 1 s la plupart du temps (une fois sur six : 61 s, 12 captures), avec l'ancienne comme la nouvelle `SB16.DLL`. → SUIVI, CD 28, « Seconde non-régression ».
@@ -82,10 +82,14 @@ Règles : un point repoussé s'ajoute ICI (plus dans une section du SUIVI) ; un 
 
 ## 4. Outils et balayages
 
+- **`scan-win-complet` interrompu** par le plantage du 2026-12-05 (47 résultats, CD 48 à 78) : à reprendre CD par CD
+  à partir du CD 36 ; 3 démos à refaire (coma3 `realgeometry` CD 75, lobotomia02 `blow_fnb` CD 82, Evoke 2002 `sdi_hurt`
+  CD 83) dont 15 PNG illisibles (entrées NTFS cassées, `chkdsk` Windows nécessaire).
 - **Lancer chaque exécutable** des archives à plusieurs exécutables (`exe-list-dos.tsv` traité par `scan-dos2` ; à
   étendre au Win32 et aux CD suivants). → SUIVI, « Trous du balayage DOS ».
 - **Archives imbriquées** classées hors sujet (`AM98/in4k`, `MS98/demo`) à dépaqueter. → même section.
-- **Éléments plafonnés à 48 captures** à relancer ; doublons d'images médianes sur toute la collection. → même section.
+- **Éléments plafonnés à 48 captures** : plafond voulu (`--min-frames`), seuls les cas de la revue du 2026-12-05 sont à
+  relancer ; doublons d'images médianes sur toute la collection. → même section.
 - **SFX** : tout balayage antérieur au correctif « dossier refait avant chaque réessai » peut avoir des captures
   faussées. → SUIVI, « Suite du rattrapage ».
 - **Recherche CLIP + OCR** (remplace Gemma). → SUIVI, « Reconnaissance d'image sans jetons ».
@@ -98,7 +102,8 @@ Règles : un point repoussé s'ajoute ICI (plus dans une section du SUIVI) ; un 
 ## 5. Démos à reprendre (recherche de la démo aux cochons)
 
 Ne s'y mettre que si la démo aux cochons reste introuvable (décision du 2026-11-25).
-- Plan CD par CD : SUIVI, « PLAN DE REPRISE » (CD 37, 28, 31, 33, 34, 40, 30, 32, puis 36, 38, 39) ; cas notés `!`
+- Plan CD par CD : CD 27 à 36 vérifiés le 2026-12-05 (captures présentes ; 27 à 35 aussi vérifiés à la main) ; restent
+  37, 38, 39, 40 (SUIVI, « PLAN DE REPRISE », en retard sur cet état) ; cas notés `!`
   dans `docs/scope-cd.txt` (5 entrées « à confirmer ») ; `scan-cdNN/todo-cdNN.txt`.
 - Listes de démos à reprendre : SUIVI, « À REPRENDRE SI LA DÉMO AUX COCHONS… », « À reprendre plus tard (décidé le
   2026-11-29) » (insanity, PHOENKY…), « sceneorg_cd51 » (menus DOS à chaîner), « sceneorg_cd61 et sceneorg_cd76 ».
