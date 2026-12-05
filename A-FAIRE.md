@@ -21,7 +21,7 @@ Règles : un point repoussé s'ajoute ICI (plus dans une section du SUIVI) ; un 
 
 ## 2. Émulation (Bare86)
 
-- **Cartes son des profils** (2026-12-05) : tous les profils (`--gus --also-sb`) ont été validés avec GUS + SB ensemble ; mesuré sur le CD 27 (`nonreg-cd27-{mixte,sb,gus}`) : images identiques dans les 3 configs sauf FELLOW (0 scène en SB seule : touches du SETUP réglées avec la GUS). Le SON n'a pas été comparé. À faire : choisir par démo la vraie carte (balayage son), CD 28+.
+- **Cartes son des profils** (2026-12-05) : décision = GUS seule pour les profils DOS (`--gus`, sans `--also-sb`), pas de GUS pour les exécutables Windows (HX : SB16 seule ; aucune référence à la GUS dans 1 322 PE, scan des chaînes). Vérifié par échantillon : CD 27 (29 démos, 3 configs, seul FELLOW échoue en SB seule), 102 démos DOS en GUS seule (`gusseule-dos`), 8 suspects relancés un à un : identiques dans les 3 configs. Seule exception : CNT-OOC (`--also-sb`). Le SON n'a pas été comparé ; balayage complet jugé inutile.
 - **CNT-OOC** : fonctionne avec `--gus-base 220 --also-sb` seulement (SB seule : figée sur « Loading... », GUS seule : s'arrête). Détection non désassemblée. → `docs/scope-cd.txt`.
 - **orthicon « grayscale mode »**, mode 7 « (Grayscale) » d'anataus : vérifier les attributs VBE 4F01h
   (`write_mode_info`). → SUIVI, « Rescan des démos à une scène ».
