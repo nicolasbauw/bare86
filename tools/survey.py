@@ -773,7 +773,7 @@ def run_one(item, args, src, only=None):
                "--shot-every", str(args.every), "--keys", args.keys, "--screen"]
         if not args.full:
             cmd += ["--wav", wav]
-        if args.gus:
+        if args.gus and k != "win32":  # HX n'a pas de GUS : les programmes Windows gardent la SB16 (waveOut)
             cmd += ["--gus", "--also-sb"] if args.also_sb else ["--gus"]  # GUS seule par défaut (Bare86 : --gus remplace la SB)
         if args.mips:
             cmd += ["--mips", str(args.mips)]
