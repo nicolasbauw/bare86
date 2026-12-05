@@ -97,6 +97,17 @@ fn vbe_banks() {
 }
 
 #[test]
+fn vbe_15_bit_banked_mode() {
+    // 010Dh sans framebuffer linéaire (coffee, Takeover 98) : les écritures par banque arrivent dans le framebuffer.
+    let (code, _, pc) = run(program!("vbe15"));
+    assert_eq!(code, 0, "n° du contrôle en échec (voir asm/tests/vbe15.S)");
+    let vga = pc.vga();
+    let fb = vga.fb();
+    assert_eq!((fb[0], fb[1]), (0x00, 0x7C));
+    assert_eq!((fb[0x1_0000], fb[0x1_0001]), (0xE0, 0x03));
+}
+
+#[test]
 fn vbe_protected_mode_interface() {
     let (code, _, pc) = run(program!("vbe_pm"));
     assert_eq!(code, 0, "n° du contrôle en échec (voir asm/tests/vbe_pm.S)");
