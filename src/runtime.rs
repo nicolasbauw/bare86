@@ -86,10 +86,10 @@ pub fn hx_dir() -> Option<PathBuf> {
 /// nom sous `BIN`, adresse, SHA-256 du binaire du fork, SHA-256 des binaires officiels qu'il remplace.
 /// `DPMILD32.EXE` garde l'en-tête de l'exécutable tel qu'il est dans le fichier (les programmes empaquetés avec
 /// Petite 2.3 le vérifient) ; `DGDI32.DLL` : `SetDIBits` copie `cScanLines` lignes, `RASTERCAPS` déclare
-/// `StretchBlt` et `StretchDIBits`, `BitBlt` convertit entre pixels 5-6-5 et 5-5-5 (.28), `GetDeviceCaps` donne HORZSIZE/VERTSIZE/ASPECT* (.29). On ne remplace un fichier que s'il est le binaire officiel (celui de
+/// `StretchBlt` et `StretchDIBits`, `BitBlt` convertit entre pixels 5-6-5 et 5-5-5 (.28), `GetDeviceCaps` donne HORZSIZE/VERTSIZE/ASPECT* (.29) ; `DUSER32.DLL` : `UpdateWindow` sans WM_PAINT pour une fenêtre invisible (.31) ; `DDDRAW.DLL` : surfaces sans `DDSD_CAPS` et `DDSD_LPSURFACE` (.31). On ne remplace un fichier que s'il est le binaire officiel (celui de
 /// `DGDI32.DLL` a deux empreintes : brut, ou corrigé par `HX_PATCHES`) ; un fichier absent (que HX n'a pas :
 /// `MSVFW32.DLL`, `AVIFIL32.DLL`…) est installé ; un échec n'est pas fatal.
-const HX_FORK_RELEASE: &str = "https://github.com/nicolasbauw/HX/releases/download/v2.24-bare86.30";
+const HX_FORK_RELEASE: &str = "https://github.com/nicolasbauw/HX/releases/download/v2.24-bare86.31";
 const HX_FORK_FILES: [(&str, &str, &[&str]); 15] = [
     (
         "DPMILD32.EXE",
@@ -127,8 +127,9 @@ const HX_FORK_FILES: [(&str, &str, &[&str]); 15] = [
     ),
     (
         "DUSER32.DLL",
-        "ab82a8660e26f9c6160307c7cf6e484ce5528539dc330a2ecd059f1a6a6545e3",
+        "ccef4b496b98f4205e82e7846bfee5913c830695ab934f1371d4c23880fae0e0",
         &[
+            "ab82a8660e26f9c6160307c7cf6e484ce5528539dc330a2ecd059f1a6a6545e3",
             "270b6dbdfce754db0117345883e6af00ffa2523d6d3b1de62e82050d1b0e3df8",
             "bf9bb4891b28b90c52be3bcd17147499282c4a20cb1a1008755ac8fd26f5daae",
             "336fef50fe826d73ac26e7bd872b23736d8d6cde8117bc463ba5e7a6ab06e411",
@@ -179,8 +180,11 @@ const HX_FORK_FILES: [(&str, &str, &[&str]); 15] = [
     // DDDRAW : modes 8 bits palettisés, modes 15 bits annoncés en 16 bits 5-5-5 (OpenPTC : « unsupported bits per pixel »)
     (
         "DDDRAW.DLL",
-        "f42cd62883939d453b41bee69ab3a54f4571a4ac192ebac7143b8a35decbf2aa",
-        &["76e72561ce4a3c51bdf13f2f723550ff4b1da5de4a267be670246ffbb0310ca5"],
+        "24b9598c3ec8b2aca10649d88b332c665f06d76ae1854ec9069c4ec1f670cdbd",
+        &[
+            "76e72561ce4a3c51bdf13f2f723550ff4b1da5de4a267be670246ffbb0310ca5",
+            "f42cd62883939d453b41bee69ab3a54f4571a4ac192ebac7143b8a35decbf2aa",
+        ],
     ),
     // DKRNL32 : MulDiv comme Windows (erreur de division dans HX 2.23)
     (
