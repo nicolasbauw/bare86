@@ -228,3 +228,10 @@
 ! pcteam_cd57/demobit2K/demos/if.zip | DOS (MIDAS 1.1.2, Entrée sur Accept) puis écran de texte noir (« INT 10h AH=FEh non géré ») : demande un processeur MMX ; cause non trouvée (2026-12-06)
 ! pcteam_cd57/demobit2K/demos/mushca.zip | saut vers l'adresse 0 (INT 06h en boucle depuis 0000:0013), écran noir avec curseur ; cause non trouvée (2026-12-06)
 ~ pcteam_cd57_demobit2K_in64_pbpt.zip__pbpt_pv.exe | exécutable Win32 vu comme DOS (« needs windows ») : variante du pbpt principal, dont le résultat suffit
+
+# --- CD 58 (2026-12-06) ---
+! pcteam_cd58/birdie2000/demo/Risa.zip | archive tronquée (7z : « Open Errors », seuls Bass.dll et bg.tga ressortent, pas d'exécutable) : inutilisable (2026-12-06)
+! pcteam_cd58/escape2k/breeze.zip | PMODE/W + MIDAS + VESA : les deux barres de chargement, puis « Precalculations » se fige après 1 caractère (240 s, avec ou sans --mips) ; cause non trouvée (2026-12-06)
+! pcteam_cd58/escape2k/cdx_zelig.zip | Win32 PTC 1.x (ptc.dll + hermes.dll) : boîte « unsupported bits per pixel », même famille que obs_haet (2026-12-06)
+~ pcteam_cd58_Thegathering2k_in64_scratch2.zip__mouse.exe | exécutable annexe de scratch2
+~ pcteam_cd58_escape2k_matura97.zip__m2.exe | exécutable annexe de matura97
