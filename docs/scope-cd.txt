@@ -211,3 +211,8 @@
 # --- CD 55 (2026-12-06) ---
 - pcteam_cd55/sunr99d_final.zip   # Sunray 99 : magazine disque (pages, articles, F7 recherche), pas une démo ; ajouté à tort par la passe de complétude
 ! pcteam_cd55/ekasp_21.zip | Win32 3D (Elitegroup, Kasparov v2.1 : ddraw + dinput + kasparov.dll) : écran noir avec curseur, Wine cherche vmdisp9x.dll ; cause non trouvée (2026-12-06)
+
+# --- CD 56 (2026-12-06) ---
+! pcteam_cd56/ELEVATOR2000/demo/3s-h3o.zip | Win32 Direct3D (3state, fmod.dll, « D3Dsetup ») : aucune image ; pas de Direct3D (2026-12-06)
+! pcteam_cd56/ELEVATOR2000/demo/p.zip | Win32 (fsound.dll, un module IT) : faute de page (CR2=00126000) dans un REP STOSD du programme juste après le démarrage ; cause non trouvée (2026-12-06)
+! pcteam_cd56/contour.zip | Win32 : exception C0000005, lecture de F0000024 (pointeur NULL : la page 0 est mappée sous DOS) à contour.exe+17D38 (2026-12-06)
