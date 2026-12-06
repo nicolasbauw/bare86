@@ -160,3 +160,4 @@
 ! pcteam_cd50/ASSEMB~1/DEMOS/NO-ACCEL/VIPING_B.ZIP | Win32 (ddraw + fsound) : rectangle gris sur fond noir sans rien d'autre, même symptôme qu'obs_haet (CD 48) (2026-12-06)
 ! pcteam_cd50/ASSEMB~1/DEMOS/ACCEL/DO_ZEN_B.ZIP | Win32 : machine virtuelle Java de Microsoft requise (glut32.dll + muhmump3.dll), hors de portée (SUIVI) (2026-12-06)
 ! pcteam_cd50/ASSEMB~1/DEMOS/ACCEL/VIRHE_BY.ZIP | Win32 : glide3x.dll (3dfx) Win32 absente de Bare86 (SUIVI) (2026-12-06)
+~ pcteam_cd50_ASSEMB_1_IN64_PUHEAIKA.ZIP__dos32.exe | extendeur DOS32 embarqué, pas une démo (la démo est puheaika.exe, 93 scènes)
