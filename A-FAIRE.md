@@ -128,3 +128,6 @@ Ne s'y mettre que si la démo aux cochons reste introuvable (décision du 2026-1
   FreeDOS), S3 Trio64/ViRGE et bus PCI, 3dfx Voodoo. → JOURNAL, points 4 bis, 5, 7.
 - Traduction des messages (seul `--help` est en anglais) ; publication sur crates.io et `--register-binfmt`. → JOURNAL.
 - Lanceur : pas encore essayé en vraie fenêtre. → JOURNAL, point 4.
+
+- **Direct3D 7 absent sous HX (2026-12-07)** : genesis (CD 59), contour (CD 56), dxm-mental_excession, lgr64, easteregg… plantent par C0000005 sur un accès `F000000x` : le programme appelle `DirectDraw::QueryInterface(IID_IDirect3D7 = F5049E77-4861-11D2-A407-00A0C90629A8)`, HX répond E_NOINTERFACE (80004002), le programme ne teste pas le résultat. Une même cause pour ~8 défauts connus ; les farbrausch (fr08, fr-020, adrenalin) quittent seuls après `SetWindowsHookExA` (Direct3D 8 probable). Aussi : OpenPTC 1.x (obs_haet, esanssi, cdx_zelig, tac2), écrans noirs sans cause (kasparov, kml_strb, breeze). Liste complète : lignes `!` de docs/scope-cd.txt.
+- **Boîtes de dialogue au démarrage** : intershoelace (Entrée) et kilometer (n) marchent avec la bonne touche ; Entrée sur « fullscreen? » plante kilometer. Les profils sont à jour (data/profiles.txt).
