@@ -131,6 +131,7 @@
 + pcteam_cd37/takeover98/3dfx/shortcut.zip
 + pcteam_cd37/takeover98/in64$
 + pcteam_cd52/scorpion final.zip
+! pcteam_cd52/scorpion final.zip | Win32 + Glide2 + MIDAS 1.1 (ARF Party 99) : boîte « Why do not try Linux version » (OK = Entrée), puis « Starting module / 19 effects » et le programme se ferme aussitôt (DestroyWindow sans boucle, 1 seul échange Glide) ; avec --also-sb --gus ou SB seule ; cause non trouvée (2026-12-06)
 + pcteam_cd54/Abort99/misc/ade-3hr.zip
 + pcteam_cd55/Hyper.Zip
 + pcteam_cd55/ekasp_21.zip
@@ -191,3 +192,14 @@
 ! pcteam_cd21/PARTY96/X-FILE2 | intro XMS (« pas de V86 », GUS seule) : INT 03h et INT 06h (opcode invalide) non gérés, écran noir ; -nosound sans effet (2026-12-06)
 ! pcteam_cd24/JUHLA4/AAMUPANO | gag en mode texte (« Mikä vittu tää on? Mä haluun pois! ») qui s'arrête après 2 écrans ; des LBM sont fournis mais jamais affichés (2026-12-06)
 ! pcteam_cd26/KERNEL97/AA_PCODE | intro PMODE (« kill all EMS memory »), écran noir ; --ems 0 sans effet (2026-12-06)
+
+# --- CD 53 (2026-12-06) : Dreamhack 99, démos Win32 restées défauts connus ---
+! pcteam_cd53/dreamhack99/demo/accel/al_castone.zip | Win32 accélérée (3D matérielle) : fenêtre grise de 1/4 d'écran, aucune scène (2026-12-06)
+! pcteam_cd53/dreamhack99/demo/accel/ignore.zip | Win32 accélérée : exception C0000005 à demo.exe+182Ah, lecture de F0000054 (pointeur NULL : la page 0 est mappée sous DOS) (2026-12-06)
+! pcteam_cd53/dreamhack99/demo/accel/plastorama2000.zip | Win32 accélérée : écran noir avec curseur, une seule image (2026-12-06)
+! pcteam_cd53/dreamhack99/demo/no-accel/furious.zip | Win32 (PSI) : reste sur l'image « loading… » plus de 7 minutes (HX, --dpmi) ; cause non trouvée (2026-12-06)
+! pcteam_cd53/dreamhack99/demo/no-accel/rzr-mind.zip | Win32 (mindstam.exe) : DirectDraw (surface primaire créée, GetPixelFormat) puis écran gris avec curseur ; cause non trouvée (2026-12-06)
+! pcteam_cd53/dreamhack99/demo/no-accel/smokesom.zip | Win32 : l'assertion « bl\xe5.jpg » est réglée (profil prep rename vers les octets CP1252, extraction hors disque NTFS : survey.py --work), puis écran noir avec curseur (DirectDraw, sans surface) ; cause non trouvée (2026-12-06)
+! pcteam_cd53/dreamhack99/demo/no-accel/solids.zip | Win32 : exception C0000005 à solids.exe+E047, lecture de F0000054 (pointeur NULL) (2026-12-06)
+! pcteam_cd53/dreamhack99/demo/no-accel/superstar.zip | Win32 (bass.dll, hermes.dll) : DirectDraw créé, modes énumérés, puis écran noir ; cause non trouvée (2026-12-06)
+! pcteam_cd53/dreamhack99/in64/blocc_final.zip | intro.exe : saut vers l'adresse 0 après un INT 21h AH=3Eh (la table des vecteurs est exécutée : INT 06h en boucle), écran noir ; cause non trouvée (2026-12-06)

@@ -689,6 +689,12 @@ def run_prep(prep, root, args):
             for f in os.listdir(root):
                 if os.path.isfile(os.path.join(root, f)) and fnmatch.fnmatch(f.lower(), c["match"].lower()):
                     shutil.copy(os.path.join(root, f), os.path.join(root, c["to"], f))
+        for r in step.get("rename", []):  # {"from": nom extrait, "to_hex": octets du nom voulu} : nom en octets bruts (programme Windows qui
+            # attend « bl\xe5.jpg » en CP1252 alors que l'archive DOS le donne en CP437 et que unzip en fait de l'UTF-8)
+            for dirpath, _, files in os.walk(root):
+                for f in files:
+                    if f == r["from"]:
+                        os.rename(os.path.join(dirpath, f), os.path.join(os.fsencode(dirpath), bytes.fromhex(r["to_hex"])))
         for w in step.get("write", []):  # {"file": nom, "hex": octets} : fichier créé dans le dossier de travail (ex. EASY.COM = MOV AX,4C00h / INT 21h)
             with open(os.path.join(root, w["file"]), "wb") as fh:
                 fh.write(bytes.fromhex(w["hex"]))
@@ -717,7 +723,7 @@ def run_one(item, args, src, only=None):
     pkey = f"{rel}|{only}" if only and f"{rel}|{only}" in args.profile_data else rel
     if only:
         res["only"] = only
-    work = os.path.join(args.out, "work", iid)
+    work = os.path.join(args.work or os.path.join(args.out, "work"), iid)
     shots = os.path.join(args.out, "shots", iid)
     shutil.rmtree(work, ignore_errors=True)
     shutil.rmtree(shots, ignore_errors=True)
@@ -1079,6 +1085,7 @@ def main():
     ap.add_argument("--redo", action="store_true", help="refaire les éléments déjà traités")
     ap.add_argument("--retry-static", metavar="KEYS", help="relancer seulement les éléments figés (dernier résultat), avec ce script de touches")
     ap.add_argument("--keep-work", action="store_true", help="garder les dossiers de travail")
+    ap.add_argument("--work", help="dossier des extractions (défaut : OUT/work) ; hors du disque NTFS pour les noms à octets bruts (étape rename)")
     ap.add_argument("--per-page", type=int, default=12, help="éléments par planche de revue")
     ap.add_argument("--review-only", action="store_true", help="refaire seulement les planches de revue")
     args = ap.parse_args()
