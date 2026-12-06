@@ -113,3 +113,4 @@
 - pcteam_cd49/TKOVER99/IN64$   # dossier : AXIA_SW.EXE est un zip auto-extractible Windows (setup d'un jeu), les .ZIP voisins sont vus à part (2026-12-06)
 ! pcteam_cd49/TKOVER99/DEMOS/NOEXIT.ZIP | Win32 : plante dans noexit.exe (call [edx+64h] sur un pointeur invalide, même signature que past32), avec --ddraw hx comme wine (2026-12-06)
 ! pcteam_cd49/TKOVER99/IN64/ELE.ZIP | intro 64 Ko très courte (texte « WELL HELLO THERE », 2 scènes), complète (2026-12-06)
++ pcteam_cd49/VIP99
