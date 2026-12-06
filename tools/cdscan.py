@@ -105,7 +105,8 @@ def all_results(pc):
 
 def quality(entry):
     d, order, x = entry
-    return (x.get("status") in GOOD, x.get("kept", 0) > 0, min(x.get("kept", 0), 40), not x.get("static"), order)
+    ended = x.get("status") == "error" and "end of input" in str(x.get("message", ""))  # fin du script de touches : démo longue, pas un échec
+    return (x.get("status") in GOOD or ended, x.get("kept", 0) > 0, min(x.get("kept", 0), 40), not x.get("static"), order)
 
 
 def best_of(entries):
