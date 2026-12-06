@@ -610,6 +610,7 @@
 65404 fbe53f831afc794c --mips 200 --gus # inf-frm.exe — INF-FRM.ZIP (BIZ97, PC Team 29)
 2022400 1dff270de1162fa6 --mips 200 # infiltrator.exe — infiltrator.zip (coma00, sceneorg_cd61)
 63792 d68880ee0731ce2f --mips 200 --gus # infjolly.exe — infjolly.zip (summerencounter99, sceneorg_cd51)
+103893 d6135787f5b88ac4 --mips 200 --gus # inflc.exe — cdx_infl.zip (Volcanic99, PC Team 46)
 278575 a5ae0ea28b483872 --mips 200 # initdemo.exe — jade(work).zip (millenium01.fr, sceneorg_cd76)
 828392 288b2f55ec9d22c0 --mips 200 --gus # INNOCENT.EXE — NOCOMPLX (CONTRIBS, PC Team 29)
 125860 a1a4cd08cbf6caec --mips 200 --gus # insane.exe — demo.zip (tg98, PC Team 36)

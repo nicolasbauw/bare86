@@ -162,7 +162,7 @@ def extract(path, dest, depth=0):
         cmd = ["arj", "x", "-y", "-v", path, dest + "/"]
     else:
         cmd = ["7z", "x", "-y", "-bso0", "-bsp0", "-o" + dest, path]
-    r = subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=300)
+    r = subprocess.run(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=300)
     if low.endswith(".zip") and r.returncode not in (0, 1):
         # noms de fichiers en ANSI (CP1252) que le disque (UTF-8) refuse (« bär ») : réessai avec conversion
         unzip_cp1252(path, dest)
