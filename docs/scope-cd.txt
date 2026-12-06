@@ -111,7 +111,7 @@
 - pcteam_cd47/PROXY99/demo/kaarina.zip   # démo Amiga OCS (Ninja Gefilus) : kaarina.exe est un exécutable AmigaOS, pas du PC (2026-12-06)
 ! pcteam_cd48/ICING99/demo/obs_haet.zip | Win32 (PTC : ptc.dll + hermes.dll) : fenêtre grise vide, 1 scène dans 9 passes, avec --ddraw hx comme wine ; à reprendre avec le chantier Win32 (2026-12-06)
 - pcteam_cd49/TKOVER99/IN64$   # dossier : AXIA_SW.EXE est un zip auto-extractible Windows (setup d'un jeu), les .ZIP voisins sont vus à part (2026-12-06)
-! pcteam_cd49/TKOVER99/DEMOS/NOEXIT.ZIP | Win32 : plante dans noexit.exe (call [edx+64h] sur un pointeur invalide, même signature que past32), avec --ddraw hx comme wine (2026-12-06)
+! pcteam_cd49/TKOVER99/DEMOS/NOEXIT.ZIP | Win32 (Petite, DirectDraw seul) : plante tout de suite dans noexit.exe, call [edx+64h] avec EDX=F0000000 (méthode n° 25 d'une interface DirectDraw lue dans un objet invalide : probablement un CreateSurface échoué non testé) ; même signature que past32 ; --ddraw hx comme wine, touches Entrée/Espace sans effet ; piste : DDRAW de débogage (tools/hx-build, chaîne /tmp/hx-build et sources ~/Dev/HX à reconstruire) (2026-12-06)
 ! pcteam_cd49/TKOVER99/IN64/ELE.ZIP | intro 64 Ko très courte (texte « WELL HELLO THERE », 2 scènes), complète (2026-12-06)
 + pcteam_cd49/VIP99
 
@@ -119,57 +119,35 @@
 # Le périmètre repose sur le nom des dossiers (demo, in64…) ; les démos rangées autrement (par événement, sans dossier de catégorie,
 # « intro64k », « fastintro », « Divers »…) étaient écartées. Tous les éléments hors périmètre ont été listés avec leurs exécutables PC
 # (archives ouvertes), puis classés à la main ; ce qui suit ajoute ce qui est démo ou intro. Décisions à confirmer à la relecture :
-# invitations (comme CD 27 INVIT), intros 5K/8K/16K/256K (entre 4K et 64K : gardées), « fastintro » (intros éclair : gardées).
+# Décisions du 2026-12-06 : seules les intros 64K sont gardées (5K, 8K, 16K, 256K, fastintro : retirés), pas d'invitations, pas de fastcoding ni de surprisecode ; le CD 24 (JUHLA4, TG97, HYPE97, SCENUS97) est à faire après le CD 83 (règles retirées pour l'instant).
 # Restent EXCLUS (noms de dossier clairs, exécutables = visionneuses/lecteurs/jeux/outils) : grfx grtc mmul m4ch music mags chip gfx ansi
 # mfst flash pics handdrawn pixeled mods 1ko 4ko in4k 512b 4k games game100k java info(sauf invitations) 32kgame fastcoding fastgrtc fastgrfx
 # fastmusic beethoven surprisecode surprisegfx 3dem (animations) tinymu~1 CStrike (cartes de jeu) CRS97/MISC (256 octets, .BAT) DH97/MISC (outils).
-+ pcteam_cd24/JUHLA4
-+ pcteam_cd24/TG97
-+ pcteam_cd24/HYPE97
-+ pcteam_cd24/SCENUS97
-- pcteam_cd24/CDACE4   # ACE : magazine (diskmag), hors sujet
-- pcteam_cd24$         # menu du CD (DEMOS.BAT, YO.EXE)
-+ pcteam_cd30/DST97/INFS/FASTINTR.ZIP
-+ pcteam_cd30/DST97/INFS/RC-BAMSE.ZIP
-+ pcteam_cd32/NEITHE~1/NN97_FST.ZIP
-+ pcteam_cd32/JUMPER97/5K
 + pcteam_cd35/ixademos
-+ pcteam_cd35/AMB98/infs/amb98res.zip
 + pcteam_cd36/3DFX/MADCOW
 + pcteam_cd36/D3DWIZ/D3DWIZ.ZIP
 + pcteam_cd36/am98$
-+ pcteam_cd36/am98/res.zip
-+ pcteam_cd36/tg98/justfun.zip
 + pcteam_cd36/tg98/3dfx.zip
 + pcteam_cd37/takeover98/3dfx/shortcut.zip
 + pcteam_cd37/takeover98/in64$
-+ pcteam_cd37/takeover98/info/to98inv1.zip
-+ pcteam_cd37/takeover98/info/to98inv2.zip
 + pcteam_cd52/scorpion final.zip
 + pcteam_cd54/Abort99/misc/ade-3hr.zip
-+ pcteam_cd54/norvegia99/fastintro
 + pcteam_cd55/Hyper.Zip
 + pcteam_cd55/ekasp_21.zip
 + pcteam_cd55/luminance.zip
 + pcteam_cd55/sunr99d_final.zip
-+ pcteam_cd56/COVEN2000/256k
-+ pcteam_cd56/COVEN2000/in8k
 + pcteam_cd56/contour.zip
 + pcteam_cd58/escape2k
-+ pcteam_cd59/Mekka symposium 2000/fastintro
-+ pcteam_cd59/Millenium 2000/in16
 + pcteam_cd59/Overdoze 2000/pr_thefa
 + pcteam_cd62/Divers
 + pcteam_cd63/Arroutada
 + pcteam_cd63/Bcn2000
 + pcteam_cd63/Proxy
 + pcteam_cd63/reboot2k
-+ pcteam_cd64/Dialogos/Info/dia2k_inv.zip
 + pcteam_cd65/DigitalZooo
 + pcteam_cd65/Party2000/intro64k
 + pcteam_cd66/intro
 + pcteam_cd69/sf2k
-+ pcteam_cd71/MekkaSymposium/fastintro
 + pcteam_cd77/Bestof Demo 2001
 + pcteam_cd78/Woest
 + pcteam_cd78/hype 2002
