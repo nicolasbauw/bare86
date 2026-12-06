@@ -827,6 +827,7 @@
 66288 d6aa3818eeb815e3 --mips 200 --gus # metro2.exe — umetro_f.zip (fiasko99, sceneorg_cd51)
 4096 5409da4270976af8 --mips 200 --gus # meuk.com — meuk.zip (Mekka symposium 2000, PC Team 59)
 60928 c249a25a0be0f504 --mips 200 --dpmi # mexicana.exe — taz_mexicana.zip (dreamhack99, PC Team 53)
+269312 65d03473b90538a8 --mips 200 --gus # mfever.exe — milleniumfever.zip (PROXY99, PC Team 47) ; essayée après préparation (SETUP, fichiers)
 359424 6970783f716c284e --mips 200 --dpmi # midwiinter.exe — obs_dp.zip (MIDWINTER2000, PC Team 56)
 368128 7b2bfb84538b9974 --mips 200 --gus # mind.exe — b_stateofmind.zip (TheParty98, PC Team 43)
 1640168 702348e9b22621ee --mips 200 --gus # mind.exe — mindctrl.zip (ELEVATOR2000, PC Team 56)
