@@ -161,3 +161,33 @@
 ! pcteam_cd50/ASSEMB~1/DEMOS/ACCEL/DO_ZEN_B.ZIP | Win32 : machine virtuelle Java de Microsoft requise (glut32.dll + muhmump3.dll), hors de portée (SUIVI) (2026-12-06)
 ! pcteam_cd50/ASSEMB~1/DEMOS/ACCEL/VIRHE_BY.ZIP | Win32 : glide3x.dll (3dfx) Win32 absente de Bare86 (SUIVI) (2026-12-06)
 ~ pcteam_cd50_ASSEMB_1_IN64_PUHEAIKA.ZIP__dos32.exe | extendeur DOS32 embarqué, pas une démo (la démo est puheaika.exe, 93 scènes)
+
+# === CD 21 à 26 (téléchargés le 2026-12-06 pour finir 1997) : démos et intros des soirées, même périmètre que les autres CD ===
++ pcteam_cd21
++ pcteam_cd22
++ pcteam_cd23
++ pcteam_cd24
++ pcteam_cd25
++ pcteam_cd26
+- pcteam_cd21$   # racine du CD (menus DEMOS.BAT, YO.EXE)
+- pcteam_cd22$
+- pcteam_cd23$
+- pcteam_cd24$
+- pcteam_cd25$
+- pcteam_cd26$
+- pcteam_cd21/AESTESIS      # outil Windows d'effets vidéo (PIF), pas une démo
+- pcteam_cd21/LIGIA1        # BBS / lecteur FLI, pas une démo
+- pcteam_cd21/REALTECH/RTVBE203   # pilote VESA 2.0
+- pcteam_cd21/REALTECH/RT_RMP32   # lecteur de modules (Real Mode Player)
+- pcteam_cd21/PARTY96/ALTO/ALTO.DAT   # sous-dossier de données d'ALTO
+- pcteam_cd21/PARTY96/NATURAL/SHN_VOTE.ZIP   # bulletin de vote
+- pcteam_cd22/KNIGHTS       # ASCII64 / DZONE : art ASCII et magazine disque
+- pcteam_cd24/CDACE4        # ACE : magazine (diskmag)
+- pcteam_cd26/DZONE         # magazine disque
+- pcteam_cd26/HYPE97/OBT!ANSI   # art ANSI
+- pcteam_cd21/REALTECH/RT_FLMAX   # flIMAX : lecteur de FLI/FLC, pas une démo
+- pcteam_cd21/REALTECH/RT_SUN13   # SR32 : jeu (shoot'em up Realtech), pas une démo
+! pcteam_cd21/REALTECH/RT_DIMEN | DIM (Realtech, PMODE/W) : « .RES file cannot be found » ; il ouvre « C:\\ » au lieu de DIM.RES (INT 21h AH=3Dh renvoie 5), cause non trouvée ; sans --dpmi (2026-12-06)
+! pcteam_cd21/PARTY96/X-FILE2 | intro XMS (« pas de V86 », GUS seule) : INT 03h et INT 06h (opcode invalide) non gérés, écran noir ; -nosound sans effet (2026-12-06)
+! pcteam_cd24/JUHLA4/AAMUPANO | gag en mode texte (« Mikä vittu tää on? Mä haluun pois! ») qui s'arrête après 2 écrans ; des LBM sont fournis mais jamais affichés (2026-12-06)
+! pcteam_cd26/KERNEL97/AA_PCODE | intro PMODE (« kill all EMS memory »), écran noir ; --ems 0 sans effet (2026-12-06)
