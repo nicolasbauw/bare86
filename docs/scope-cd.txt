@@ -136,7 +136,6 @@
 + pcteam_cd55/Hyper.Zip
 + pcteam_cd55/ekasp_21.zip
 + pcteam_cd55/luminance.zip
-+ pcteam_cd55/sunr99d_final.zip
 + pcteam_cd56/contour.zip
 + pcteam_cd58/escape2k
 + pcteam_cd59/Overdoze 2000/pr_thefa
@@ -208,3 +207,7 @@
 ~ pcteam_cd54_norvegia99_demo_bevegels.zip__bevew.exe | variante fenêtrée de beve.exe (bevegels, 62 scènes) : résultat de beve.exe suffisant
 ! pcteam_cd54/norvegia99/demo/discoteque.zip | Win32 « Steinkul 3D » (Direct3D via ddraw) : boîte « The request reported an unknown error. » avec --ddraw hx comme avec Wine ; pas de Direct3D (2026-12-06)
 ! pcteam_cd54/norvegia99/demo/n_brain.zip | Win32 (offbrain.exe) : boîte « DialogBoxParamA() called » avec la DUSER32 publiée ; avec celle du fork (bouton par défaut envoyé) il plante à l'adresse 0 (lecture de 80070000h) ; cause non trouvée (2026-12-06)
+
+# --- CD 55 (2026-12-06) ---
+- pcteam_cd55/sunr99d_final.zip   # Sunray 99 : magazine disque (pages, articles, F7 recherche), pas une démo ; ajouté à tort par la passe de complétude
+! pcteam_cd55/ekasp_21.zip | Win32 3D (Elitegroup, Kasparov v2.1 : ddraw + dinput + kasparov.dll) : écran noir avec curseur, Wine cherche vmdisp9x.dll ; cause non trouvée (2026-12-06)
