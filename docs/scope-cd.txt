@@ -110,3 +110,6 @@
 ~ pcteam_cd46_Volcanic99_demo_jumpy.zip__jumpywin.exe | version Win32 de jumpydos.exe (139 scènes déjà obtenues)
 - pcteam_cd47/PROXY99/demo/kaarina.zip   # démo Amiga OCS (Ninja Gefilus) : kaarina.exe est un exécutable AmigaOS, pas du PC (2026-12-06)
 ! pcteam_cd48/ICING99/demo/obs_haet.zip | Win32 (PTC : ptc.dll + hermes.dll) : fenêtre grise vide, 1 scène dans 9 passes, avec --ddraw hx comme wine ; à reprendre avec le chantier Win32 (2026-12-06)
+- pcteam_cd49/TKOVER99/IN64$   # dossier : AXIA_SW.EXE est un zip auto-extractible Windows (setup d'un jeu), les .ZIP voisins sont vus à part (2026-12-06)
+! pcteam_cd49/TKOVER99/DEMOS/NOEXIT.ZIP | Win32 : plante dans noexit.exe (call [edx+64h] sur un pointeur invalide, même signature que past32), avec --ddraw hx comme wine (2026-12-06)
+! pcteam_cd49/TKOVER99/IN64/ELE.ZIP | intro 64 Ko très courte (texte « WELL HELLO THERE », 2 scènes), complète (2026-12-06)
