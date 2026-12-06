@@ -3,9 +3,9 @@
 # Construit DPMILD32.EXE (le chargeur PE de HX DOS Extender) sous Linux, depuis les sources de HX,
 # et le compare au binaire installé par Bare86. Validé le 2026-11-25 : résultat IDENTIQUE à celui de la 2.23.
 # Outils : JWasm et JWlink (Japheth), compilés ici depuis leurs sources (gcc, make).
-# Usage : build-dpmild32.sh [DOSSIER_DE_TRAVAIL]   (défaut : /tmp/hx-build)
+# Usage : build-dpmild32.sh [DOSSIER_DE_TRAVAIL]   (défaut : $HOME/Dev/hx-build)
 set -e
-W=${1:-/tmp/hx-build}
+W=${1:-$HOME/Dev/hx-build}
 mkdir -p "$W" && cd "$W"
 [ -d HX ] || git clone -q --depth 300 https://github.com/Baron-von-Riedesel/HX.git
 [ -d jwasm ] || git clone -q --depth 1 https://github.com/Baron-von-Riedesel/JWasm.git jwasm

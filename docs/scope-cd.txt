@@ -111,7 +111,7 @@
 - pcteam_cd47/PROXY99/demo/kaarina.zip   # démo Amiga OCS (Ninja Gefilus) : kaarina.exe est un exécutable AmigaOS, pas du PC (2026-12-06)
 ! pcteam_cd48/ICING99/demo/obs_haet.zip | Win32 (PTC : ptc.dll + hermes.dll) : fenêtre grise vide, 1 scène dans 9 passes, avec --ddraw hx comme wine ; à reprendre avec le chantier Win32 (2026-12-06)
 - pcteam_cd49/TKOVER99/IN64$   # dossier : AXIA_SW.EXE est un zip auto-extractible Windows (setup d'un jeu), les .ZIP voisins sont vus à part (2026-12-06)
-! pcteam_cd49/TKOVER99/DEMOS/NOEXIT.ZIP | Win32 (Petite, DirectDraw seul) : plante tout de suite dans noexit.exe, call [edx+64h] avec EDX=F0000000 (méthode n° 25 d'une interface DirectDraw lue dans un objet invalide : probablement un CreateSurface échoué non testé) ; même signature que past32 ; --ddraw hx comme wine, touches Entrée/Espace sans effet ; piste : DDRAW de débogage (tools/hx-build, chaîne /tmp/hx-build et sources ~/Dev/HX à reconstruire) (2026-12-06)
+! pcteam_cd49/TKOVER99/DEMOS/NOEXIT.ZIP | Win32 : plante dans le WM_PAINT de sa fenêtre « No Exit » (classe NoExitClass) : Lock() sur la surface [0x499548] encore NULL (la lecture de l'adresse 0 rend F0000000 = vecteur 0 du DOS, d'où l'EDX), car DirectDrawCreate n'a PAS été appelé (trace DDRAW vide) ; WM_PAINT arrive de façon synchrone juste après CreateWindowEx/ShowWindow, avant l'initialisation de la démo ; à comparer au comportement de Windows (2026-12-06)
 ! pcteam_cd49/TKOVER99/IN64/ELE.ZIP | intro 64 Ko très courte (texte « WELL HELLO THERE », 2 scènes), complète (2026-12-06)
 + pcteam_cd49/VIP99
 

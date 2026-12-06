@@ -4,7 +4,7 @@
 set -e
 HERE=$(cd "$(dirname "$0")" && pwd)
 N=$1; B=$2; OPTS=$3; LIBS=$4; n=$(echo $N | tr A-Z a-z)
-W=${HX_BUILD:-/tmp/hx-build}; # JWasm, JWlink, HXDEV: as left by the build-linux scripts of the fork
+W=${HX_BUILD:-$HOME/Dev/hx-build}; # JWasm, JWlink, HXDEV: as left by the build-linux scripts of the fork
  JW=$W/jwasm/build/GccUnixR/jwasm; LK=$W/jwlink/build/jwlinkLR/jwlink
 SRC=$HOME/Dev/HX/SrcEmu/$N
 rm -rf $B; mkdir -p $B/src $B/out $B/inc

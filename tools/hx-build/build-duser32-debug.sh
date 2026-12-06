@@ -1,11 +1,11 @@
 #!/bin/bash
 # Debug DUSER32.DLL (traced calls written to hxstderr.log through dbgstub.asm), from ~/Dev/HX; otherwise as
 # build-linux/build-duser32.sh of the fork (needs wrc: WATCOM=~/Dev/open-watcom-v2/rel).
-# Usage: tools/hx-build/build-duser32-debug.sh [WORK_DIR]   (default: /tmp/hx-build). Result: WORK_DIR/duser32/out/DUSER32.DLL
+# Usage: tools/hx-build/build-duser32-debug.sh [WORK_DIR]   (default: $HOME/Dev/hx-build). Result: WORK_DIR/duser32/out/DUSER32.DLL
 set -e
 HERE=$(cd "$(dirname "$0")" && pwd)
 HX=$HOME/Dev/HX
-W=${1:-/tmp/hx-build}
+W=${1:-$HOME/Dev/hx-build}
 HXDEV_URL=https://github.com/Baron-von-Riedesel/HX/releases/download/v2.24/HXDEV224.zip
 HXDEV_SHA256=40f7aebe01afd2ab252a43fb3130326b4a7be8d081873bb099be7767852678f1
 [ -n "$WATCOM" ] && export PATH="$WATCOM/binl64:$WATCOM/binl:$PATH"

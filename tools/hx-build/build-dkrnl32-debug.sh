@@ -2,11 +2,11 @@
 # Debug DKRNL32.DLL (each API call traced to hxstderr.log through dbgstub-k.asm), from ~/Dev/HX; else as build-linux/build-dkrnl32.sh of the fork: the "SBEMU" variant shipped in HX\BIN
 # (thread.asm and thread3.asm assembled with ?DIRECTDISP=1), linked in the "PE HX" format (signature PX) like the official one.
 # Tools: JWasm and JWlink (as for build-dpmild32.sh). All the modules are given to the linker (no static library).
-# Usage: tools/hx-build/build-dkrnl32-debug.sh [WORK_DIR]   (default: /tmp/hx-build). Result: WORK_DIR/dkrnl32dbg/out/DKRNL32.DLL
+# Usage: tools/hx-build/build-dkrnl32-debug.sh [WORK_DIR]   (default: $HOME/Dev/hx-build). Result: WORK_DIR/dkrnl32dbg/out/DKRNL32.DLL
 set -e
 HERE=$(cd "$(dirname "$0")" && pwd)
 HX=/home/nicolasb/Dev/HX
-W=${1:-/tmp/hx-build}
+W=${1:-$HOME/Dev/hx-build}
 mkdir -p "$W" && cd "$W"
 [ -d jwasm ] || git clone -q --depth 1 https://github.com/Baron-von-Riedesel/JWasm.git jwasm
 [ -d jwlink ] || git clone -q --depth 1 https://github.com/Baron-von-Riedesel/jwlink.git jwlink
