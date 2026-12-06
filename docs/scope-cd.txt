@@ -102,3 +102,6 @@
 ! pcteam_cd37/takeover98/in64/reflex.zip | défaut probable du CD (à confirmer) : demo.exe = programme Turbo Pascal de 3,8 Ko + module MXM de 32 Ko ; affiche « loading... please wait » puis boucle à vide (`jmp $` en 014B:0046) : aucun fichier ouvert, aucun vecteur détourné (seul INT 1Bh) ; testé le 2026-12-05 (HDPMI32 ou non, GUS, 200 MIPS)
 ! pcteam_cd42/DreamHack98/in64/bel_wazo.zip | démo courte et complète (scène + écran de crédits, 4 scènes) ; GUS choisie dans le menu BWSB (2026-12-06)
 ! pcteam_cd42/DreamHack98/demo/off_disk.zip | disque 2 de « Off » : volume ARJ de continuation (DSD_OFF.A01) sans le premier volume, aucun exécutable ; la démo est off_by_d.zip (2026-12-06)
+~ pcteam_cd43_TheParty98_Demos_b_stateofmind.zip__wmind.exe | version Win32 de mind.exe (104 scènes déjà obtenues)
+~ pcteam_cd43_TheParty98_Demos_moai.zip__moai32.exe | version Win32 de moai.exe (186 scènes déjà obtenues)
++ pcteam_cd43/TheParty98/Intros   # trois intros 64K (hplus, pure, prison) : dans le périmètre (2026-12-06)
