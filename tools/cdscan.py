@@ -106,6 +106,7 @@ def all_results(pc):
 def quality(entry):
     d, order, x = entry
     ended = x.get("status") == "error" and "end of input" in str(x.get("message", ""))  # fin du script de touches : démo longue, pas un échec
+    ended = ended or (x.get("status") == "timeout" and x.get("kept", 0) >= 5)  # limite de temps atteinte en pleine animation
     return (x.get("status") in GOOD or ended, x.get("kept", 0) > 0, min(x.get("kept", 0), 40), not x.get("static"), order)
 
 
@@ -119,6 +120,7 @@ def weak(x):
         return "jamais lancé"
     # « end of input » : la liste de touches s'est terminée avant la limite de temps, pas un échec de la démo
     ended = x.get("status") == "error" and "end of input" in str(x.get("message", ""))
+    ended = ended or (x.get("status") == "timeout" and x.get("kept", 0) >= 5)
     if x.get("status") not in GOOD and not ended:
         return str(x.get("status"))
     if x.get("kept", 0) < 5:
