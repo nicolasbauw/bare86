@@ -77,7 +77,8 @@ Règles : un point repoussé s'ajoute ICI (plus dans une section du SUIVI) ; un 
 - **Win32 à une scène du CD 51 (scene.org)** : 23 démos (ai_origi, randomruk, ast-beta, china, p2501…). → SUIVI,
   « sceneorg_cd51 balayé ».
 - **taz_tac2-final** (Trax 2K, intro 64k, CD 57) : réglé le 2026-12-07 (retour de `GetMessageA`, voir plus bas).
-- **Sorties rapides (4 s) depuis scan-cd59-83** : lunix-leitmotiv (C0000005 dans l'atexit de la CRT), 01-mdr-07, pavit-paradisio, incyber_fin, MP2 (000827), oror-faded : avant, 1 scène (noire) ; pas de perte visible, cause commune à chercher.
+- **Sorties rapides (4 s) depuis scan-cd59-83** (examinées le 2026-12-07, pas de cause commune) : **01-mdr-07 réglée** (BASS.DLL compressée met son en-tête PE en lecture seule, puis `DisableThreadLibraryCalls` de DKRNL32 y écrit : `VirtualProtect` du fork laisse désormais les en-têtes de modules inscriptibles, commit HX 100c7fa, non publié ; touche `n`). Restent : lunix-leitmotiv (C0000005 dans l'atexit de la CRT), pavit-paradisio (Delphi, C0000005 avec ESP=3000h), incyber_fin (quitte juste après un `Lock` de surface, sans exception), MP2 (C0000005 dans user32+45E0, handle de fenêtre invalide), oror-faded (MFC : poste lui-même WM_QUIT).
+- **`--ddraw` : détection à l'exécution (proposée le 2026-12-07)** : la DDRAW de HX signale à Bare86 une demande d'IID_IDirect3D1..7 (port d'E/S réservé ou code de sortie), Bare86 relance avec wine9x et mémorise le choix par empreinte. Couvre les exécutables compressés que la détection statique (`--ddraw auto`) rate.
 - **Instables d'un essai à l'autre** (même installation) : kfresnel_final, kprincefinal (noirs par intermittence),
   ducktrination, plastique, tings33d, bitwise-array, history, kvasigen, taste. Cause inconnue (minutage ?).
 - **Limites connues du fork** : messages à handle coupé sur 16 bits non récupérés hors `WM_ERASEBKGND` ; `WM_QUIT`
