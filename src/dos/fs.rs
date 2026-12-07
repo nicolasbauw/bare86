@@ -17,6 +17,8 @@ pub const ERR_PATH_NOT_FOUND: u16 = 0x03;
 pub const ERR_ACCESS_DENIED: u16 = 0x05;
 pub const ERR_INVALID_DRIVE: u16 = 0x0F;
 pub const ERR_NO_MORE_FILES: u16 = 0x12;
+/// Lecteur non prêt (CD éjecté).
+pub const ERR_NOT_READY: u16 = 0x15;
 
 pub const ATTR_READONLY: u8 = 0x01;
 pub const ATTR_VOLUME: u8 = 0x08;
@@ -261,6 +263,17 @@ impl Drives {
         None
     }
 
+    /// Racine hôte d'un lecteur ; un lecteur de CD sans disque (racine « \0cd:D:empty », voir `mscdex`) n'est pas
+    /// prêt, comme sous MSCDEX (et non vide).
+    fn ready_root(&self, drive: u8) -> Result<PathBuf, u16> {
+        let root = self.roots.get(usize::from(drive)).cloned().flatten().ok_or(ERR_INVALID_DRIVE)?;
+        let s = root.as_os_str().as_encoded_bytes();
+        if s.starts_with(b"\0cd:") && s.ends_with(b":empty") {
+            return Err(ERR_NOT_READY);
+        }
+        Ok(root)
+    }
+
     pub fn is_mounted(&self, drive: u8) -> bool {
         self.roots.get(usize::from(drive)).is_some_and(Option::is_some)
     }
@@ -307,7 +320,7 @@ impl Drives {
 
     /// Répertoire hôte correspondant aux composants (qui doivent exister).
     fn host_dir(&self, drive: u8, comps: &[Vec<u8>]) -> Result<PathBuf, u16> {
-        let mut dir = self.roots[usize::from(drive)].clone().ok_or(ERR_INVALID_DRIVE)?;
+        let mut dir = self.ready_root(drive)?;
         for c in comps {
             let e = list(&dir).into_iter().find(|e| short_matches(&e.short, c) && e.meta.is_dir()).ok_or(ERR_PATH_NOT_FOUND)?;
             dir = e.host;
@@ -403,7 +416,7 @@ impl Drives {
 
     /// Répertoire hôte et noms courts des composants (qui doivent exister).
     fn walk_long(&self, drive: u8, comps: &[Vec<u8>]) -> Result<(PathBuf, Vec<Vec<u8>>), u16> {
-        let mut dir = self.roots[usize::from(drive)].clone().ok_or(ERR_INVALID_DRIVE)?;
+        let mut dir = self.ready_root(drive)?;
         let mut shorts = Vec::new();
         for c in comps {
             let e = Self::find_long(&dir, c).filter(|e| e.meta.is_dir()).ok_or(ERR_PATH_NOT_FOUND)?;
@@ -457,7 +470,7 @@ impl Drives {
     /// Chemin long (« C:\Program Files\Jeu ») d'un chemin DOS existant.
     pub fn long_path(&self, path: &[u8]) -> Result<Vec<u8>, u16> {
         let (drive, comps) = self.split_long(path)?;
-        let mut dir = self.roots[usize::from(drive)].clone().ok_or(ERR_INVALID_DRIVE)?;
+        let mut dir = self.ready_root(drive)?;
         let mut longs = Vec::new();
         for c in &comps {
             let e = Self::find_long(&dir, c).ok_or(ERR_PATH_NOT_FOUND)?;
@@ -654,6 +667,14 @@ mod tests {
             }
         }
         let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn ejected_cd_not_ready() {
+        let mut d = Drives::new();
+        d.mount(3, PathBuf::from("\0cd:D:empty"));
+        assert!(matches!(d.resolve(b"D:\\README.TXT"), Err(ERR_NOT_READY)));
+        assert!(matches!(d.search(b"D:\\*.*"), Err(ERR_NOT_READY)));
     }
 
     #[test]

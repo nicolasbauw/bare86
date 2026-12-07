@@ -52,8 +52,7 @@ Règles : un point repoussé s'ajoute ICI (plus dans une section du SUIVI) ; un 
 - **Précalculs « interminables » : passe faite le 2026-12-07** : les 54 résultats DOS faibles des CD 21-83 mesurés 40 s avec `--stats` ; un seul cas de lecture du compteur 40h en boucle : **AA_PCODE (CD 26) réglée** par `--no-pit-yield` (1 → 35 scènes, profil). Piste SMARTDRV (NATURE, CD 31 : « load smartDrv … to speed up loading time a LOT ») : sans objet, les fichiers passent par le cache de Linux (chargement ≈ 10 s).
 - **Son des profils GUS seule non contrôlé** : les balayages `--full` n'enregistrent pas le son (`sound_peak` = -1 partout). UTOPIC (PLACE2BE, CD 29) ne gère que la Sound Blaster : avec son profil `--gus`, « Sound Blaster not found », l'intro tourne muette. D'autres démos sont sans doute dans ce cas : prévoir une passe courte (son enregistré, ports 22xh sondés sans réponse) pour repérer les démos SB seules et leur rendre la SB.
 - **Mémoire vidéo passée à 16 Mo** : aucun balayage DOS refait depuis (à surveiller). → SUIVI, « DirectDraw, palettes ».
-- **Restes mineurs du JOURNAL** (point 6) : polices chargées par les programmes, 8×8/8×14 ; Keen 4 sans EMS (détection
-  `EMMXXXX0`) ; changement de CD à chaud non vu par UDVD2/SHSUCDX ; D: vide au lieu de « non prêt » après éjection.
+- **Restes mineurs du JOURNAL : faits ou périmés (2026-12-07)** : polices des programmes (INT 10h AX=1100h/1110h écrites dans le plan 2, que le rendu lisait déjà ; essai : un « A » remplacé par un pavé) ; Keen 4 voit l'EMS (« Expanded 64 Kbytes », périphérique EMMXXXX0 réglé auparavant) ; D: après éjection répond « non prêt » (erreur 15h) au lieu d'être vide. Reste : changement de CD à chaud non vu par UDVD2/SHSUCDX sous FreeDOS (même limite sous QEMU ; essayer OAKCDROM ou le MSCDEX de MS-DOS).
 
 ## 3. Programmes Windows (HX, wine9x, opengl32)
 
