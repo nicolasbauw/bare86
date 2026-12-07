@@ -23,10 +23,12 @@ const HELP: &str = "\
                  ul32 / ul16 force the code size (after the program ended, CS is real mode)
   dv <lin> [n]   like dl with the last CR3 even if paging is off (post-mortem);
                  uv32 / uv16: like ul32 / ul16 through that CR3
+  save <file>    write the whole physical memory to a file (raw)
   segs           segment registers: selector, base, limit, size
   g              run to the next hardware breakpoint (BARE86_HWBP=lin[,lin…] in the
                  environment, at most four, execution breakpoints), then stay: the
-                 state is that of the faulting instruction (before any #PF is taken)
+                 state is that of the faulting instruction (before any #PF is taken);
+                 code run by the JIT or the interpreter is not seen: add --no-jit --no-interp
   x              run to the end of the program, then stay (post-mortem: memory
                  and registers as left by the program's last instruction)
   q              quit";
@@ -349,6 +351,19 @@ pub fn repl<B: Backend>(pc: &mut Pc<B>) -> Result<Option<u8>> {
                             println!("{l}");
                         }
                     }
+                }
+            }
+            Some("save") => {
+                let Some(path) = words.get(1) else {
+                    println!("file?");
+                    continue;
+                };
+                let mem = pc.vm.mem();
+                let mut buf = vec![0u8; mem.size()];
+                mem.read(0, &mut buf);
+                match std::fs::write(path, &buf) {
+                    Ok(()) => println!("{} bytes written to {path}", buf.len()),
+                    Err(e) => println!("{path}: {e}"),
                 }
             }
             Some("segs") => println!("{}", format_segs(&pc.vm.state()?)),
