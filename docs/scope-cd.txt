@@ -46,8 +46,6 @@
 + pcteam_cd38/blabla
 + pcteam_cd38/rts                      # à confirmer
 # CD 40 (aucun dossier de catégorie : tout ce qui est démo de party)
-# CD 48
-- pcteam_cd48/ICING99/demo/obs_haet.zip   # lecteur de modules XM (« Den Flörpiga och Plöschiga XM-Spelaren ») avec fenêtre de réglages, pas une démo (décision du 2026-12-07)
 + pcteam_cd40/abduct98
 + pcteam_cd40/evoke98
 - pcteam_cd40/defcon   # magazine (DefcoN mag, menu de rubriques) : hors sujet, règle du 2026-11-30
@@ -151,6 +149,8 @@
 + pcteam_cd78/Woest
 + pcteam_cd78/hype 2002
 + pcteam_cd79/Mekka Symposium 2k2
+# CD 48
+- pcteam_cd48/ICING99/demo/obs_haet.zip   # lecteur de modules XM (« Den Flörpiga och Plöschiga XM-Spelaren ») avec fenêtre de réglages, pas une démo (décision du 2026-12-07)
 # CD 50 (2026-12-06) : tout est Win32 accéléré, rien d'exploitable sous HX pour l'instant
 - pcteam_cd50/ASSEMB~1/DEMOS/NO-ACCEL/ANATAUS_.ZIP   # exécutable Linux (ELF, X11/OSS), pas du PC DOS/Windows
 ! pcteam_cd50/ASSEMB~1/DEMOS/ACCEL/PLAT-FIN.ZIP | Win32 : boîte « Error: Driver no encontrado ! » (platipus.exe cherche son pilote 3D via icgwlib.dll / DxHw.dll) (2026-12-06)
