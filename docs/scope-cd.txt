@@ -204,7 +204,7 @@
 # --- CD 54 (2026-12-06) ---
 ~ pcteam_cd54_norvegia99_demo_bevegels.zip__bevew.exe | variante fenêtrée de beve.exe (bevegels, 62 scènes) : résultat de beve.exe suffisant
 ! pcteam_cd54/norvegia99/demo/discoteque.zip | Win32 « Steinkul 3D » (Direct3D via ddraw) : boîte « The request reported an unknown error. » avec --ddraw hx comme avec Wine ; pas de Direct3D (2026-12-06)
-! pcteam_cd54/norvegia99/demo/n_brain.zip | Win32 (offbrain.exe) : boîte « DialogBoxParamA() called » avec la DUSER32 publiée ; avec celle du fork (bouton par défaut envoyé) il plante à l'adresse 0 (lecture de 80070000h) ; cause non trouvée (2026-12-06)
+! pcteam_cd54/norvegia99/demo/n_brain.zip | Win32 (offbrain.exe) : depuis le correctif GetMessageA (fork HX, 2026-12-07) l'effet tourne mais reste sur une seule scène (horloge figée à 12:07:15) ; minuterie ? (avant : boîte DialogBoxParamA puis plantage à l'adresse 0)
 
 # --- CD 55 (2026-12-06) ---
 - pcteam_cd55/sunr99d_final.zip   # Sunray 99 : magazine disque (pages, articles, F7 recherche), pas une démo ; ajouté à tort par la passe de complétude
@@ -217,8 +217,6 @@
 ! pcteam_cd57/Trax2K/intro64/romeo.zip | intro très courte (13 s, 2 scènes : « WITHIN ME ») : complète ; menu son 0 (2026-12-06)
 ! pcteam_cd57/ambiance2K/demo/straight.zip | démo courte (clock.exe, 8 MHz, lignes vectorielles) : 4 scènes, complète (2026-12-06)
 ! pcteam_cd57/Trax2K/demos/kml_strb.zip | PMODE/W : écran noir, « open-fail » d'un nom vide, tourne jusqu'à la limite ; touches sans effet ; cause non trouvée (2026-12-06)
-! pcteam_cd57/Trax2K/intro64/taz_tac2-final.zip | Win32 (ddraw + fmod) : règle le mode 320x240 puis se ferme sans image ; cause non trouvée (2026-12-06)
-! pcteam_cd57/Trax2K/intro64/taz_tac2-refinal2.zip | idem taz_tac2-final (tac2.exe) (2026-12-06)
 ! pcteam_cd57/ambiance2K/demo/esanssi.zip | Win32 (OpenPTC + BASS, 320x200x32) : un fragment d'image puis plus rien, lecture répétée de 3DAh (retour vertical) ; cause non trouvée (2026-12-06)
 ! pcteam_cd57/demobit2K/demos/if.zip | DOS (MIDAS 1.1.2, Entrée sur Accept) puis écran de texte noir (« INT 10h AH=FEh non géré ») : demande un processeur MMX ; cause non trouvée (2026-12-06)
 ! pcteam_cd57/demobit2K/demos/mushca.zip | saut vers l'adresse 0 (INT 06h en boucle depuis 0000:0013), écran noir avec curseur ; cause non trouvée (2026-12-06)
@@ -227,7 +225,6 @@
 # --- CD 58 (2026-12-06) ---
 ! pcteam_cd58/birdie2000/demo/Risa.zip | archive tronquée (7z : « Open Errors », seuls Bass.dll et bg.tga ressortent, pas d'exécutable) : inutilisable (2026-12-06)
 ! pcteam_cd58/escape2k/breeze.zip | PMODE/W + MIDAS + VESA : les deux barres de chargement, puis « Precalculations » se fige après 1 caractère (240 s, avec ou sans --mips) ; cause non trouvée (2026-12-06)
-! pcteam_cd58/escape2k/cdx_zelig.zip | Win32 PTC 1.x (ptc.dll + hermes.dll) : boîte « unsupported bits per pixel », même famille que obs_haet (2026-12-06)
 ~ pcteam_cd58_Thegathering2k_in64_scratch2.zip__mouse.exe | exécutable annexe de scratch2
 ~ pcteam_cd58_escape2k_matura97.zip__m2.exe | exécutable annexe de matura97
 
@@ -264,7 +261,7 @@
 ! pcteam_cd67/Synthesis 2001/demo/prune_flower.zip | 1-2 scènes seulement (écran noir, boîte d'erreur ou image fixe) ; touches n / Entrée / y sans effet ; cause non trouvée (2026-12-07)
 - pcteam_cd69/theGathering2001/demos/tg01_pcdemo_flowerpower_thehullkortmasters.zip
 ! pcteam_cd69/theGathering2001/in64/tg01_64k_mx9kru_nocturnal_pc.zip | 1-2 scènes seulement (écran noir, boîte d'erreur ou image fixe) ; touches n / Entrée / y sans effet ; cause non trouvée (2026-12-07)
-! pcteam_cd70/mekka symposium 2001/Demos/lunix-leitmotiv.zip | quitte seul sans image (0 capture) ; cause non trouvée (2026-12-07)
+! pcteam_cd70/mekka symposium 2001/Demos/lunix-leitmotiv.zip | quitte seul sans image : C0000005 dans l'atexit de la CRT (044E819), image de 39 Mo (BSS) ; --mem 128 n'y change rien ; avant (scan-win*) : 1 scène noire (2026-12-07)
 ! pcteam_cd71/MekkaSymposium/Demos/intoblack.zip | 1-2 scènes seulement (écran noir, boîte d'erreur ou image fixe) ; touches n / Entrée / y sans effet ; cause non trouvée (2026-12-07)
 ! pcteam_cd72/Assembly 2001/Demos/1/lapsuus.lha | 1-2 scènes seulement (écran noir, boîte d'erreur ou image fixe) ; touches n / Entrée / y sans effet ; cause non trouvée (2026-12-07)
 ! pcteam_cd72/Assembly 2001/Demos/3/recycled.zip | 1-2 scènes seulement (écran noir, boîte d'erreur ou image fixe) ; touches n / Entrée / y sans effet ; cause non trouvée (2026-12-07)
@@ -293,7 +290,6 @@
 ! pcteam_cd82/remedy2002/demo/weediz-by-talismoon.zip | quitte seul sans image (0 capture) ; cause non trouvée (2026-12-07)
 ! pcteam_cd82/remedy2002/in64/dxm_chipgoa.zip | 1-2 scènes seulement (écran noir, boîte d'erreur ou image fixe) ; touches n / Entrée / y sans effet ; cause non trouvée (2026-12-07)
 ! pcteam_cd82/vip4/demo/01-mdr-07.zip | Win32 : exception C0000005 ; cause non trouvée (2026-12-07)
-! pcteam_cd82/vip4/demo/05-dmz_alphab.zip | quitte seul sans image (0 capture) ; cause non trouvée (2026-12-07)
 ! pcteam_cd83/Cafe 2002/demo/pavit-paradisio.zip | quitte seul sans image (0 capture) ; cause non trouvée (2026-12-07)
 - pcteam_cd83/Cafe 2002/demo/propaganda.zip
 ! pcteam_cd83/Evoke 2002/demo/epi-ra10.zip | 1-2 scènes seulement (écran noir, boîte d'erreur ou image fixe) ; touches n / Entrée / y sans effet ; cause non trouvée (2026-12-07)
