@@ -235,9 +235,8 @@
 ! pcteam_cd60/remedy00/demo/cnf-style.zip | quitte seul sans image (0 capture) ; cause non trouvée (2026-12-07)
 ! pcteam_cd60/remedy00/in64/junky_text_intro.zip | 1-2 scènes seulement (écran noir, boîte d'erreur ou image fixe) ; touches n / Entrée / y sans effet ; cause non trouvée (2026-12-07)
 ! pcteam_cd62/Divers/mary.zip | 1-2 scènes seulement (écran noir, boîte d'erreur ou image fixe) ; touches n / Entrée / y sans effet ; cause non trouvée (2026-12-07)
-! pcteam_cd62/LTP4/demos/2/MP2 (000827).zip | Win32 : exception C0000005 ; cause non trouvée (2026-12-07)
 ! pcteam_cd62/LTP4/demos/3/cocoon_rapsody.zip | 1-2 scènes seulement (écran noir, boîte d'erreur ou image fixe) ; touches n / Entrée / y sans effet ; cause non trouvée (2026-12-07)
-! pcteam_cd62/LTP4/demos/5/oror-faded.zip | quitte seul sans image (0 capture) ; cause non trouvée (2026-12-07)
+! pcteam_cd62/LTP4/demos/5/oror-faded.zip | MFC : écran d'accueil (bitmap « see / (quit) ») affiché depuis HX .35 ; il faut un clic souris sur « see », or la souris scriptée n'atteint pas les programmes HX (2026-12-07)
 ! pcteam_cd64/Dialogos/In64/love.zip | exécutable Win32 refusé par le chargeur (DOS error 0Bh : format invalide) ; cause non trouvée (2026-12-07)
 ! pcteam_cd64/Lobotomia/Demos/korruptio_by_wamma.zip | triple faute du processeur au démarrage ; cause non trouvée (2026-12-07)
 ! pcteam_cd65/DigitalZooo/incyber_fin.zip | quitte seul sans image (0 capture) ; cause non trouvée (2026-12-07)
@@ -288,7 +287,6 @@
 ! pcteam_cd82/remedy2002/demo/trial_error-by-$.zip | 1-2 scènes seulement (écran noir, boîte d'erreur ou image fixe) ; touches n / Entrée / y sans effet ; cause non trouvée (2026-12-07)
 ! pcteam_cd82/remedy2002/demo/weediz-by-talismoon.zip | quitte seul sans image (0 capture) ; cause non trouvée (2026-12-07)
 ! pcteam_cd82/remedy2002/in64/dxm_chipgoa.zip | 1-2 scènes seulement (écran noir, boîte d'erreur ou image fixe) ; touches n / Entrée / y sans effet ; cause non trouvée (2026-12-07)
-! pcteam_cd82/vip4/demo/01-mdr-07.zip | Win32 : exception C0000005 ; cause non trouvée (2026-12-07)
 ! pcteam_cd83/Cafe 2002/demo/pavit-paradisio.zip | quitte seul sans image (0 capture) ; cause non trouvée (2026-12-07)
 - pcteam_cd83/Cafe 2002/demo/propaganda.zip
 ! pcteam_cd83/Evoke 2002/demo/epi-ra10.zip | 1-2 scènes seulement (écran noir, boîte d'erreur ou image fixe) ; touches n / Entrée / y sans effet ; cause non trouvée (2026-12-07)
