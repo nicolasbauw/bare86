@@ -38,6 +38,31 @@ const HALT_MAX: Duration = Duration::from_millis(10);
 
 /// Image de l'écran : mode graphique, ou texte si une police est fournie
 /// (clignotement à environ 1,9 Hz depuis `started`).
+/// Capture périodique (`--shot-every`) prise depuis le shell, quand aucun programme ne tourne.
+fn shell_shot(
+    shots: &mut Option<(String, Duration, Instant)>,
+    vga: &crate::vga::Vga,
+    mem: &crate::mem::GuestMem,
+    font: Option<&crate::font::Font>,
+    started: Instant,
+) {
+    let Some((base, every, next)) = shots else { return };
+    let now = Instant::now();
+    if now < *next {
+        return;
+    }
+    let secs = next.saturating_duration_since(started).as_secs();
+    if let Some((w, h, px)) = frame_of(vga, mem, font, started) {
+        let path = format!("{base}-{secs:04}.png");
+        if let Err(e) = std::fs::write(&path, crate::render::png(w, h, &px)) {
+            eprintln!("{path}: {e}");
+        }
+    }
+    while *next <= now {
+        *next += *every;
+    }
+}
+
 fn frame_of(
     vga: &Vga,
     mem: &crate::mem::GuestMem,
@@ -1066,11 +1091,12 @@ impl<B: Backend> Pc<B> {
             // pour ne pas garder `self` emprunté.
             macro_rules! redraw {
                 () => {{
-                    let (vga, font, started) = (&self.vga, &self.font, self.started);
+                    let (vga, font, started, shots) = (&self.vga, &self.font, self.started, &mut self.shots);
                     move |mem: &crate::mem::GuestMem, host: &mut Host| {
                         if let Some(t) = &mut host.term {
                             t.render(mem);
                         }
+                        shell_shot(shots, &vga.borrow(), mem, font.as_ref(), started);
                         if host.wants_frames
                             && let Some((width, height, pixels)) = frame_of(&vga.borrow(), mem, font.as_ref(), started)
                         {
@@ -1080,6 +1106,8 @@ impl<B: Backend> Pc<B> {
                     }
                 }};
             }
+            // Captures périodiques aussi pendant un fichier de commandes (intros en ECHO : batchtro).
+            shell_shot(&mut self.shots, &self.vga.borrow(), mem, self.font.as_ref(), self.started);
             let line = if let Some((line, show)) = self.dos.batch_next(mem) {
                 // Écho de la ligne du fichier de commandes, comme à l'invite.
                 if show {
@@ -1108,6 +1136,16 @@ impl<B: Backend> Pc<B> {
                         return Ok(code);
                     }
                     crate::dos::echo_line(mem, &mut self.host, b"");
+                }
+                dos::Action::Choice { keys, timeout } => {
+                    let mut paused = self.input_paused_until;
+                    let n = self.dos.shell_choice(mem, &mut self.host, &keys, timeout, &mut paused, &mut redraw!());
+                    self.input_paused_until = paused;
+                    crate::dos::echo_line(mem, &mut self.host, b"");
+                    match n {
+                        Some(n) => self.dos.errorlevel = n,
+                        None => return Ok(code),
+                    }
                 }
                 dos::Action::Run(path, tail) => {
                     self.load_program(&path, &tail)?;

@@ -18,6 +18,8 @@ pub enum Action {
     Run(Vec<u8>, Vec<u8>),
     /// `PAUSE` : message, puis attente d'une touche.
     Pause,
+    /// `CHOICE` : touches permises (majuscules), touche par défaut et délai en secondes (`/T`).
+    Choice { keys: Vec<u8>, timeout: Option<(u8, u32)> },
     Exit,
 }
 
@@ -128,6 +130,82 @@ impl Dos {
         }
     }
 
+    /// Attend une touche de `keys` (`CHOICE`) ; rend son rang (1, 2…), le rang de la touche par défaut au bout du
+    /// délai, ou `None` quand l'entrée est épuisée. `paused` : attente du script (`{wait:}`) en cours, reportée
+    /// sur le programme suivant si le délai tombe avant sa fin.
+    pub fn shell_choice(
+        &mut self,
+        mem: &GuestMem,
+        host: &mut Host,
+        keys: &[u8],
+        timeout: Option<(u8, u32)>,
+        paused: &mut Option<std::time::Instant>,
+        redraw: &mut dyn FnMut(&GuestMem, &mut Host),
+    ) -> Option<u8> {
+        use std::time::{Duration, Instant};
+        let rank = |c: u8| keys.iter().position(|&k| k == c.to_ascii_uppercase()).map(|i| i as u8 + 1);
+        let deadline = timeout.map(|(_, s)| Instant::now() + Duration::from_secs(u64::from(s)));
+        let fallback = || timeout.map(|(c, _)| rank(c).unwrap_or(1));
+        let mut shift = 0u8;
+        loop {
+            redraw(mem, host);
+            let now = Instant::now();
+            if deadline.is_some_and(|d| now >= d) {
+                return fallback();
+            }
+            if let Some(until) = *paused {
+                if now < until {
+                    let end = deadline.map_or(until, |d| d.min(until));
+                    std::thread::sleep((end - now).min(Duration::from_millis(20)));
+                    continue;
+                }
+                *paused = None;
+            }
+            let ev = if deadline.is_some() { host.input.poll() } else { host.input.wait() };
+            let ascii = match ev {
+                None if deadline.is_some() => {
+                    std::thread::sleep(Duration::from_millis(10));
+                    None
+                }
+                None => return None,
+                Some(InputEvent::Text(c)) => keyboard::char_word(c).map(|w| w as u8),
+                Some(InputEvent::Key(code)) => {
+                    let (scan, make) = (code & 0x7F, code & 0x80 == 0);
+                    if let Some(bit) = keyboard::modifier(scan) {
+                        shift = if make { shift | bit } else { shift & !bit };
+                        None
+                    } else if make {
+                        keyboard::key_word(scan, shift).map(|w| w as u8)
+                    } else {
+                        None
+                    }
+                }
+                Some(InputEvent::Wait(ms)) => {
+                    *paused = Some(Instant::now() + Duration::from_millis(u64::from(ms)));
+                    None
+                }
+                // Script fini : le délai joue encore ; sans délai, fin de session.
+                Some(InputEvent::Quit) if deadline.is_some() => {
+                    std::thread::sleep(Duration::from_millis(10));
+                    None
+                }
+                Some(InputEvent::Quit) => {
+                    host.quit = true;
+                    return None;
+                }
+                Some(e @ (InputEvent::InsertFloppy(_) | InputEvent::InsertCd(_))) => {
+                    self.pending_media.push(e);
+                    None
+                }
+                Some(_) => None,
+            };
+            if let Some(n) = ascii.and_then(rank) {
+                con_out(mem, host, &[keys[usize::from(n - 1)]]);
+                return Some(n);
+            }
+        }
+    }
+
     pub fn shell_command(&mut self, mem: &GuestMem, host: &mut Host, line: &[u8]) -> Result<Action> {
         let line = line.trim_ascii();
         if line.is_empty() {
@@ -190,6 +268,13 @@ impl Dos {
             }
             _ if eq(cmd, "REM") || eq(cmd, "BREAK") || eq(cmd, "VERIFY") || eq(cmd, "PROMPT") || eq(cmd, "MODE") || eq(cmd, "CTTY") => {}
             _ if eq(cmd, "PAUSE") => return Ok(Action::Pause),
+            _ if eq(cmd, "CHOICE") => {
+                let (keys, timeout, prompt) = parse_choice(&strip_redirections(rest));
+                if let Some(p) = prompt {
+                    out(&p);
+                }
+                return Ok(Action::Choice { keys, timeout });
+            }
             _ if eq(cmd, "GOTO") => self.batch_goto(mem, host, arg),
             _ if eq(cmd, "CALL") => return self.batch_call(mem, host, arg),
             _ if eq(cmd, "SHIFT") => self.batch_shift(),
@@ -527,6 +612,52 @@ impl Dos {
     }
 }
 
+/// Arguments de `CHOICE` (MS-DOS 6) : `/C[:]touches` (défaut YN), `/N` (sans la liste), `/S`, `/T[:]c,nn`
+/// (touche c au bout de nn secondes), puis le texte. Rend les touches, le délai et l'invite à afficher.
+fn parse_choice(args: &[u8]) -> (Vec<u8>, Option<(u8, u32)>, Option<Vec<u8>>) {
+    let (mut keys, mut timeout, mut list) = (b"YN".to_vec(), None, true);
+    let mut text = Vec::new();
+    let mut rest = args.trim_ascii();
+    while let Some(r) = rest.strip_prefix(b"/") {
+        let end = r.iter().position(|&c| c == b' ' || c == b'/').unwrap_or(r.len());
+        let (opt, after) = r.split_at(end);
+        let val = opt.get(1..).unwrap_or_default();
+        let val = val.strip_prefix(b":").unwrap_or(val);
+        match opt.first().map(u8::to_ascii_uppercase) {
+            Some(b'C') => keys = val.to_ascii_uppercase(),
+            Some(b'N') => list = false,
+            Some(b'T') => {
+                let mut it = val.split(|&c| c == b',');
+                if let (Some([c]), Some(n)) = (it.next(), it.next()) {
+                    let secs = std::str::from_utf8(n).ok().and_then(|n| n.trim().parse().ok()).unwrap_or(0);
+                    timeout = Some((c.to_ascii_uppercase(), secs));
+                }
+            }
+            _ => {}
+        }
+        rest = after.trim_ascii();
+    }
+    if keys.is_empty() {
+        keys = b"YN".to_vec();
+    }
+    // Texte : guillemets retirés.
+    text.extend(rest.iter().copied().filter(|&c| c != b'"'));
+    if list {
+        if !text.is_empty() && !text.ends_with(b" ") {
+            text.push(b' ');
+        }
+        text.push(b'[');
+        for (i, &k) in keys.iter().enumerate() {
+            if i > 0 {
+                text.push(b',');
+            }
+            text.push(k);
+        }
+        text.extend_from_slice(b"]?");
+    }
+    (keys, timeout, (!text.is_empty()).then_some(text))
+}
+
 /// Ligne de commande sans ses redirections `>`, `>>` et `<` (opérateur et nom de fichier). La sortie
 /// n'est pas détournée : seul ce que le programme verrait dans sa queue de commande change (GO.BAT de
 /// démos : « demovt … /sh:maindemo.exe>nul » passait « maindemo.exe>nul » comme nom de programme).
@@ -554,6 +685,19 @@ fn strip_redirections(line: &[u8]) -> Vec<u8> {
         out.pop();
     }
     out
+}
+
+#[cfg(test)]
+mod choice_tests {
+    use super::parse_choice;
+
+    #[test]
+    fn choice_arguments() {
+        assert_eq!(parse_choice(b"/n /c:12 \" What ? \""), (b"12".to_vec(), None, Some(b" What ? ".to_vec())));
+        assert_eq!(parse_choice(b"/c:() /n /t:(,05"), (b"()".to_vec(), Some((b'(', 5)), None));
+        assert_eq!(parse_choice(b"Go"), (b"YN".to_vec(), None, Some(b"Go [Y,N]?".to_vec())));
+        assert_eq!(parse_choice(b"/c: /n /t:*,01"), (b"YN".to_vec(), Some((b'*', 1)), None));
+    }
 }
 
 #[cfg(test)]
