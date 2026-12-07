@@ -43,6 +43,7 @@ import json
 import fnmatch
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -847,6 +848,8 @@ def run_one(item, args, src, only=None):
                     cmd.remove("--gus")
             cmd[1:1] = opts
             res["profile"] = {k: v for k, v in profile.items() if k != "probe"}
+        if args.bare86_opts:  # options imposées à Bare86 pour tout le balayage (ex. « --no-profile --no-gus » : comparer les cartes son)
+            cmd[1:1] = shlex.split(args.bare86_opts)
         out = ""
         timed = False
 
@@ -1051,6 +1054,7 @@ def main():
     ap.add_argument("--src", required=True, help="collection (archives et dossiers, parcourue récursivement)")
     ap.add_argument("--out", required=True, help="résultats (sur un disque qui a de la place)")
     ap.add_argument("--bare86", default=os.path.expanduser("~/Dev/bare86/target/release/bare86"))
+    ap.add_argument("--bare86-opts", default="", help="options ajoutées à chaque lancement de Bare86, avant celles du profil (ex. « --no-profile --no-gus » ; sans --no-profile, le profil intégré de Bare86 s'applique d'abord)")
     ap.add_argument("--jobs", type=int, default=4, help="éléments en parallèle (défaut 4)")
     ap.add_argument("--limit", type=int, default=60, help="secondes par élément (défaut 60)")
     ap.add_argument("--every", type=float, default=5, help="secondes entre deux captures (défaut 5)")
