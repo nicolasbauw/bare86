@@ -620,6 +620,12 @@ impl Vga {
         }
     }
 
+    /// Écrit un octet d'un plan (police du plan 2 chargée par le BIOS, INT 10h AH=11h).
+    pub fn write_plane(&mut self, plane: usize, off: usize, v: u8) {
+        self.vram.set(plane, off, v);
+        self.epoch += 1;
+    }
+
     /// Octet d'un plan (rendu, tests).
     #[cfg(test)]
     pub fn plane_byte(&self, plane: usize, off: usize) -> u8 {

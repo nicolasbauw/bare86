@@ -569,8 +569,7 @@ impl Bios {
             }
             0x10 => self.palette(cpu, mem, al),
             // Police ROM 8×16 dans un bloc (AL=04h, 14h) : c'est déjà celle
-            // du rendu texte. Les polices chargées par le programme (plan 2)
-            // ne sont pas encore affichées.
+            // du rendu texte.
             0x11 if matches!(al, 0x04 | 0x14) => {
                 if al == 0x14 {
                     self.vga.borrow_mut().set_cell_height(16);
@@ -601,6 +600,41 @@ impl Bios {
                 mem.write_u16(0x43 * 4 + 2, seg);
                 if height != 0 {
                     mem.write_u8(bda::CHAR_HEIGHT, height);
+                }
+            }
+            // Police du programme (AL=00h, 10h : ES:BP, CX caractères dès DX, BH octets par caractère, bloc BL) : écrite
+            // dans le plan 2, d'où le rendu du mode texte la lit. La police ROM y est d'abord recopiée, comme le fait le
+            // BIOS à chaque changement de mode : un chargement partiel garde les autres caractères. 10h règle aussi la
+            // hauteur des cellules.
+            0x11 if matches!(al, 0x00 | 0x10) && is_text(mem.read_u8(bda::VIDEO_MODE)) => {
+                let (count, first, height) = (usize::from(cpu.w(CX)), usize::from(cpu.w(DX)), usize::from(cpu.hi(BX)));
+                let bl = cpu.lo(BX);
+                let block = usize::from(bl & 3) * 0x4000 + usize::from(bl >> 2 & 1) * 0x2000;
+                let src = (usize::from(cpu.sreg(ES)) << 4) + usize::from(cpu.w(BP));
+                let mut vga = self.vga.borrow_mut();
+                if !vga.region(2).iter().any(|&b| b != 0) {
+                    let rom = (usize::from(ROM_SEG) << 4) + usize::from(FONT_8X16);
+                    for ch in 0..256 {
+                        for y in 0..16 {
+                            vga.write_plane(2, ch * 32 + y, mem.read_u8(rom + ch * 16 + y));
+                        }
+                    }
+                }
+                if (1..=32).contains(&height) {
+                    for i in 0..count.min(256) {
+                        let ch = (first + i) & 0xFF;
+                        for y in 0..32 {
+                            let v = if y < height { mem.read_u8(src + i * height + y) } else { 0 };
+                            vga.write_plane(2, block + ch * 32 + y, v);
+                        }
+                    }
+                    if al == 0x10 {
+                        vga.set_cell_height(height);
+                        drop(vga);
+                        let lines = if mem.read_u8(bda::VIDEO_MODE) == 7 { 350 } else { 400 };
+                        mem.write_u8(bda::CHAR_HEIGHT, height as u8);
+                        mem.write_u8(bda::ROWS, (lines / height).saturating_sub(1) as u8);
+                    }
                 }
             }
             // Autres chargements de police (8×14, 8×16, 8×8 sans reprogrammation) : sans effet visible.
