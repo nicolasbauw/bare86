@@ -152,7 +152,6 @@
 + pcteam_cd79/Mekka Symposium 2k2
 # CD 50 (2026-12-06) : tout est Win32 accéléré, rien d'exploitable sous HX pour l'instant
 - pcteam_cd50/ASSEMB~1/DEMOS/NO-ACCEL/ANATAUS_.ZIP   # exécutable Linux (ELF, X11/OSS), pas du PC DOS/Windows
-! pcteam_cd50/ASSEMB~1/DEMOS/ACCEL/EVOLUTIO.ZIP | Win32 : écran de configuration DSYS2 (amuQ) dont il faut cliquer « Launch the demo » ; la souris passe par dinput.dll (DirectInput), {mouse:…} sans effet et Entrée aussi (2026-12-06)
 ! pcteam_cd50/ASSEMB~1/DEMOS/ACCEL/PLAT-FIN.ZIP | Win32 : boîte « Error: Driver no encontrado ! » (platipus.exe cherche son pilote 3D via icgwlib.dll / DxHw.dll) (2026-12-06)
 ! pcteam_cd50/ASSEMB~1/DEMOS/ACCEL/TRAUMATI.ZIP | Win32 (DirectX 6.1, Voodoo/D3D) : n'affiche que « This space has been intentionally left blank. » puis plus rien, avec --ddraw hx comme wine (2026-12-06)
 ! pcteam_cd50/ASSEMB~1/DEMOS/NO-ACCEL/VIPING_B.ZIP | Win32 (ddraw + fsound) : rectangle gris sur fond noir sans rien d'autre, même symptôme qu'obs_haet (CD 48) (2026-12-06)

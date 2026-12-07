@@ -86,11 +86,11 @@ pub fn hx_dir() -> Option<PathBuf> {
 /// nom sous `BIN`, adresse, SHA-256 du binaire du fork, SHA-256 des binaires officiels qu'il remplace.
 /// `DPMILD32.EXE` garde l'en-tête de l'exécutable tel qu'il est dans le fichier (les programmes empaquetés avec
 /// Petite 2.3 le vérifient) ; `DGDI32.DLL` : `SetDIBits` copie `cScanLines` lignes, `RASTERCAPS` déclare
-/// `StretchBlt` et `StretchDIBits`, `BitBlt` convertit entre pixels 5-6-5 et 5-5-5 (.28), `GetDeviceCaps` donne HORZSIZE/VERTSIZE/ASPECT* (.29) ; `DUSER32.DLL` : `UpdateWindow` sans WM_PAINT pour une fenêtre invisible (.31) ; `DDDRAW.DLL` : surfaces sans `DDSD_CAPS` et `DDSD_LPSURFACE` (.31). `DSOUND.DLL` : ordinaux DirectX 8 ; `DINPUT8.DLL` nouvelle (.32). On ne remplace un fichier que s'il est le binaire officiel (celui de
+/// `StretchBlt` et `StretchDIBits`, `BitBlt` convertit entre pixels 5-6-5 et 5-5-5 (.28), `GetDeviceCaps` donne HORZSIZE/VERTSIZE/ASPECT* (.29) ; `DUSER32.DLL` : `UpdateWindow` sans WM_PAINT pour une fenêtre invisible (.31) ; `DDDRAW.DLL` : surfaces sans `DDSD_CAPS` et `DDSD_LPSURFACE` (.31). `DSOUND.DLL` : ordinaux DirectX 8 ; `DINPUT8.DLL` nouvelle (.32) ; `DINPUT.DLL` : axes relatifs de la souris (.37). On ne remplace un fichier que s'il est le binaire officiel (celui de
 /// `DGDI32.DLL` a deux empreintes : brut, ou corrigé par `HX_PATCHES`) ; un fichier absent (que HX n'a pas :
 /// `MSVFW32.DLL`, `AVIFIL32.DLL`…) est installé ; un échec n'est pas fatal.
-const HX_FORK_RELEASE: &str = "https://github.com/nicolasbauw/HX/releases/download/v2.24-bare86.36";
-const HX_FORK_FILES: [(&str, &str, &[&str]); 16] = [
+const HX_FORK_RELEASE: &str = "https://github.com/nicolasbauw/HX/releases/download/v2.24-bare86.37";
+const HX_FORK_FILES: [(&str, &str, &[&str]); 17] = [
     (
         "DPMILD32.EXE",
         "5db83c24b9a39b0213eb440c2f6f091ade109c015fa70e4e1a07752f18fba643",
@@ -222,6 +222,12 @@ const HX_FORK_FILES: [(&str, &str, &[&str]); 16] = [
         "SB16.DLL",
         "cd091ddb32b14c56e0e0a88f88bd30101d035ead5c70d91e1770f57e4c1b062c",
         &["2c2ef6b037a5ac4ee75da98b9c1ee39723cadc5078f60fe9270d500fc22561c0"],
+    ),
+    // Axes relatifs de la souris : mouvement depuis le dernier GetDeviceState (.37).
+    (
+        "DINPUT.DLL",
+        "1e728fb20d2a2ca531646097e0171fef3f02aad0e3c3e7d28ffb16dfb818cc95",
+        &["f8f852644d7efe036b1d8b4eec2cf0cfbcfa814f422a9e917dbd4139697ad000"],
     ),
     // Absente de HX : installée si elle manque (DirectInput8Create au-dessus de DINPUT.DLL, .32).
     ("DINPUT8.DLL", "775b2cb0631c0cb398b4389dd5b5d448db0ac153c4be4130a6b20386929002f5", &[]),
