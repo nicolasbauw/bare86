@@ -187,7 +187,6 @@
 ! pcteam_cd21/REALTECH/RT_DIMEN | DIM (Realtech, PMODE/W) : « .RES file cannot be found » ; il ouvre « C:\\ » au lieu de DIM.RES (INT 21h AH=3Dh renvoie 5), cause non trouvée ; sans --dpmi (2026-12-06)
 ! pcteam_cd21/PARTY96/X-FILE2 | intro XMS (« pas de V86 », GUS seule) : INT 03h et INT 06h (opcode invalide) non gérés, écran noir ; -nosound sans effet (2026-12-06)
 ! pcteam_cd24/JUHLA4/AAMUPANO | gag en mode texte (« Mikä vittu tää on? Mä haluun pois! ») qui s'arrête après 2 écrans ; des LBM sont fournis mais jamais affichés (2026-12-06)
-! pcteam_cd26/KERNEL97/AA_PCODE | intro PMODE (« kill all EMS memory »), écran noir ; --ems 0 sans effet (2026-12-06)
 
 # --- CD 53 (2026-12-06) : Dreamhack 99, démos Win32 restées défauts connus ---
 ! pcteam_cd53/dreamhack99/demo/accel/al_castone.zip | Win32 accélérée (3D matérielle) : fenêtre grise de 1/4 d'écran, aucune scène (2026-12-06)
