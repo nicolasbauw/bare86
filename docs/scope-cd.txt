@@ -250,7 +250,7 @@
 ! pcteam_cd65/Party2000/demos/mdl-entropy.zip | 1-2 scènes seulement (écran noir, boîte d'erreur ou image fixe) ; touches n / Entrée / y sans effet ; cause non trouvée (2026-12-07)
 - pcteam_cd65/Party2000/intro64k/666-tp10-64k.zip
 ! pcteam_cd65/Party2000/intro64k/dxm-mental_excession.zip | Win32 Direct3D 7 : QueryInterface(IID_IDirect3D7) refusé, le programme déréférence F000000x (C0000005) ; pas de Direct3D sous HX (2026-12-07)
-! pcteam_cd65/Party2000/intro64k/fr08_party.zip | quitte seul sans image (0 capture) ; cause non trouvée (2026-12-07)
+! pcteam_cd65/Party2000/intro64k/fr08_party.zip | quitte seul sans image (0 capture) ; cause non trouvée (2026-12-07) ; DSOUND/DINPUT8 manquants corrigés dans le source HX (b3b907d), pas encore publiés (2026-12-07)
 ! pcteam_cd65/Party2000/intro64k/fresnel2.zip | exécutable Win32 refusé par le chargeur (DOS error 0Bh : format invalide) ; cause non trouvée (2026-12-07)
 ! pcteam_cd65/Party2000/intro64k/neandertaler.zip | quitte seul sans image (0 capture) ; cause non trouvée (2026-12-07)
 ! pcteam_cd65/Party2000/intro64k/poetry.zip | quitte seul sans image (0 capture) ; cause non trouvée (2026-12-07)
@@ -285,9 +285,9 @@
 ! pcteam_cd77/Bestof Demo 2001/TheGathering/tg01_pcdemo_3pmlived(prot3kt0r)_nocturnal.zip | 1-2 scènes seulement (écran noir, boîte d'erreur ou image fixe) ; touches n / Entrée / y sans effet ; cause non trouvée (2026-12-07)
 ! pcteam_cd78/Woest/bh-02.zip | 1-2 scènes seulement (écran noir, boîte d'erreur ou image fixe) ; touches n / Entrée / y sans effet ; cause non trouvée (2026-12-07)
 ! pcteam_cd78/Woest/frminus04.zip | exécutable Win32 refusé par le chargeur (DOS error 0Bh : format invalide) ; cause non trouvée (2026-12-07)
-! pcteam_cd79/Mekka Symposium 2k2/1/adrenalin.zip | quitte seul sans image (0 capture) ; cause non trouvée (2026-12-07)
+! pcteam_cd79/Mekka Symposium 2k2/1/adrenalin.zip | quitte seul sans image (0 capture) ; cause non trouvée (2026-12-07) ; DSOUND/DINPUT8 manquants corrigés dans le source HX (b3b907d), pas encore publiés (2026-12-07)
 ! pcteam_cd79/Mekka Symposium 2k2/2/easteregg_rc1_20020329.zip | Win32 Direct3D 7 : QueryInterface(IID_IDirect3D7) refusé, le programme déréférence F000000x (C0000005) ; pas de Direct3D sous HX (2026-12-07)
-! pcteam_cd79/Mekka Symposium 2k2/3/fr-020.zip | quitte seul sans image (0 capture) ; cause non trouvée (2026-12-07)
+! pcteam_cd79/Mekka Symposium 2k2/3/fr-020.zip | quitte seul sans image (0 capture) ; cause non trouvée (2026-12-07) ; DSOUND/DINPUT8 manquants corrigés dans le source HX (b3b907d), pas encore publiés (2026-12-07)
 ! pcteam_cd82/lobotomia02/demo/jumalauta_-_your_daily_horoscope.zip | 1-2 scènes seulement (écran noir, boîte d'erreur ou image fixe) ; touches n / Entrée / y sans effet ; cause non trouvée (2026-12-07)
 ! pcteam_cd82/lobotomia02/demo/kwlahcmc.zip | quitte seul sans image (0 capture) ; cause non trouvée (2026-12-07)
 ! pcteam_cd82/remedy2002/demo/trial_error-by-$.zip | 1-2 scènes seulement (écran noir, boîte d'erreur ou image fixe) ; touches n / Entrée / y sans effet ; cause non trouvée (2026-12-07)
@@ -298,7 +298,7 @@
 ! pcteam_cd83/Cafe 2002/demo/pavit-paradisio.zip | quitte seul sans image (0 capture) ; cause non trouvée (2026-12-07)
 - pcteam_cd83/Cafe 2002/demo/propaganda.zip
 ! pcteam_cd83/Evoke 2002/demo/epi-ra10.zip | 1-2 scènes seulement (écran noir, boîte d'erreur ou image fixe) ; touches n / Entrée / y sans effet ; cause non trouvée (2026-12-07)
-! pcteam_cd83/Evoke 2002/demo/same_kassiopeia.zip | 1-2 scènes seulement (écran noir, boîte d'erreur ou image fixe) ; touches n / Entrée / y sans effet ; cause non trouvée (2026-12-07)
+! pcteam_cd83/Evoke 2002/demo/same_kassiopeia.zip | 1-2 scènes seulement (écran noir, boîte d'erreur ou image fixe) ; touches n / Entrée / y sans effet ; cause non trouvée (2026-12-07) ; DSOUND/DINPUT8 manquants corrigés dans le source HX (b3b907d), pas encore publiés (2026-12-07)
 ~ pcteam_cd59_Mekka_symposium_2000_in64_crn_falco.zip__sb_ver_falco_sb.exe | variante SB de falco
 ~ pcteam_cd73_paradox2001_in64_nicht.zip | variantes de nicht (w_nicht.exe et nicht_sb.exe suffisent)
 ~ pcteam_cd73_paradox2001_in64_nicht.zip__w_nicht.exe | variante de nicht
