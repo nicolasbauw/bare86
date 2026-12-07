@@ -274,7 +274,6 @@
 ! pcteam_cd77/Bestof Demo 2001/Mekkasymposium/kprincefinal.zip | 1-2 scènes seulement (écran noir, boîte d'erreur ou image fixe) ; touches n / Entrée / y sans effet ; cause non trouvée (2026-12-07)
 ! pcteam_cd77/Bestof Demo 2001/Takeover/glon243.zip | quitte seul sans image (0 capture) ; cause non trouvée (2026-12-07)
 ! pcteam_cd77/Bestof Demo 2001/TheGathering/tg01_pcdemo_3pmlived(prot3kt0r)_nocturnal.zip | 1-2 scènes seulement (écran noir, boîte d'erreur ou image fixe) ; touches n / Entrée / y sans effet ; cause non trouvée (2026-12-07)
-! pcteam_cd78/Woest/bh-02.zip | 1-2 scènes seulement (écran noir, boîte d'erreur ou image fixe) ; touches n / Entrée / y sans effet ; cause non trouvée (2026-12-07)
 ! pcteam_cd78/Woest/frminus04.zip | exécutable Win32 refusé par le chargeur (DOS error 0Bh : format invalide) ; cause non trouvée (2026-12-07)
 ! pcteam_cd79/Mekka Symposium 2k2/1/adrenalin.zip | quitte seul sans image (0 capture) ; cause non trouvée (2026-12-07) ; DSOUND/DINPUT8 manquants corrigés dans le source HX (b3b907d), publiés en .32 (2026-12-07)
 ! pcteam_cd79/Mekka Symposium 2k2/2/easteregg_rc1_20020329.zip | Win32 Direct3D 7 : QueryInterface(IID_IDirect3D7) refusé, le programme déréférence F000000x (C0000005) ; pas de Direct3D sous HX (2026-12-07)

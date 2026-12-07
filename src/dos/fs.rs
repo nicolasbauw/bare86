@@ -100,10 +100,51 @@ fn to_83(comp: &[u8]) -> Result<Vec<u8>, u16> {
     Ok(out)
 }
 
-/// Nom hôte vu par DOS s'il est déjà valide en 8.3. Les octets ≥ 80h ne sont
-/// admis que dans un nom qui n'est pas de l'UTF-8 (nom OEM d'une archive DOS) :
-/// un nom UTF-8 accentué reçoit un nom court généré.
+/// Moitié haute de la page de code 437 (80h–FFh).
+const CP437_HIGH: &str = "ÇüéâäàåçêëèïîìÄÅÉæÆôöòûùÿÖÜ¢£¥₧ƒáíóúñÑªº¿⌐¬½¼¡«»░▒▓│┤╡╢╖╕╣║╗╝╜╛┐└┴┬├─┼╞╟╚╔╩╦╠═╬╧╨╤╥╙╘╒╓╫╪┘┌█▄▌▐▀αßΓπΣσµτΦΘΩδ∞φε∩≡±≥≤⌠⌡÷≈°∙·√ⁿ²■\u{a0}";
+
+/// Caractère en octet CP437, s'il y figure.
+fn cp437_byte(c: char) -> Option<u8> {
+    if c.is_ascii() {
+        return Some(c as u8);
+    }
+    CP437_HIGH.chars().position(|h| h == c).map(|i| 0x80 + i as u8)
+}
+
+/// Nom hôte en UTF-8 (« bär13.raw », extrait par un outil récent) traduit en CP437, la page de code des noms
+/// DOS ; `None` s'il n'est pas de l'UTF-8 ou a un caractère hors de CP437.
+fn utf8_to_oem(name: &[u8]) -> Option<Vec<u8>> {
+    std::str::from_utf8(name).ok()?.chars().map(cp437_byte).collect()
+}
+
+/// Octet ANSI (CP1252, celui des programmes Windows) en CP437 : « ä » E4h devient 84h.
+fn ansi_to_oem(c: u8) -> u8 {
+    const CP1252_80: &str = "€\u{81}‚ƒ„…†‡ˆ‰Š‹Œ\u{8d}Ž\u{8f}\u{90}‘’“”•–—˜™š›œ\u{9d}žŸ";
+    let ch = match c {
+        0..=0x7F => return c,
+        0x80..=0x9F => CP1252_80.chars().nth(usize::from(c - 0x80)).unwrap_or('?'),
+        _ => char::from(c),
+    };
+    cp437_byte(ch).unwrap_or(c)
+}
+
+/// Nom court d'une entrée égal au composant demandé : tel quel, ou, pour un programme Windows qui donne ses
+/// noms en CP1252 (« b\xE4r13.raw » sous HX), une fois traduit en CP437.
+fn short_matches(short: &[u8], comp: &[u8]) -> bool {
+    short == comp || (comp.iter().any(|&c| c >= 0x80) && short == oem_upper(&comp.iter().map(|&c| ansi_to_oem(c)).collect::<Vec<_>>()))
+}
+
+/// Nom hôte vu par DOS s'il est déjà valide en 8.3. Octets ≥ 80h : un nom qui
+/// n'est pas de l'UTF-8 (nom OEM d'une archive DOS) est pris tel quel, un nom
+/// UTF-8 accentué est traduit en CP437 (sinon il reçoit un nom court généré).
 fn native_83(name: &[u8]) -> Option<Vec<u8>> {
+    let translated;
+    let name = if !name.is_ascii() && std::str::from_utf8(name).is_ok() {
+        translated = utf8_to_oem(name)?;
+        &translated[..]
+    } else {
+        name
+    };
     let up = oem_upper(name);
     if name == b"." || name == b".." {
         return None;
@@ -113,8 +154,7 @@ fn native_83(name: &[u8]) -> Option<Vec<u8>> {
         None => (&up[..], &[][..]),
     };
     let fits = !base.is_empty() && base.len() <= 8 && ext.len() <= 3 && !(up.ends_with(b"."));
-    let oem = std::str::from_utf8(name).is_err();
-    (fits && base.iter().chain(ext).all(|&c| valid_char(c) && (oem || c < 0x80))).then_some(up)
+    (fits && base.iter().chain(ext).all(|&c| valid_char(c))).then_some(up)
 }
 
 /// Une entrée de répertoire hôte, avec son nom court.
@@ -269,7 +309,7 @@ impl Drives {
     fn host_dir(&self, drive: u8, comps: &[Vec<u8>]) -> Result<PathBuf, u16> {
         let mut dir = self.roots[usize::from(drive)].clone().ok_or(ERR_INVALID_DRIVE)?;
         for c in comps {
-            let e = list(&dir).into_iter().find(|e| &e.short == c && e.meta.is_dir()).ok_or(ERR_PATH_NOT_FOUND)?;
+            let e = list(&dir).into_iter().find(|e| short_matches(&e.short, c) && e.meta.is_dir()).ok_or(ERR_PATH_NOT_FOUND)?;
             dir = e.host;
         }
         Ok(dir)
@@ -289,7 +329,7 @@ impl Drives {
             return Err(ERR_PATH_NOT_FOUND);
         }
         let dir = self.host_dir(drive, parents)?;
-        Ok(match list(&dir).into_iter().find(|e| &e.short == last) {
+        Ok(match list(&dir).into_iter().find(|e| short_matches(&e.short, last)) {
             Some(e) => Target::Path { host: e.host, exists: true, dos },
             None => {
                 let host = dir.join(String::from_utf8_lossy(last).as_ref());
@@ -358,7 +398,7 @@ impl Drives {
     /// Entrée de `dir` désignée par un composant court ou long.
     fn find_long(dir: &Path, comp: &[u8]) -> Option<DirEntry> {
         let up = oem_upper(comp);
-        list(dir).into_iter().find(|e| e.short == up || long_name(e).eq_ignore_ascii_case(comp))
+        list(dir).into_iter().find(|e| short_matches(&e.short, &up) || long_name(e).eq_ignore_ascii_case(comp))
     }
 
     /// Répertoire hôte et noms courts des composants (qui doivent exister).
@@ -613,6 +653,28 @@ mod tests {
                 _ => panic!("{p:?}"),
             }
         }
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn utf8_host_name() {
+        let dir = std::env::temp_dir().join(format!("bare86-utf8-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(dir.join("bär")).unwrap();
+        fs::write(dir.join("bär").join("bär13.raw"), b"x").unwrap();
+        let mut d = Drives::new();
+        d.mount(2, dir.clone());
+        // CP437 (programme DOS : « ä » 84h) et CP1252 (programme Windows sous HX : E4h), toutes casses.
+        for p in [&b"C:\\B\x8eR\\B\x8eR13.RAW"[..], b"b\x84r\\b\x84r13.raw", b"b\xe4r\\b\xe4r13.raw", b"B\xc4R\\b\xe4r13.raw"] {
+            match d.resolve(p) {
+                Ok(Target::Path { exists, host, .. }) => {
+                    assert!(exists, "{p:?}");
+                    assert_eq!(host, dir.join("bär").join("bär13.raw"));
+                }
+                _ => panic!("{p:?}"),
+            }
+        }
+        assert_eq!(CP437_HIGH.chars().count(), 128);
         let _ = fs::remove_dir_all(&dir);
     }
 
