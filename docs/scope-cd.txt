@@ -55,7 +55,6 @@
 ! pcteam_cd29/RAGE97/DEMOS/MOTFIX.ZIP | utilitaire (correctif VESA de la démo Motions, FCY-MOTI), pas une démo ; testé le 2026-12-04 : il affiche la bannière PMODE/W puis rend la main, comportement normal (rien à corriger)
 ! pcteam_cd29/BIZ97/DEMO/PHOENKY.ZIP | défaut du CD : archive tronquée à 42 071 octets (l'ISO aussi), exécutable de 1,2 Mo incomplet
 ! pcteam_cd29/RTL97/DEMOS/YOE-JOOK.ZIP | défaut du CD : fichier vide (0 octet) ; la vraie démo est RTL97/DEMO/YOE-JOOK.ZIP (299 scènes)
-! pcteam_cd29/RAGE97/DEMOS/CNT-OOC.ZIP | à reprendre : « Out Of Control » code la GUS en dur à 220h (ports 320h-327h), Bare86 la met à 240h ; reste sur « Loading... » ; testé le 2026-12-04 : ENV correct (ULTRASND=240…) mais la démo sonde les ports 323h-327h (base 220h en dur), ULTRASND=220 n'y change rien ; il faut une GUS à 220h dans Bare86
 ! pcteam_cd29/NETZONE/64KO/ONC.ZIP | démo courte (carte d'anniversaire, 3-4 scènes) qui se termine d'elle-même ; BIRTHD.EXE et GATO8.COM
 ! pcteam_cd29/NETZONE/64KO/CLEANER.ZIP | à reprendre : diaporama ANSI (LAUNCH.EXE + 4 .COM + MOD) qui reste sur le logo Fire Dream ; aucune touche ni option de son n'avance (essais du 2026-11-30)
 # CD 35 : IXALANCE.ZIP ne contient que le lecteur (boîte « Ouvrir *.IXA »), les démos sont ASTRAL32/JIZZ32/STASH32 (.IXA)
@@ -194,7 +193,6 @@
 
 # --- CD 53 (2026-12-06) : Dreamhack 99, démos Win32 restées défauts connus ---
 ! pcteam_cd53/dreamhack99/demo/accel/al_castone.zip | Win32 accélérée (3D matérielle) : fenêtre grise de 1/4 d'écran, aucune scène (2026-12-06)
-! pcteam_cd53/dreamhack99/demo/accel/ignore.zip | Win32 accélérée : exception C0000005 à demo.exe+182Ah, lecture de F0000054 (pointeur NULL : la page 0 est mappée sous DOS) (2026-12-06)
 ! pcteam_cd53/dreamhack99/demo/accel/plastorama2000.zip | Win32 accélérée : écran noir avec curseur, une seule image (2026-12-06)
 ! pcteam_cd53/dreamhack99/demo/no-accel/furious.zip | Win32 (PSI) : reste sur l'image « loading… » plus de 7 minutes (HX, --dpmi) ; cause non trouvée (2026-12-06)
 ! pcteam_cd53/dreamhack99/demo/no-accel/rzr-mind.zip | Win32 (mindstam.exe) : DirectDraw (surface primaire créée, GetPixelFormat) puis écran gris avec curseur ; cause non trouvée (2026-12-06)
@@ -213,15 +211,12 @@
 ! pcteam_cd55/ekasp_21.zip | Win32 3D (Elitegroup, Kasparov v2.1 : ddraw + dinput + kasparov.dll) : écran noir avec curseur, Wine cherche vmdisp9x.dll ; cause non trouvée (2026-12-06)
 
 # --- CD 56 (2026-12-06) ---
-! pcteam_cd56/ELEVATOR2000/demo/3s-h3o.zip | Win32 Direct3D (3state, fmod.dll, « D3Dsetup ») : aucune image ; pas de Direct3D (2026-12-06)
 ! pcteam_cd56/ELEVATOR2000/demo/p.zip | Win32 (fsound.dll, un module IT) : faute de page (CR2=00126000) dans un REP STOSD du programme juste après le démarrage ; cause non trouvée (2026-12-06)
-! pcteam_cd56/contour.zip | Win32 : exception C0000005, lecture de F0000024 (pointeur NULL : la page 0 est mappée sous DOS) à contour.exe+17D38 (2026-12-06)
 
 # --- CD 57 (2026-12-06) : le balayage d'origine datait d'avant les correctifs HX ; relancé, 4 démos réglées (yearn, cn-der, therune, level2) ---
 ! pcteam_cd57/Trax2K/intro64/romeo.zip | intro très courte (13 s, 2 scènes : « WITHIN ME ») : complète ; menu son 0 (2026-12-06)
 ! pcteam_cd57/ambiance2K/demo/straight.zip | démo courte (clock.exe, 8 MHz, lignes vectorielles) : 4 scènes, complète (2026-12-06)
 ! pcteam_cd57/Trax2K/demos/kml_strb.zip | PMODE/W : écran noir, « open-fail » d'un nom vide, tourne jusqu'à la limite ; touches sans effet ; cause non trouvée (2026-12-06)
-! pcteam_cd57/Trax2K/intro64/hjb_unet.zip | Win32 : exception C000001D (instruction illégale) à unet.exe+1D9007, octets FE E7 FA 8F : code non décompressé ou instruction non gérée ; cause non trouvée (2026-12-06)
 ! pcteam_cd57/Trax2K/intro64/taz_tac2-final.zip | Win32 (ddraw + fmod) : règle le mode 320x240 puis se ferme sans image ; cause non trouvée (2026-12-06)
 ! pcteam_cd57/Trax2K/intro64/taz_tac2-refinal2.zip | idem taz_tac2-final (tac2.exe) (2026-12-06)
 ! pcteam_cd57/ambiance2K/demo/esanssi.zip | Win32 (OpenPTC + BASS, 320x200x32) : un fragment d'image puis plus rien, lecture répétée de 3DAh (retour vertical) ; cause non trouvée (2026-12-06)
@@ -239,7 +234,6 @@
 # --- CD 59-83 (2026-12-07) : balayage groupé avec le runtime courant ; profils : intershoelace (Entrée), kilometer (n) ---
 - pcteam_cd59/Mekka symposium 2000/demo/1er/sleepless_stereo_addon.zip
 ! pcteam_cd59/Mekka symposium 2000/demo/3eme/naturesuxx.zip | 1-2 scènes seulement (écran noir, boîte d'erreur ou image fixe) ; touches n / Entrée / y sans effet ; cause non trouvée (2026-12-07)
-! pcteam_cd59/Mekka symposium 2000/in64/genesis.zip | 1-2 scènes seulement (écran noir, boîte d'erreur ou image fixe) ; touches n / Entrée / y sans effet ; cause non trouvée (2026-12-07)
 ! pcteam_cd59/Overdoze 2000/pr_thefa | 1-2 scènes seulement (écran noir, boîte d'erreur ou image fixe) ; touches n / Entrée / y sans effet ; cause non trouvée (2026-12-07)
 ! pcteam_cd59/Ukonx 2000/demo/newgen_backthen.zip | 1-2 scènes seulement (écran noir, boîte d'erreur ou image fixe) ; touches n / Entrée / y sans effet ; cause non trouvée (2026-12-07)
 ! pcteam_cd60/remedy00/demo/cnf-style.zip | quitte seul sans image (0 capture) ; cause non trouvée (2026-12-07)
@@ -248,8 +242,6 @@
 ! pcteam_cd62/LTP4/demos/2/MP2 (000827).zip | Win32 : exception C0000005 ; cause non trouvée (2026-12-07)
 ! pcteam_cd62/LTP4/demos/3/cocoon_rapsody.zip | 1-2 scènes seulement (écran noir, boîte d'erreur ou image fixe) ; touches n / Entrée / y sans effet ; cause non trouvée (2026-12-07)
 ! pcteam_cd62/LTP4/demos/5/oror-faded.zip | quitte seul sans image (0 capture) ; cause non trouvée (2026-12-07)
-! pcteam_cd62/LTP4/in64/2/3s-money.zip | Win32 Direct3D 7 : QueryInterface(IID_IDirect3D7) refusé, le programme déréférence F000000x (C0000005) ; pas de Direct3D sous HX (2026-12-07)
-! pcteam_cd63/Bcn2000/2ndfloor_0.75-incognita.zip | 1-2 scènes seulement (écran noir, boîte d'erreur ou image fixe) ; touches n / Entrée / y sans effet ; cause non trouvée (2026-12-07)
 ! pcteam_cd64/Dialogos/In64/love.zip | exécutable Win32 refusé par le chargeur (DOS error 0Bh : format invalide) ; cause non trouvée (2026-12-07)
 ! pcteam_cd64/Lobotomia/Demos/korruptio_by_wamma.zip | triple faute du processeur au démarrage ; cause non trouvée (2026-12-07)
 ! pcteam_cd65/DigitalZooo/incyber_fin.zip | quitte seul sans image (0 capture) ; cause non trouvée (2026-12-07)
@@ -277,9 +269,7 @@
 ! pcteam_cd71/MekkaSymposium/Demos/intoblack.zip | 1-2 scènes seulement (écran noir, boîte d'erreur ou image fixe) ; touches n / Entrée / y sans effet ; cause non trouvée (2026-12-07)
 ! pcteam_cd72/Assembly 2001/Demos/1/lapsuus.lha | 1-2 scènes seulement (écran noir, boîte d'erreur ou image fixe) ; touches n / Entrée / y sans effet ; cause non trouvée (2026-12-07)
 ! pcteam_cd72/Assembly 2001/Demos/3/recycled.zip | 1-2 scènes seulement (écran noir, boîte d'erreur ou image fixe) ; touches n / Entrée / y sans effet ; cause non trouvée (2026-12-07)
-! pcteam_cd73/Abstract 2001/in64/lgr64.zip | Win32 Direct3D 7 : QueryInterface(IID_IDirect3D7) refusé, le programme déréférence F000000x (C0000005) ; pas de Direct3D sous HX (2026-12-07)
 ! pcteam_cd73/Abstract 2001/in64/shapes.zip | 1-2 scènes seulement (écran noir, boîte d'erreur ou image fixe) ; touches n / Entrée / y sans effet ; cause non trouvée (2026-12-07)
-! pcteam_cd73/Assembly 2001/Demos/4/pirtuaalitodellisuus_by_taat_2001.zip | quitte seul sans image (0 capture) ; cause non trouvée (2026-12-07)
 ! pcteam_cd73/Xenox/demos/kvasigen_-_cleanup_2001_-_official_party_release.zip | 1-2 scènes seulement (écran noir, boîte d'erreur ou image fixe) ; touches n / Entrée / y sans effet ; cause non trouvée (2026-12-07)
 ! pcteam_cd73/paradox2001/demo | 604.exe (Win32) : 1 scène, fenêtre ou écran noir ; cause non trouvée (2026-12-07)
 ! pcteam_cd73/paradox2001/demo/f_circ.zip | quitte seul sans image (0 capture) ; cause non trouvée (2026-12-07)
