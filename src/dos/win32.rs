@@ -42,13 +42,67 @@ const D3D_IIDS: [[u8; 16]; 4] = [
 ];
 
 /// Le programme veut-il la DirectDraw de wine9x ?
+///
+/// `auto` : identifiant d'une interface Direct3D 1 à 7 dans l'exécutable, ou empreinte de l'exécutable dans le cache
+/// des programmes qui ont demandé Direct3D à la DirectDraw de HX (exécutables compressés : voir `d3d_refused`).
 pub fn wants_wine_ddraw(image: &[u8]) -> bool {
     match DDRAW.load(std::sync::atomic::Ordering::Relaxed) {
         1 => false,
         2 => true,
-        _ => D3D_IIDS.iter().any(|iid| image.windows(16).any(|w| w == iid)),
+        _ => {
+            let hash = image_hash(image);
+            let wine = D3D_IIDS.iter().any(|iid| image.windows(16).any(|w| w == iid)) || d3d_cache().contains(&hash);
+            *HX_DDRAW_PROGRAM.lock().unwrap() = (!wine).then_some(hash);
+            wine
+        }
     }
 }
+
+/// Port des avis du runtime Win32 de Bare86 (DirectDraw du fork de HX) : `out 0E4h, al`, AL = avis.
+pub const NOTICE_PORT: u16 = 0xE4;
+/// Avis : `QueryInterface` de la DirectDraw de HX a refusé l'interface dont ESI donne l'identifiant (16 octets).
+pub const NOTICE_INTERFACE_REFUSED: u8 = 1;
+
+/// Empreinte du dernier programme Win32 lancé avec la DirectDraw de HX en mode `auto`.
+static HX_DDRAW_PROGRAM: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(None);
+
+fn image_hash(image: &[u8]) -> String {
+    use sha2::{Digest, Sha256};
+    format!("{:x}", Sha256::digest(image))
+}
+
+/// Cache : `$XDG_DATA_HOME/bare86/ddraw-wine.txt`, une empreinte SHA-256 par ligne.
+fn d3d_cache_path() -> Option<std::path::PathBuf> {
+    crate::runtime::data_dir().map(|d| d.join("ddraw-wine.txt"))
+}
+
+fn d3d_cache() -> Vec<String> {
+    d3d_cache_path()
+        .and_then(|p| std::fs::read_to_string(p).ok())
+        .map(|t| t.lines().map(|l| l.split_whitespace().next().unwrap_or("").to_string()).collect())
+        .unwrap_or_default()
+}
+
+/// La DirectDraw de HX a refusé l'interface `iid` : si c'est Direct3D 1 à 7 et que le programme a été lancé en mode
+/// `auto` avec elle, son empreinte entre dans le cache et la réponse est vraie (relancer avec celle de wine9x).
+pub fn d3d_refused(iid: &[u8; 16]) -> bool {
+    if !D3D_IIDS.contains(iid) || std::env::var_os(RESTARTED_ENV).is_some() {
+        return false;
+    }
+    let Some(hash) = HX_DDRAW_PROGRAM.lock().unwrap().take() else { return false };
+    if let Some(path) = d3d_cache_path() {
+        use std::io::Write;
+        let _ = std::fs::create_dir_all(path.parent().unwrap_or(&path));
+        if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(&path) {
+            let _ = writeln!(f, "{hash}");
+        }
+    }
+    eprintln!("[win32] Direct3D asked of HX's DirectDraw: restarting with wine9x's (remembered for this program)");
+    true
+}
+
+/// Variable d'environnement posée sur la relance : pas de seconde relance.
+pub const RESTARTED_ENV: &str = "BARE86_DDRAW_RESTARTED";
 
 /// Chargeur à lancer à la place du programme.
 pub struct Loader {

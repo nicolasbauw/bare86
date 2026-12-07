@@ -522,6 +522,8 @@ pub struct Pc<B: Backend = KvmVm> {
     pub vm: B,
     /// Le point d'arrêt matériel arrête `resume` (débogueur, commande `g`).
     pub stop_at_breakpoint: bool,
+    /// Session arrêtée pour relancer le programme avec la DirectDraw de wine9x (`--ddraw auto`, Direct3D demandé).
+    pub restart_wine_ddraw: bool,
     pub io: IoBus,
     pub host: Host,
     pub stats: Stats,
@@ -865,6 +867,7 @@ impl<B: Backend> Pc<B> {
             stepping: false,
             last_trim: Instant::now(),
             stop_at_breakpoint: false,
+            restart_wine_ddraw: false,
             trace_int: cfg.trace_int,
             trace_vbe_info: None,
             interp: cfg.interp,
@@ -1628,6 +1631,7 @@ impl<B: Backend> Pc<B> {
             let mut host_call = false;
             let mut glide_call = false;
             let mut opengl_call = false;
+            let mut win32_notice = None;
             let mut mmio = false;
             // Sortie sur un port de périphérique très sollicité (carte réseau) :
             // les accès suivants sont servis en rafale par l'interpréteur.
@@ -1678,6 +1682,7 @@ impl<B: Backend> Pc<B> {
                 Exit::IoOut { port: HOST_CALL_PORT, .. } => host_call = true,
                 Exit::IoOut { port: crate::glide::proto::PORT, .. } => glide_call = true,
                 Exit::IoOut { port: crate::opengl::PORT, .. } => opengl_call = true,
+                Exit::IoOut { port: crate::dos::win32::NOTICE_PORT, data, .. } => win32_notice = data.first().copied(),
                 Exit::IoOut { port: HOST_KBD_PORT, data, .. } => {
                     let code = data[0];
                     self.bios.scancode(self.vm.mem(), code);
@@ -1899,6 +1904,15 @@ impl<B: Backend> Pc<B> {
             }
             if opengl_call {
                 self.opengl_call()?;
+            }
+            if win32_notice == Some(crate::dos::win32::NOTICE_INTERFACE_REFUSED) {
+                let cpu = self.vm.state()?;
+                let mut iid = [0u8; 16];
+                let lin = cpu.seg[3].base.wrapping_add(cpu.gpr[6]);
+                if crate::interp::read_linear(&cpu, self.vm.mem(), lin, &mut iid) && crate::dos::win32::d3d_refused(&iid) {
+                    self.restart_wine_ddraw = true;
+                    return Ok(Event::Exit(0));
+                }
             }
             if host_call {
                 if let Some((_, _, desc, _)) = &mut self.watch {

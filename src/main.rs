@@ -112,7 +112,9 @@ usage: bare86 [options] [program [arguments…]]
                  DPMILDR=16 for some Win32 programs under HX
   --ddraw MODE   DirectDraw of Win32 programs under Bare86's HX: hx (2D),
                  wine (wine9x, which also gives Direct3D 1 to 7) or auto
-                 (default: wine9x if the program asks for Direct3D 1 to 7)
+                 (default: wine9x if the program asks for Direct3D 1 to 7,
+                 seen in its file or asked at run time: then it restarts,
+                 and the choice is kept in ~/.local/share/bare86/ddraw-wine.txt)
   --no-glsl      OpenGL of Win32 programs: do not offer GLSL (shader objects);
                  Direct3D through wine9x then uses ARB programs and the
                  fixed-function pipeline instead of its GLSL one (--glsl: the
@@ -759,6 +761,18 @@ fn launch(o: &RunOptions, host: Host) -> Result<u8, String> {
     } else {
         pc.run()
     };
+    // `--ddraw auto` : le programme a demandé Direct3D à la DirectDraw de HX (exécutable compressé, que la détection
+    // au chargement ne voit pas) ; son empreinte est retenue, la relance lui sert celle de wine9x.
+    if pc.restart_wine_ddraw {
+        drop(pc);
+        let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+        let status = std::process::Command::new(exe)
+            .args(std::env::args_os().skip(1))
+            .env(dos::win32::RESTARTED_ENV, "1")
+            .status()
+            .map_err(|e| e.to_string())?;
+        std::process::exit(status.code().unwrap_or(1));
+    }
     if o.screen {
         println!("\n{}", pc.screen_text().join("\n").trim_end());
     }
