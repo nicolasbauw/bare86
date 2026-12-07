@@ -89,7 +89,7 @@ pub fn hx_dir() -> Option<PathBuf> {
 /// `StretchBlt` et `StretchDIBits`, `BitBlt` convertit entre pixels 5-6-5 et 5-5-5 (.28), `GetDeviceCaps` donne HORZSIZE/VERTSIZE/ASPECT* (.29) ; `DUSER32.DLL` : `UpdateWindow` sans WM_PAINT pour une fenêtre invisible (.31) ; `DDDRAW.DLL` : surfaces sans `DDSD_CAPS` et `DDSD_LPSURFACE` (.31). `DSOUND.DLL` : ordinaux DirectX 8 ; `DINPUT8.DLL` nouvelle (.32). On ne remplace un fichier que s'il est le binaire officiel (celui de
 /// `DGDI32.DLL` a deux empreintes : brut, ou corrigé par `HX_PATCHES`) ; un fichier absent (que HX n'a pas :
 /// `MSVFW32.DLL`, `AVIFIL32.DLL`…) est installé ; un échec n'est pas fatal.
-const HX_FORK_RELEASE: &str = "https://github.com/nicolasbauw/HX/releases/download/v2.24-bare86.32";
+const HX_FORK_RELEASE: &str = "https://github.com/nicolasbauw/HX/releases/download/v2.24-bare86.33";
 const HX_FORK_FILES: [(&str, &str, &[&str]); 16] = [
     (
         "DPMILD32.EXE",
@@ -127,8 +127,9 @@ const HX_FORK_FILES: [(&str, &str, &[&str]); 16] = [
     ),
     (
         "DUSER32.DLL",
-        "ccef4b496b98f4205e82e7846bfee5913c830695ab934f1371d4c23880fae0e0",
+        "1e65115be1974ab8704e90b38fbe85fc65ce0a04e68fdda6ff050e0fe8db852f",
         &[
+            "ccef4b496b98f4205e82e7846bfee5913c830695ab934f1371d4c23880fae0e0",
             "ab82a8660e26f9c6160307c7cf6e484ce5528539dc330a2ecd059f1a6a6545e3",
             "270b6dbdfce754db0117345883e6af00ffa2523d6d3b1de62e82050d1b0e3df8",
             "bf9bb4891b28b90c52be3bcd17147499282c4a20cb1a1008755ac8fd26f5daae",
