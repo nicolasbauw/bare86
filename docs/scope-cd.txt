@@ -46,6 +46,8 @@
 + pcteam_cd38/blabla
 + pcteam_cd38/rts                      # à confirmer
 # CD 40 (aucun dossier de catégorie : tout ce qui est démo de party)
+# CD 48
+- pcteam_cd48/ICING99/demo/obs_haet.zip   # lecteur de modules XM (« Den Flörpiga och Plöschiga XM-Spelaren ») avec fenêtre de réglages, pas une démo (décision du 2026-12-07)
 + pcteam_cd40/abduct98
 + pcteam_cd40/evoke98
 - pcteam_cd40/defcon   # magazine (DefcoN mag, menu de rubriques) : hors sujet, règle du 2026-11-30
@@ -107,7 +109,6 @@
 ~ pcteam_cd46_Volcanic99_demo_past.zip__past32.exe | version Win32 de past.exe, même défaut (voir la règle de past.zip)
 ~ pcteam_cd46_Volcanic99_demo_jumpy.zip__jumpywin.exe | version Win32 de jumpydos.exe (139 scènes déjà obtenues)
 - pcteam_cd47/PROXY99/demo/kaarina.zip   # démo Amiga OCS (Ninja Gefilus) : kaarina.exe est un exécutable AmigaOS, pas du PC (2026-12-06)
-! pcteam_cd48/ICING99/demo/obs_haet.zip | Win32 (PTC : ptc.dll + hermes.dll) : fenêtre grise vide, 1 scène dans 9 passes, avec --ddraw hx comme wine ; à reprendre avec le chantier Win32 (2026-12-06)
 - pcteam_cd49/TKOVER99/IN64$   # dossier : AXIA_SW.EXE est un zip auto-extractible Windows (setup d'un jeu), les .ZIP voisins sont vus à part (2026-12-06)
 ! pcteam_cd49/TKOVER99/DEMOS/NOEXIT.ZIP | Win32 : plante dans le WM_PAINT de sa fenêtre « No Exit » (classe NoExitClass) : Lock() sur la surface [0x499548] encore NULL (la lecture de l'adresse 0 rend F0000000 = vecteur 0 du DOS, d'où l'EDX), car DirectDrawCreate n'a PAS été appelé (trace DDRAW vide) ; WM_PAINT arrive de façon synchrone juste après CreateWindowEx/ShowWindow, avant l'initialisation de la démo ; à comparer au comportement de Windows (2026-12-06)
 ! pcteam_cd49/TKOVER99/IN64/ELE.ZIP | intro 64 Ko très courte (texte « WELL HELLO THERE », 2 scènes), complète (2026-12-06)
