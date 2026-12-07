@@ -284,7 +284,7 @@ sound need the window (or `--shot` and `--wav`).
 |---|---|
 | `--mem MB` | Total memory in MB (default 64, as a late-1990s PC; demos of 1997–1999 need 32 or more) |
 | `--ems MB` | EMS memory in MB, in addition (default 4, 0 to 32) |
-| `--ddraw MODE` | DirectDraw of Win32 programs under Bare86's HX: `hx` (HX's, 2D), `wine` (wine9x's, which also gives Direct3D 1 to 7) or `auto` (default: wine9x when the executable holds the identifier of a Direct3D 1–7 interface); `ddraw = wine` in a profile |
+| `--ddraw MODE` | DirectDraw of Win32 programs under Bare86's HX: `hx` (HX's, 2D), `wine` (wine9x's, which also gives Direct3D 1 to 7) or `auto` (default: wine9x when the program asks for Direct3D 1–7, seen in its file or asked at run time; in the latter case Bare86 restarts it once with wine9x and remembers the choice in `~/.local/share/bare86/ddraw-wine.txt`); `ddraw = wine` in a profile |
 | `--dpmi` | Load a DPMI host (HDPMI32, from HX) resident before the program, for programs that need one (the 4k intro Void 3); HX is downloaded on first use; `dpmi = on` in a profile |
 | `--no-dpmi` | No DPMI host (undoes `--dpmi` of a profile) |
 | `--shot-every S` | With `--shot F.png`: also `F-SSSS.png` every S seconds (seconds since the start), rendered at the same safe moments as `--video`; for unattended surveys (`tools/survey.py`) |
@@ -330,6 +330,8 @@ sound need the window (or `--shot` and `--wav`).
 | `--trace-io` | Report I/O ports with no device |
 | `--no-jit` | No dynamic translator (by default it takes over, when the statistics show a gain, the 32-bit protected-mode code of games that lose time on planar VGA, such as Doom); `jit = off` in a profile |
 | `--no-realtime` | Keep the emulated CPU at normal priority. By default Bare86 asks for real-time priority and silently goes without it if not allowed, see [Timing precision (optional)](#timing-precision-optional); `realtime = off` in a profile |
+| `--no-pit-yield` | Do not give time back to the host during runs of reads of the timer counter (port 40h): for programs that use it as a random source rather than as a delay, whose precalculation then takes far too long (UTOPIC, AA_PCODE); `no-pit-yield = on` in a profile |
+| `--no-glsl` | OpenGL of Win32 programs: do not offer GLSL (shader objects); Direct3D through wine9x then uses ARB programs and the fixed-function pipeline instead of its GLSL one (`--glsl`: the default); `glsl = off` in a profile |
 | `--jit` | Dynamic translator always engaged, whatever the statistics (measurements) |
 | `--no-interp` | No interpreter bursts: one VM exit per emulated video memory access (to measure what the interpreter brings) |
 | `-h`, `--help` | Print the options |
@@ -497,15 +499,18 @@ kept, and paths inside the game's directory are written relative to it.
 Without `--boot`, Bare86 runs its own DOS. A host directory is drive C: (the
 program's directory, or `--mount DIR`). Host file names that are valid 8.3
 names appear in upper case; longer names get a short name (`LONGNA~1.TXT`).
+Accented names appear in code page 437, whether the host file name is UTF-8 or the
+raw bytes of a DOS archive; a Win32 program that asks for one in code page 1252
+also finds it.
 The shell, started without a program, knows `DIR`, `CD`, `MD`, `RD`, `DEL`,
 `REN`, `COPY`, `TYPE`, `ECHO`, `SET`, `PATH`, `CLS`, `VER` and `EXIT`, and runs programs
 and batch files. A `.BAT` file (named on the command line, as `program = GAME.BAT`
 in a profile, or typed at the prompt) is run by the shell: `ECHO ON/OFF` and
 `@`, `REM`, `SET`, `%0`–`%9`, `%*` and `%VARIABLE%`, `GOTO` and labels, `CALL`
 (a batch file or a `:label`), `IF [NOT] ERRORLEVEL n | EXIST file | a==b`,
-`FOR %%x IN (…) DO` (with wildcards), `SHIFT`, `PAUSE`, `LH`; `COPY` (wildcards,
+`FOR %%x IN (…) DO` (with wildcards), `SHIFT`, `PAUSE`, `CHOICE` (`/C:keys`, `/N`, `/T:c,nn`, sets `ERRORLEVEL`), `LH`; `COPY` (wildcards,
 `a+b` concatenation, a file or a directory as destination); `ECHO text > file`
-writes a file. Redirections and pipes of programs are not supported. Its
+writes a file. Redirections of programs (`> file`, `< file`) are ignored, pipes are not supported. Its
 messages are in French for now.
 
 Memory: 640 KB of conventional memory, XMS through the built-in HIMEM-like

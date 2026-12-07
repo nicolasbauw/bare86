@@ -154,7 +154,8 @@ usage: bare86 [options] [program [arguments…]]
   --no-realtime  keep the emulated CPU at normal priority. By default Bare86
                  asks for real-time priority and silently goes without it if
                  not allowed; it only matters for demos timed to the screen
-                 refresh, which can drift by about 1 % on a busy desktop.
+                 refresh, which can drift by about 1 % on a busy desktop
+                 (--realtime: the default).
   --no-interp    no interpreter bursts: one VM exit per emulated VRAM
                  access (to measure what the interpreter brings)
   --limit S      stop after S seconds, with registers and code at CS:IP
