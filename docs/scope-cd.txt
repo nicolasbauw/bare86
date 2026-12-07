@@ -104,7 +104,6 @@
 ~ pcteam_cd43_TheParty98_Demos_b_stateofmind.zip__wmind.exe | version Win32 de mind.exe (104 scènes déjà obtenues)
 ~ pcteam_cd43_TheParty98_Demos_moai.zip__moai32.exe | version Win32 de moai.exe (186 scènes déjà obtenues)
 + pcteam_cd43/TheParty98/Intros   # trois intros 64K (hplus, pure, prison) : dans le périmètre (2026-12-06)
-! pcteam_cd46/Volcanic99/demo/past.zip | past.exe : « Video mode does not exist » car DOS/32A répond 8021h à DPMI 0800h (mappage de A0000h, 64 Ko) ; modes 0x125/0x126 trouvés ; --dpmi, DOS32A.EXE externe, ordre des modes sans effet ; past32.exe (Win32) plante dans son code, appel [ecx+64h] avec ECX=F0000000 (interface DirectX invalide) (2026-12-06)
 ~ pcteam_cd46_Volcanic99_demo_past.zip__past32.exe | version Win32 de past.exe, même défaut (voir la règle de past.zip)
 ~ pcteam_cd46_Volcanic99_demo_jumpy.zip__jumpywin.exe | version Win32 de jumpydos.exe (139 scènes déjà obtenues)
 - pcteam_cd47/PROXY99/demo/kaarina.zip   # démo Amiga OCS (Ninja Gefilus) : kaarina.exe est un exécutable AmigaOS, pas du PC (2026-12-06)
