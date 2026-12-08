@@ -86,10 +86,10 @@ pub fn hx_dir() -> Option<PathBuf> {
 /// nom sous `BIN`, adresse, SHA-256 du binaire du fork, SHA-256 des binaires officiels qu'il remplace.
 /// `DPMILD32.EXE` garde l'en-tête de l'exécutable tel qu'il est dans le fichier (les programmes empaquetés avec
 /// Petite 2.3 le vérifient) ; `DGDI32.DLL` : `SetDIBits` copie `cScanLines` lignes, `RASTERCAPS` déclare
-/// `StretchBlt` et `StretchDIBits`, `BitBlt` convertit entre pixels 5-6-5 et 5-5-5 (.28), `GetDeviceCaps` donne HORZSIZE/VERTSIZE/ASPECT* (.29) ; `DUSER32.DLL` : `UpdateWindow` sans WM_PAINT pour une fenêtre invisible (.31) ; `DDDRAW.DLL` : surfaces sans `DDSD_CAPS` et `DDSD_LPSURFACE` (.31). `DSOUND.DLL` : ordinaux DirectX 8 ; `DINPUT8.DLL` nouvelle (.32) ; `DINPUT.DLL` : axes relatifs de la souris (.37). On ne remplace un fichier que s'il est le binaire officiel (celui de
+/// `StretchBlt` et `StretchDIBits`, `BitBlt` convertit entre pixels 5-6-5 et 5-5-5 (.28), `GetDeviceCaps` donne HORZSIZE/VERTSIZE/ASPECT* (.29) ; `DUSER32.DLL` : `UpdateWindow` sans WM_PAINT pour une fenêtre invisible (.31) ; `DDDRAW.DLL` : surfaces sans `DDSD_CAPS` et `DDSD_LPSURFACE` (.31). `DSOUND.DLL` : ordinaux DirectX 8 ; `DINPUT8.DLL` nouvelle (.32) ; `DINPUT.DLL` : axes relatifs de la souris (.37) ; `DUSER32.DLL` : `SendMessageA` ignore un handle qui n'est pas une fenêtre, `SetWindowContextHelpId` pour MFC42 6.0 (.38). On ne remplace un fichier que s'il est le binaire officiel (celui de
 /// `DGDI32.DLL` a deux empreintes : brut, ou corrigé par `HX_PATCHES`) ; un fichier absent (que HX n'a pas :
 /// `MSVFW32.DLL`, `AVIFIL32.DLL`…) est installé ; un échec n'est pas fatal.
-const HX_FORK_RELEASE: &str = "https://github.com/nicolasbauw/HX/releases/download/v2.24-bare86.37";
+const HX_FORK_RELEASE: &str = "https://github.com/nicolasbauw/HX/releases/download/v2.24-bare86.38";
 const HX_FORK_FILES: [(&str, &str, &[&str]); 17] = [
     (
         "DPMILD32.EXE",
@@ -127,8 +127,9 @@ const HX_FORK_FILES: [(&str, &str, &[&str]); 17] = [
     ),
     (
         "DUSER32.DLL",
-        "1a8bd87e59aa1801d9e161106ee8c21a8686b127bbfda6f3431c25355c342b17",
+        "b250d0163e9bbe0115ae5bafce00c997827192f78153272ec8bc9a0629f48533",
         &[
+            "1a8bd87e59aa1801d9e161106ee8c21a8686b127bbfda6f3431c25355c342b17",
             "1e65115be1974ab8704e90b38fbe85fc65ce0a04e68fdda6ff050e0fe8db852f",
             "ccef4b496b98f4205e82e7846bfee5913c830695ab934f1371d4c23880fae0e0",
             "ab82a8660e26f9c6160307c7cf6e484ce5528539dc330a2ecd059f1a6a6545e3",
