@@ -108,7 +108,7 @@
 ~ pcteam_cd46_Volcanic99_demo_jumpy.zip__jumpywin.exe | version Win32 de jumpydos.exe (139 scènes déjà obtenues)
 - pcteam_cd47/PROXY99/demo/kaarina.zip   # démo Amiga OCS (Ninja Gefilus) : kaarina.exe est un exécutable AmigaOS, pas du PC (2026-12-06)
 - pcteam_cd49/TKOVER99/IN64$   # dossier : AXIA_SW.EXE est un zip auto-extractible Windows (setup d'un jeu), les .ZIP voisins sont vus à part (2026-12-06)
-! pcteam_cd49/TKOVER99/DEMOS/NOEXIT.ZIP | Win32 : plante dans le WM_PAINT de sa fenêtre « No Exit » (classe NoExitClass) : Lock() sur la surface [0x499548] encore NULL (la lecture de l'adresse 0 rend F0000000 = vecteur 0 du DOS, d'où l'EDX), car DirectDrawCreate n'a PAS été appelé (trace DDRAW vide) ; WM_PAINT arrive de façon synchrone juste après CreateWindowEx/ShowWindow, avant l'initialisation de la démo ; à comparer au comportement de Windows (2026-12-06)
+! pcteam_cd49/TKOVER99/DEMOS/NOEXIT.ZIP | Win32 : passe son lanceur (clic START scripté) et le changement de mode avec le fork HX .41, puis reste sur son logo : boucle sur tell() (INT 21h 4201h) après relecture de C:\~PPD*.TMP ; exécutable compressé (2026-12-08)
 ! pcteam_cd49/TKOVER99/IN64/ELE.ZIP | intro 64 Ko très courte (texte « WELL HELLO THERE », 2 scènes), complète (2026-12-06)
 + pcteam_cd49/VIP99
 
@@ -190,7 +190,6 @@
 ! pcteam_cd24/JUHLA4/AAMUPANO | gag en mode texte (« Mikä vittu tää on? Mä haluun pois! ») qui s'arrête après 2 écrans ; des LBM sont fournis mais jamais affichés (2026-12-06)
 
 # --- CD 53 (2026-12-06) : Dreamhack 99, démos Win32 restées défauts connus ---
-! pcteam_cd53/dreamhack99/demo/accel/al_castone.zip | Win32 accélérée (3D matérielle) : fenêtre grise de 1/4 d'écran, aucune scène (2026-12-06)
 ! pcteam_cd53/dreamhack99/demo/accel/plastorama2000.zip | Win32 accélérée : écran noir avec curseur, une seule image (2026-12-06)
 ! pcteam_cd53/dreamhack99/demo/no-accel/furious.zip | Win32 (PSI) : reste sur l'image « loading… » plus de 7 minutes (HX, --dpmi) ; cause non trouvée (2026-12-06)
 ! pcteam_cd53/dreamhack99/demo/no-accel/rzr-mind.zip | Win32 (mindstam.exe) : DirectDraw (surface primaire créée, GetPixelFormat) puis écran gris avec curseur ; cause non trouvée (2026-12-06)
