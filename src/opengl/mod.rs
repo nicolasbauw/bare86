@@ -50,6 +50,9 @@ const UNLOCK_ARRAYS: u16 = 0x409;
 /// fonction, nombre d'arguments, arguments, pixels : image envoyée avec ses
 /// pixels (glTexImage*, glTexSubImage*, glDrawPixels, glBitmap)
 const INLINE: u16 = 0x40A;
+/// premier caractère, nombre, première liste : `wglUseFontBitmaps`, une liste
+/// d'affichage par caractère (un `glBitmap` de la police 8x16 de Bare86)
+const USE_FONT_BITMAPS: u16 = 0x40B;
 
 /// Plafond des éléments copiés pour un dessin : un indice aberrant ne fait
 /// pas tout copier.
@@ -118,6 +121,11 @@ const GL_PACK_ROW_LENGTH: u32 = 0x0D02;
 const GL_PACK_SKIP_ROWS: u32 = 0x0D03;
 const GL_PACK_SKIP_PIXELS: u32 = 0x0D04;
 const GL_UNPACK_ROW_LENGTH: u32 = 0x0CF2;
+const GL_UNPACK_LSB_FIRST: u32 = 0x0CF1;
+const GL_UNPACK_SKIP_ROWS: u32 = 0x0CF3;
+const GL_UNPACK_SKIP_PIXELS: u32 = 0x0CF4;
+const GL_UNPACK_ALIGNMENT: u32 = 0x0CF5;
+const GL_COMPILE: u32 = 0x1300;
 
 /// Tableaux de sommets du client, dans l'ordre de `CAPS`.
 const VERTEX: usize = 0;
@@ -144,6 +152,23 @@ fn type_size(ty: u32) -> usize {
         0x140A => 8,                   // DOUBLE
         _ => 4,                        // INT, UNSIGNED_INT, FLOAT, 4_BYTES
     }
+}
+
+/// Composante `j` d'un élément de tableau (`norm` : entiers ramenés à [-1, 1] ou [0, 1], comme les normales et les
+/// couleurs).
+fn component(data: &[u8], ty: u32, j: usize, norm: bool) -> f32 {
+    let b = |n: usize| data.get(j * n..j * n + n).unwrap_or(&[0; 8][..n]);
+    let (x, scale) = match ty {
+        0x1400 => (f64::from(b(1)[0] as i8), 127.0),
+        0x1401 => (f64::from(b(1)[0]), 255.0),
+        0x1402 => (f64::from(i16::from_le_bytes([b(2)[0], b(2)[1]])), 32767.0),
+        0x1403 => (f64::from(u16::from_le_bytes([b(2)[0], b(2)[1]])), 65535.0),
+        0x1404 => (f64::from(i32::from_le_bytes(b(4).try_into().unwrap_or([0; 4]))), 2147483647.0),
+        0x1405 => (f64::from(u32::from_le_bytes(b(4).try_into().unwrap_or([0; 4]))), 4294967295.0),
+        0x140A => return f64::from_le_bytes(b(8).try_into().unwrap_or([0; 8])) as f32,
+        _ => return f32::from_le_bytes(b(4).try_into().unwrap_or([0; 4])),
+    };
+    (if norm { x / scale } else { x }) as f32
 }
 
 /// Tableau du client : guest = adresse dans le programme.
@@ -302,6 +327,10 @@ pub struct OpenGl {
     /// Tableaux verrouillés (GL_EXT_compiled_vertex_array) : éléments
     /// lo..=hi copiés, pointeurs de l'hôte en place jusqu'au déverrouillage.
     locked: Option<(usize, usize, Vec<Vec<u8>>)>,
+    /// Entre glBegin et glEnd : les gl*Pointer y sont refusés (glArrayElement passe alors en mode immédiat).
+    in_begin: bool,
+    /// Relecture de l'image demandée pendant un glBegin, faite à la commande qui suit glEnd.
+    read_pending: bool,
     last_swap: Option<Instant>,
     missing: HashSet<String>,
     pub swaps: u64,
@@ -339,6 +368,8 @@ impl OpenGl {
             select: None,
             scratch: Vec::new(),
             locked: None,
+            in_begin: false,
+            read_pending: false,
             last_swap: None,
             missing: HashSet::new(),
             swaps: 0,
@@ -356,9 +387,23 @@ impl OpenGl {
             return None;
         }
         if self.frame_dirty || self.frame.len() != self.width * self.height {
+            // Entre glBegin et glEnd (glArrayElement synchrone), OpenGL refuse la relecture : elle attend la commande
+            // qui suit glEnd ; d'ici là, l'image précédente.
+            if self.in_begin {
+                self.read_pending = true;
+            } else {
+                self.read_front();
+            }
+        }
+        (self.frame.len() == self.width * self.height).then(|| (self.width, self.height, self.frame.clone()))
+    }
+
+    /// Relit le tampon avant dans `frame` (hors d'un glBegin).
+    fn read_front(&mut self) {
+        {
             let (w, h) = (self.width, self.height);
             let front = self.back ^ 1;
-            let g = self.gpu.as_ref()?;
+            let Some(g) = self.gpu.as_ref() else { return };
             g.off.make_current();
             let mut rgba = vec![0u8; w * h * 4];
             // SAFETY: contexte courant ; tampon de la taille de l'image ;
@@ -385,7 +430,6 @@ impl OpenGl {
             }
             self.frame_dirty = false;
         }
-        (self.frame.len() == self.width * self.height).then(|| (self.width, self.height, self.frame.clone()))
     }
 
     /// Tampons de couleur réels des tampons demandés (avant, arrière).
@@ -558,6 +602,15 @@ impl OpenGl {
             };
             eprintln!("[gl] {name} {:x?}", &a[..a.len().min(if std::env::var_os("BARE86_GLTRACE_LONG").is_some() { 24 } else { 10 })]);
         }
+        if self.read_pending && !self.in_begin {
+            self.read_pending = false;
+            self.read_front();
+        }
+        match op {
+            op::glBegin => self.in_begin = true,
+            op::glEnd => self.in_begin = false,
+            _ => {}
+        }
         let arg = |k: usize| a.get(k).copied().unwrap_or(0);
         match op {
             MAKE_CURRENT => {
@@ -657,6 +710,23 @@ impl OpenGl {
                         (ext.point_parameter)(arg(0), v[0]);
                     }
                     return 0;
+                }
+                USE_FONT_BITMAPS => {
+                    let (first, count, base) = (arg(0), arg(1).min(0x1_0000), arg(2));
+                    (f.glPushClientAttrib)(GL_CLIENT_PIXEL_STORE_BIT);
+                    for (k, v) in [(GL_UNPACK_ALIGNMENT, 4), (GL_UNPACK_ROW_LENGTH, 0), (GL_UNPACK_SKIP_ROWS, 0), (GL_UNPACK_SKIP_PIXELS, 0), (GL_UNPACK_LSB_FIRST, 0)] {
+                        (f.glPixelStorei)(k, v);
+                    }
+                    for i in 0..count {
+                        let glyph = crate::font::BUILTIN.chunks(16).nth(((first + i) & 0xFF) as usize).unwrap_or(&[0; 16]);
+                        // glBitmap commence par la rangée du bas ; une rangée par mot (alignement 4).
+                        let rows: Vec<u32> = glyph.iter().rev().map(|&b| u32::from(b)).collect();
+                        (f.glNewList)(base + i, GL_COMPILE);
+                        (f.glBitmap)(8, 16, 0.0, 4.0, 8.0, 0.0, rows.as_ptr().cast());
+                        (f.glEndList)();
+                    }
+                    (f.glPopClientAttrib)();
+                    return 1;
                 }
                 op::glFrustum => {
                     let d = |k: usize| f64::from_bits(u64::from(arg(k)) | (u64::from(arg(k + 1)) << 32));
@@ -1092,6 +1162,11 @@ impl OpenGl {
                 }
                 op::glArrayElement => {
                     let k = i(0).max(0) as usize;
+                    let unlocked = !matches!(self.locked, Some((l, h, _)) if l <= k && k <= h);
+                    if self.in_begin && unlocked && !self.client.attribs.iter().any(|x| x.1) {
+                        self.element_immediate(f, ext, k, &mut fetch);
+                        return 0;
+                    }
                     self.prepare(f, ext, k, k, &mut fetch);
                     (f.glArrayElement)(i(0));
                 }
@@ -1120,6 +1195,61 @@ impl OpenGl {
     /// Tableaux prêts pour un dessin des éléments `lo..=hi` : déjà copiés
     /// s'ils sont verrouillés et couvrent ces éléments ; sinon copiés pour ce
     /// dessin (ou le verrou étendu à ces éléments).
+    /// glArrayElement entre glBegin et glEnd, tableaux non verrouillés : l'élément `k` des tableaux actifs est lu et
+    /// donné en mode immédiat (Mesa refuse les gl*Pointer dans un glBegin ; mx.9kru de Nocturnal restait noire).
+    fn element_immediate(&self, f: &Fns, ext: &Ext, k: usize, fetch: &mut dyn FnMut(u32, usize) -> Vec<u8>) {
+        let c = &self.client;
+        let read = |arr: &Array, fetch: &mut dyn FnMut(u32, usize) -> Vec<u8>, norm: bool| -> [f32; 4] {
+            let mut v = [0.0, 0.0, 0.0, 1.0];
+            if arr.ptr == 0 {
+                return v;
+            }
+            let data = fetch(arr.ptr.wrapping_add((k * arr.step()) as u32), arr.elem());
+            let n = (arr.size.clamp(1, 4) as usize).min(data.len() / type_size(arr.ty).max(1));
+            for (j, x) in v.iter_mut().enumerate().take(n) {
+                *x = component(&data, arr.ty, j, norm);
+            }
+            v
+        };
+        // SAFETY: fonctions d'OpenGL 1.1 et glMultiTexCoord4f, appelées entre glBegin et glEnd comme le programme l'a voulu.
+        unsafe {
+            if c.enabled[EDGE] {
+                (f.glEdgeFlag)(u8::from(read(&c.arrays[EDGE], fetch, false)[0] != 0.0));
+            }
+            if c.enabled[INDEX] {
+                (f.glIndexf)(read(&c.arrays[INDEX], fetch, false)[0]);
+            }
+            if c.enabled[NORMAL] {
+                let n = read(&Array { size: 3, ..c.arrays[NORMAL] }, fetch, true);
+                (f.glNormal3f)(n[0], n[1], n[2]);
+            }
+            if c.enabled[COLOR] {
+                let mut v = read(&c.arrays[COLOR], fetch, true);
+                if c.arrays[COLOR].size < 4 {
+                    v[3] = 1.0;
+                }
+                (f.glColor4f)(v[0], v[1], v[2], v[3]);
+            }
+            for u in 0..UNITS {
+                let (arr, on) = if u == c.unit { (c.arrays[TEXCOORD], c.enabled[TEXCOORD]) } else { c.tex[u] };
+                if on {
+                    let mut v = read(&arr, fetch, false);
+                    if arr.size < 3 {
+                        v[2] = 0.0;
+                    }
+                    (ext.multi_tex_coord)(0x84C0 + u as u32, v[0], v[1], v[2], v[3]);
+                }
+            }
+            if c.enabled[VERTEX] {
+                let mut v = read(&c.arrays[VERTEX], fetch, false);
+                if c.arrays[VERTEX].size < 3 {
+                    v[2] = 0.0;
+                }
+                (f.glVertex4f)(v[0], v[1], v[2], v[3]);
+            }
+        }
+    }
+
     fn prepare(&mut self, f: &Fns, ext: &Ext, lo: usize, hi: usize, fetch: &mut dyn FnMut(u32, usize) -> Vec<u8>) {
         match self.locked {
             Some((l, h, _)) if l <= lo && hi <= h => {}
@@ -1271,6 +1401,16 @@ fn map_components(target: u32) -> usize {
 
 #[cfg(test)]
 mod tests {
+
+    #[test]
+    fn array_components_normalized_like_opengl() {
+        assert_eq!(component(&[255, 0, 128], 0x1401, 0, true), 1.0);
+        assert_eq!(component(&[255, 0, 128], 0x1401, 2, false), 128.0);
+        assert_eq!(component(&(-32767i16).to_le_bytes(), 0x1402, 0, true), -1.0);
+        assert_eq!(component(&[0, 0, 0, 0, 0, 0, 0xC0, 0x3F], 0x1406, 1, false), 1.5);
+        assert_eq!(component(&2.5f64.to_le_bytes(), 0x140A, 0, false), 2.5);
+        assert_eq!(component(&[1, 2], 0x1406, 0, false), 0.0);
+    }
 
     #[test]
     fn lenient_frustum_only_for_rejected_planes() {

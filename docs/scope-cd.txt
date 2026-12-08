@@ -223,9 +223,9 @@
 # --- CD 59-83 (2026-12-07) : balayage groupé avec le runtime courant ; profils : intershoelace (Entrée), kilometer (n) ---
 - pcteam_cd59/Mekka symposium 2000/demo/1er/sleepless_stereo_addon.zip
 ! pcteam_cd59/Mekka symposium 2000/demo/3eme/naturesuxx.zip | MFC42 6.0 chargée depuis HX .38, puis boîte « Config not found! » après lecture de Scn\demo\demo.txb (ASPack) ; cause non trouvée (2026-12-08)
-! pcteam_cd59/Overdoze 2000/pr_thefa | 1-2 scènes seulement (écran noir, boîte d'erreur ou image fixe) ; touches n / Entrée / y sans effet ; cause non trouvée (2026-12-07)
+! pcteam_cd59/Overdoze 2000/pr_thefa | Win32 OpenGL : tourne (forêt animée, musique, 5 min) ; ne mélange jamais (glBlendFunc jamais appelé) : feuillage (lomb.jpg) et reflet (lens.jpg) absents, à comparer à une référence (2026-12-08)
 ! pcteam_cd60/remedy00/in64/junky_text_intro.zip | 1-2 scènes seulement (écran noir, boîte d'erreur ou image fixe) ; touches n / Entrée / y sans effet ; cause non trouvée (2026-12-07)
-! pcteam_cd62/Divers/mary.zip | 1-2 scènes seulement (écran noir, boîte d'erreur ou image fixe) ; touches n / Entrée / y sans effet ; cause non trouvée (2026-12-07)
+! pcteam_cd62/Divers/mary.zip | Win32 (Direct3D Retained Mode, wine9x obligatoire : le DirectDraw de HX plante en F0000054) : fenêtre 320x240, initialisation de wined3d (contexte OpenGL), puis plus rien (ni image ni son) ; écran figé gris (2026-12-08)
 ! pcteam_cd62/LTP4/demos/3/cocoon_rapsody.zip | défaut connu (décision du 2026-12-08) : configuration dans le registre, écrite par Setup.exe (inutilisable sous HX) ; marche manuelle : dans HX/BIN/DOS, section [HKEY_CURRENT_USER\Software\Cocoon\Engine] avec @= , DISPLAY=display, D3D=Direct3D HAL, RESOLUTION=640x480x32, WINDOWED=0, et --ddraw wine : la démo tourne (HX .38)
 ! pcteam_cd62/LTP4/demos/5/oror-faded.zip | MFC : écran d'accueil (bitmap « see / (quit) ») affiché depuis HX .35 ; il faut un clic souris sur « see », or la souris scriptée n'atteint pas les programmes HX (2026-12-07)
 ! pcteam_cd64/Dialogos/In64/love.zip | exécutable Win32 refusé par le chargeur (DOS error 0Bh : format invalide) ; cause non trouvée (2026-12-07)
@@ -248,11 +248,11 @@
 - pcteam_cd67/Synthesis 2001/demo/mkd_codepolice.zip
 ! pcteam_cd67/Synthesis 2001/demo/prune_flower.zip | 1-2 scènes seulement (écran noir, boîte d'erreur ou image fixe) ; touches n / Entrée / y sans effet ; cause non trouvée (2026-12-07)
 - pcteam_cd69/theGathering2001/demos/tg01_pcdemo_flowerpower_thehullkortmasters.zip
-! pcteam_cd69/theGathering2001/in64/tg01_64k_mx9kru_nocturnal_pc.zip | 1-2 scènes seulement (écran noir, boîte d'erreur ou image fixe) ; touches n / Entrée / y sans effet ; cause non trouvée (2026-12-07)
+! pcteam_cd69/theGathering2001/in64/tg01_64k_mx9kru_nocturnal_pc.zip | Win32 OpenGL : chargement ≈ 150 s resté noir (texte GDI non tracé par HX, textures vides), puis l'intro s'affiche (glArrayElement dans glBegin corrigé, 2026-12-08) ; limite de 30 s du balayage trop courte
 ! pcteam_cd70/mekka symposium 2001/Demos/lunix-leitmotiv.zip | quitte seul sans image : C0000005 dans l'atexit de la CRT (044E819), image de 39 Mo (BSS) ; --mem 128 n'y change rien ; avant (scan-win*) : 1 scène noire (2026-12-07)
 - pcteam_cd72/Assembly 2001/Demos/1/lapsuus.lha   # démo Amiga (68060 + AGA) : lapsuus.exe est un exécutable AmigaOS ; la partie PC, extra/extra-pc.exe, n'est qu'un texte qui défile (2026-12-08)
 ! pcteam_cd72/Assembly 2001/Demos/3/recycled.zip | 1-2 scènes seulement (écran noir, boîte d'erreur ou image fixe) ; touches n / Entrée / y sans effet ; cause non trouvée (2026-12-07)
-! pcteam_cd73/Abstract 2001/in64/shapes.zip | 1-2 scènes seulement (écran noir, boîte d'erreur ou image fixe) ; touches n / Entrée / y sans effet ; cause non trouvée (2026-12-07)
+! pcteam_cd73/Abstract 2001/in64/shapes.zip | Win32 OpenGL : wglUseFontBitmaps fait (2026-12-08), puis exception C000001D (instruction illégale) après glMapControlPointsNV/glEvalMapsNV absents
 ! pcteam_cd73/Xenox/demos/kvasigen_-_cleanup_2001_-_official_party_release.zip | lève et rattrape une exception C++ au départ, puis boîte « …not enough memory » (texte en partie écrasé) et sortie ; pas une question de mémoire (même chose avec --mem 256) ; avant HX .43 la boîte restait bloquée derrière le verrou des fils (2026-12-08)
 ! pcteam_cd73/paradox2001/demo | 604.exe (Win32) : 1 scène, fenêtre ou écran noir ; cause non trouvée (2026-12-07)
 ! pcteam_cd73/paradox2001/demo/f_circ.zip | quitte seul sans image (0 capture) ; cause non trouvée (2026-12-07)

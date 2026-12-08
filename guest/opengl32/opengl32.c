@@ -53,6 +53,7 @@ enum {
     OP_LOCK_ARRAYS,          /* premier, nombre : copie des tableaux */
     OP_UNLOCK_ARRAYS,
     OP_INLINE,               /* fonction, nombre d'arguments, arguments, pixels */
+    OP_USE_FONT_BITMAPS,     /* premier caractère, nombre, première liste */
 };
 
 /* Sans bibliothèque C : ce que le compilateur peut appeler de lui-même. */
@@ -657,8 +658,16 @@ GLAPI int glapi wglDescribeLayerPlane(void *dc, int f, int l, u32 n, void *d) { 
 GLAPI int glapi wglGetLayerPaletteEntries(void *dc, int l, int s, int n, void *c) { (void)dc; (void)l; (void)s; (void)n; (void)c; return 0; }
 GLAPI int glapi wglSetLayerPaletteEntries(void *dc, int l, int s, int n, const void *c) { (void)dc; (void)l; (void)s; (void)n; (void)c; return 0; }
 GLAPI int glapi wglRealizeLayerPalette(void *dc, int l, int r) { (void)dc; (void)l; (void)r; return 0; }
-GLAPI int glapi wglUseFontBitmapsA(void *dc, u32 a, u32 b, u32 c) { (void)dc; (void)a; (void)b; (void)c; missing("wglUseFontBitmapsA"); return 0; }
-GLAPI int glapi wglUseFontBitmapsW(void *dc, u32 a, u32 b, u32 c) { (void)dc; (void)a; (void)b; (void)c; missing("wglUseFontBitmapsW"); return 0; }
+/* Listes d'affichage de caractères (un glBitmap chacune), faites par l'hôte avec sa police 8x16 : la police du DC
+ * n'est pas lue (HX ne rend pas les glyphes). */
+static int use_font_bitmaps(u32 first, u32 count, u32 base) {
+    u32 *p = cmd(OP_USE_FONT_BITMAPS, 3);
+    p[0] = first; p[1] = count; p[2] = base;
+    flush();
+    return 1;
+}
+GLAPI int glapi wglUseFontBitmapsA(void *dc, u32 a, u32 b, u32 c) { (void)dc; return use_font_bitmaps(a, b, c); }
+GLAPI int glapi wglUseFontBitmapsW(void *dc, u32 a, u32 b, u32 c) { (void)dc; return use_font_bitmaps(a, b, c); }
 GLAPI int glapi wglUseFontOutlinesA(void *dc, u32 a, u32 b, u32 c, float d, float e, int f, void *g) {
     (void)dc; (void)a; (void)b; (void)c; (void)d; (void)e; (void)f; (void)g; missing("wglUseFontOutlinesA"); return 0;
 }
