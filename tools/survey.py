@@ -104,6 +104,13 @@ AD_NAMES = re.compile(r"^(exc[-_]?whq|cfxadv|#pitrlz#|!art!|zmep5|vnt)$", re.I)
 DEFAULT_KEYS = "{wait:900000}"
 
 
+def hx_bin_names():
+    """Noms (minuscules) des fichiers du HX/BIN de Bare86 ($XDG_DATA_HOME/bare86, comme src/runtime.rs)."""
+    base = os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share")
+    d = os.path.join(base, "bare86", "HX", "BIN")
+    return {f.lower() for f in os.listdir(d)} if os.path.isdir(d) else set()
+
+
 def ident(rel):
     """Identifiant de fichier stable d'un chemin relatif."""
     return re.sub(r"[^A-Za-z0-9._-]+", "_", rel).strip("_")[:120]
@@ -777,7 +784,9 @@ def run_one(item, args, src, only=None):
         if k == "win32" and args.dll_pack:
             # Programmes Windows : DLL d'exécution de Microsoft (MSVCRT…) que HX ne fournit pas, ajoutées à côté de
             # l'exécutable si le programme ne les apporte pas lui-même.
-            have = {f.lower() for f in os.listdir(os.path.dirname(exe))}
+            # Ni celles que Bare86 installe déjà dans HX/BIN (runtime Visual C++ 6.0) : le dossier du programme passe en
+            # premier, et le pack, plus ancien (MFC42 4.21), masquait MFC42 6.0 (naturesuxx : ordinal 6663 introuvable).
+            have = {f.lower() for f in os.listdir(os.path.dirname(exe))} | hx_bin_names()
             for f in os.listdir(args.dll_pack):
                 if f.lower() not in have:
                     shutil.copy(os.path.join(args.dll_pack, f), os.path.join(os.path.dirname(exe), f))
