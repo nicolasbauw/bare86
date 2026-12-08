@@ -230,14 +230,12 @@
 ! pcteam_cd59/Mekka symposium 2000/demo/3eme/naturesuxx.zip | MFC42 6.0 chargée depuis HX .38, puis boîte « Config not found! » après lecture de Scn\demo\demo.txb (ASPack) ; cause non trouvée (2026-12-08)
 ! pcteam_cd59/Overdoze 2000/pr_thefa | 1-2 scènes seulement (écran noir, boîte d'erreur ou image fixe) ; touches n / Entrée / y sans effet ; cause non trouvée (2026-12-07)
 ! pcteam_cd59/Ukonx 2000/demo/newgen_backthen.zip | 1-2 scènes seulement (écran noir, boîte d'erreur ou image fixe) ; touches n / Entrée / y sans effet ; cause non trouvée (2026-12-07)
-! pcteam_cd60/remedy00/demo/cnf-style.zip | quitte seul sans image (0 capture) ; cause non trouvée (2026-12-07)
 ! pcteam_cd60/remedy00/in64/junky_text_intro.zip | 1-2 scènes seulement (écran noir, boîte d'erreur ou image fixe) ; touches n / Entrée / y sans effet ; cause non trouvée (2026-12-07)
 ! pcteam_cd62/Divers/mary.zip | 1-2 scènes seulement (écran noir, boîte d'erreur ou image fixe) ; touches n / Entrée / y sans effet ; cause non trouvée (2026-12-07)
 ! pcteam_cd62/LTP4/demos/3/cocoon_rapsody.zip | défaut connu (décision du 2026-12-08) : configuration dans le registre, écrite par Setup.exe (inutilisable sous HX) ; marche manuelle : dans HX/BIN/DOS, section [HKEY_CURRENT_USER\Software\Cocoon\Engine] avec @= , DISPLAY=display, D3D=Direct3D HAL, RESOLUTION=640x480x32, WINDOWED=0, et --ddraw wine : la démo tourne (HX .38)
 ! pcteam_cd62/LTP4/demos/5/oror-faded.zip | MFC : écran d'accueil (bitmap « see / (quit) ») affiché depuis HX .35 ; il faut un clic souris sur « see », or la souris scriptée n'atteint pas les programmes HX (2026-12-07)
 ! pcteam_cd64/Dialogos/In64/love.zip | exécutable Win32 refusé par le chargeur (DOS error 0Bh : format invalide) ; cause non trouvée (2026-12-07)
 ! pcteam_cd64/Lobotomia/Demos/korruptio_by_wamma.zip | triple faute du processeur au démarrage ; cause non trouvée (2026-12-07)
-! pcteam_cd65/DigitalZooo/incyber_fin.zip | quitte seul sans image (0 capture) ; cause non trouvée (2026-12-07)
 ! pcteam_cd65/Dreamhack/Demos/anal_probejection_by_lbt.zip | quitte seul sans image (0 capture) ; cause non trouvée (2026-12-07)
 ! pcteam_cd65/Dreamhack/Demos/the_booze_mooses_by_tmb_and_ahnion.zip | 1-2 scènes seulement (écran noir, boîte d'erreur ou image fixe) ; touches n / Entrée / y sans effet ; cause non trouvée (2026-12-07)
 ! pcteam_cd65/Party2000/demos/mdl-entropy.zip | 1-2 scènes seulement (écran noir, boîte d'erreur ou image fixe) ; touches n / Entrée / y sans effet ; cause non trouvée (2026-12-07)
@@ -285,7 +283,6 @@
 ! pcteam_cd82/remedy2002/in64/dxm_chipgoa.zip | 1-2 scènes seulement (écran noir, boîte d'erreur ou image fixe) ; touches n / Entrée / y sans effet ; cause non trouvée (2026-12-07)
 ! pcteam_cd83/Cafe 2002/demo/pavit-paradisio.zip | quitte seul sans image (0 capture) ; cause non trouvée (2026-12-07)
 - pcteam_cd83/Cafe 2002/demo/propaganda.zip
-! pcteam_cd83/Evoke 2002/demo/epi-ra10.zip | 1-2 scènes seulement (écran noir, boîte d'erreur ou image fixe) ; touches n / Entrée / y sans effet ; cause non trouvée (2026-12-07)
 ! pcteam_cd83/Evoke 2002/demo/same_kassiopeia.zip | 1-2 scènes seulement (écran noir, boîte d'erreur ou image fixe) ; touches n / Entrée / y sans effet ; cause non trouvée (2026-12-07) ; DSOUND/DINPUT8 manquants corrigés dans le source HX (b3b907d), publiés en .32 (2026-12-07)
 ~ pcteam_cd59_Mekka_symposium_2000_in64_crn_falco.zip__sb_ver_falco_sb.exe | variante SB de falco
 ~ pcteam_cd73_paradox2001_in64_nicht.zip | variantes de nicht (w_nicht.exe et nicht_sb.exe suffisent)
