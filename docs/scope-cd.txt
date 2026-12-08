@@ -192,11 +192,10 @@
 # --- CD 53 (2026-12-06) : Dreamhack 99, démos Win32 restées défauts connus ---
 ! pcteam_cd53/dreamhack99/demo/accel/plastorama2000.zip | Win32 accélérée : écran noir avec curseur, une seule image (2026-12-06)
 ! pcteam_cd53/dreamhack99/demo/no-accel/furious.zip | Win32 (PSI) : reste sur l'image « loading… » plus de 7 minutes (HX, --dpmi) ; cause non trouvée (2026-12-06)
-! pcteam_cd53/dreamhack99/demo/no-accel/rzr-mind.zip | Win32 (mindstam.exe) : DirectDraw (surface primaire créée, GetPixelFormat) puis écran gris avec curseur ; cause non trouvée (2026-12-06)
 ! pcteam_cd53/dreamhack99/demo/no-accel/smokesom.zip | Win32 : l'assertion « bl\xe5.jpg » est réglée (profil prep rename vers les octets CP1252, extraction hors disque NTFS : survey.py --work), puis écran noir avec curseur (DirectDraw, sans surface) ; cause non trouvée (2026-12-06)
 ! pcteam_cd53/dreamhack99/demo/no-accel/solids.zip | Win32 : exception C0000005 à solids.exe+E047, lecture de F0000054 (pointeur NULL) (2026-12-06)
-! pcteam_cd53/dreamhack99/demo/no-accel/superstar.zip | Win32 (bass.dll, hermes.dll) : DirectDraw créé, modes énumérés, puis écran noir ; cause non trouvée (2026-12-06)
-! pcteam_cd53/dreamhack99/in64/blocc_final.zip | intro.exe : saut vers l'adresse 0 après un INT 21h AH=3Eh (la table des vecteurs est exécutée : INT 06h en boucle), écran noir ; cause non trouvée (2026-12-06)
+! pcteam_cd53/dreamhack99/demo/no-accel/superstar.zip | Win32 (ptc.dll, hermes.dll, bass.dll) : charge tout, musique, calcule, mais écran noir sans échange de page (aussi avec --ddraw wine) ; aucune trace DUSER32/DDDRAW de débogage (2026-12-08)
+! pcteam_cd53/dreamhack99/in64/blocc_final.zip | la table des vecteurs est écrasée (37h-177h) par une écriture près de l'adresse 0 en mode protégé, puis saut à 0 ; avec --set DPMILDR=2064 plus de saut mais écran noir sans fenêtre (2026-12-08)
 
 # --- CD 54 (2026-12-06) ---
 ~ pcteam_cd54_norvegia99_demo_bevegels.zip__bevew.exe | variante fenêtrée de beve.exe (bevegels, 62 scènes) : résultat de beve.exe suffisant
@@ -215,7 +214,7 @@
 ! pcteam_cd57/Trax2K/demos/kml_strb.zip | PMODE/W : écran noir, « open-fail » d'un nom vide, tourne jusqu'à la limite ; touches sans effet ; cause non trouvée (2026-12-06)
 ! pcteam_cd57/ambiance2K/demo/esanssi.zip | Win32 (OpenPTC + BASS, 320x200x32) : un fragment d'image puis plus rien, lecture répétée de 3DAh (retour vertical) ; cause non trouvée (2026-12-06)
 ! pcteam_cd57/demobit2K/demos/if.zip | DOS (MIDAS 1.1.2, Entrée sur Accept) puis écran de texte noir (« INT 10h AH=FEh non géré ») : demande un processeur MMX ; cause non trouvée (2026-12-06)
-! pcteam_cd57/demobit2K/demos/mushca.zip | saut vers l'adresse 0 (INT 06h en boucle depuis 0000:0013), écran noir avec curseur ; cause non trouvée (2026-12-06)
+! pcteam_cd57/demobit2K/demos/mushca.zip | la table des vecteurs est écrasée (37h-177h) par une écriture près de l'adresse 0 en mode protégé, puis saut à 0 ; avec --set DPMILDR=2064 plus de saut mais écran noir sans fenêtre (2026-12-08)
 ~ pcteam_cd57_demobit2K_in64_pbpt.zip__pbpt_pv.exe | exécutable Win32 vu comme DOS (« needs windows ») : variante du pbpt principal, dont le résultat suffit
 
 # --- CD 58 (2026-12-06) ---
