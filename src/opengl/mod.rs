@@ -658,6 +658,13 @@ impl OpenGl {
                     }
                     return 0;
                 }
+                op::glFrustum => {
+                    let d = |k: usize| f64::from_bits(u64::from(arg(k)) | (u64::from(arg(k + 1)) << 32));
+                    if let Some(m) = lenient_frustum(d(0), d(2), d(4), d(6), d(8), d(10)) {
+                        (f.glMultMatrixd)(m.as_ptr().cast());
+                        return 0;
+                    }
+                }
                 _ => {}
             }
         }
@@ -1234,6 +1241,25 @@ impl OpenGl {
 
 /// Composantes d'un point de contrôle d'un évaluateur (GL_MAP1_* et
 /// GL_MAP2_* dans le même ordre).
+/// `glFrustum` que GL refuse (plan proche ou lointain négatif ou nul : `GL_INVALID_VALUE`, la matrice ne change pas)
+/// mais que les pilotes de l'époque appliquaient sans contrôle : la matrice de la spécification, en ordre colonne,
+/// que l'appelant multiplie lui-même. `None` : paramètres valides (GL s'en charge) ou dégénérés (division par zéro).
+/// Into Black (Mekka 2001) passe un plan lointain de -2000 : sans cela, toute la scène sortait du volume de vue.
+fn lenient_frustum(l: f64, r: f64, b: f64, t: f64, n: f64, f: f64) -> Option<[f64; 16]> {
+    if (n > 0.0 && f > 0.0) || l == r || b == t || n == f {
+        return None;
+    }
+    let (w, h, d) = (r - l, t - b, f - n);
+    #[rustfmt::skip]
+    let m = [
+        2.0 * n / w, 0.0, 0.0, 0.0,
+        0.0, 2.0 * n / h, 0.0, 0.0,
+        (r + l) / w, (t + b) / h, -(f + n) / d, -1.0,
+        0.0, 0.0, -2.0 * f * n / d, 0.0,
+    ];
+    Some(m)
+}
+
 fn map_components(target: u32) -> usize {
     match target & 0xF {
         0 | 6 | 8 => 4,
@@ -1245,6 +1271,16 @@ fn map_components(target: u32) -> usize {
 
 #[cfg(test)]
 mod tests {
+
+    #[test]
+    fn lenient_frustum_only_for_rejected_planes() {
+        assert!(super::lenient_frustum(-1.0, 1.0, -1.0, 1.0, 1.0, 100.0).is_none());
+        assert!(super::lenient_frustum(-1.0, 1.0, -1.0, 1.0, 1.0, 1.0).is_none());
+        let m = super::lenient_frustum(-0.5, 0.5, -0.4, 0.4, 1.0, -2000.0).unwrap();
+        // Point à z = -5 devant la caméra : dans le volume de vue (z/w entre -1 et 1).
+        let (z, w) = (m[10] * -5.0 + m[14], m[11] * -5.0);
+        assert!(w > 0.0 && (-1.0..=1.0).contains(&(z / w)));
+    }
     use super::*;
 
     #[test]
