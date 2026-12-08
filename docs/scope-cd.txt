@@ -191,10 +191,8 @@
 
 # --- CD 53 (2026-12-06) : Dreamhack 99, démos Win32 restées défauts connus ---
 ! pcteam_cd53/dreamhack99/demo/accel/plastorama2000.zip | Win32 accélérée : écran noir avec curseur, une seule image (2026-12-06)
-! pcteam_cd53/dreamhack99/demo/no-accel/furious.zip | Win32 (PSI) : reste sur l'image « loading… » plus de 7 minutes (HX, --dpmi) ; cause non trouvée (2026-12-06)
 ! pcteam_cd53/dreamhack99/demo/no-accel/smokesom.zip | Win32 : l'assertion « bl\xe5.jpg » est réglée (profil prep rename vers les octets CP1252, extraction hors disque NTFS : survey.py --work), puis écran noir avec curseur (DirectDraw, sans surface) ; cause non trouvée (2026-12-06)
 ! pcteam_cd53/dreamhack99/demo/no-accel/solids.zip | Win32 : exception C0000005 à solids.exe+E047, lecture de F0000054 (pointeur NULL) (2026-12-06)
-! pcteam_cd53/dreamhack99/demo/no-accel/superstar.zip | Win32 (ptc.dll, hermes.dll, bass.dll) : charge tout, musique, calcule, mais écran noir sans échange de page (aussi avec --ddraw wine) ; aucune trace DUSER32/DDDRAW de débogage (2026-12-08)
 ! pcteam_cd53/dreamhack99/in64/blocc_final.zip | la table des vecteurs est écrasée (37h-177h) par une écriture près de l'adresse 0 en mode protégé, puis saut à 0 ; avec --set DPMILDR=2064 plus de saut mais écran noir sans fenêtre (2026-12-08)
 
 # --- CD 54 (2026-12-06) ---
@@ -212,7 +210,6 @@
 ! pcteam_cd57/Trax2K/intro64/romeo.zip | intro très courte (13 s, 2 scènes : « WITHIN ME ») : complète ; menu son 0 (2026-12-06)
 ! pcteam_cd57/ambiance2K/demo/straight.zip | démo courte (clock.exe, 8 MHz, lignes vectorielles) : 4 scènes, complète (2026-12-06)
 ! pcteam_cd57/Trax2K/demos/kml_strb.zip | PMODE/W : écran noir, « open-fail » d'un nom vide, tourne jusqu'à la limite ; touches sans effet ; cause non trouvée (2026-12-06)
-! pcteam_cd57/ambiance2K/demo/esanssi.zip | Win32 (OpenPTC + BASS, 320x200x32) : un fragment d'image puis plus rien, lecture répétée de 3DAh (retour vertical) ; cause non trouvée (2026-12-06)
 ! pcteam_cd57/demobit2K/demos/if.zip | DOS (MIDAS 1.1.2, Entrée sur Accept) puis écran de texte noir (« INT 10h AH=FEh non géré ») : demande un processeur MMX ; cause non trouvée (2026-12-06)
 ! pcteam_cd57/demobit2K/demos/mushca.zip | la table des vecteurs est écrasée (37h-177h) par une écriture près de l'adresse 0 en mode protégé, puis saut à 0 ; avec --set DPMILDR=2064 plus de saut mais écran noir sans fenêtre (2026-12-08)
 ~ pcteam_cd57_demobit2K_in64_pbpt.zip__pbpt_pv.exe | exécutable Win32 vu comme DOS (« needs windows ») : variante du pbpt principal, dont le résultat suffit
@@ -227,7 +224,6 @@
 - pcteam_cd59/Mekka symposium 2000/demo/1er/sleepless_stereo_addon.zip
 ! pcteam_cd59/Mekka symposium 2000/demo/3eme/naturesuxx.zip | MFC42 6.0 chargée depuis HX .38, puis boîte « Config not found! » après lecture de Scn\demo\demo.txb (ASPack) ; cause non trouvée (2026-12-08)
 ! pcteam_cd59/Overdoze 2000/pr_thefa | 1-2 scènes seulement (écran noir, boîte d'erreur ou image fixe) ; touches n / Entrée / y sans effet ; cause non trouvée (2026-12-07)
-! pcteam_cd59/Ukonx 2000/demo/newgen_backthen.zip | 1-2 scènes seulement (écran noir, boîte d'erreur ou image fixe) ; touches n / Entrée / y sans effet ; cause non trouvée (2026-12-07)
 ! pcteam_cd60/remedy00/in64/junky_text_intro.zip | 1-2 scènes seulement (écran noir, boîte d'erreur ou image fixe) ; touches n / Entrée / y sans effet ; cause non trouvée (2026-12-07)
 ! pcteam_cd62/Divers/mary.zip | 1-2 scènes seulement (écran noir, boîte d'erreur ou image fixe) ; touches n / Entrée / y sans effet ; cause non trouvée (2026-12-07)
 ! pcteam_cd62/LTP4/demos/3/cocoon_rapsody.zip | défaut connu (décision du 2026-12-08) : configuration dans le registre, écrite par Setup.exe (inutilisable sous HX) ; marche manuelle : dans HX/BIN/DOS, section [HKEY_CURRENT_USER\Software\Cocoon\Engine] avec @= , DISPLAY=display, D3D=Direct3D HAL, RESOLUTION=640x480x32, WINDOWED=0, et --ddraw wine : la démo tourne (HX .38)
@@ -258,7 +254,7 @@
 ! pcteam_cd72/Assembly 2001/Demos/1/lapsuus.lha | 1-2 scènes seulement (écran noir, boîte d'erreur ou image fixe) ; touches n / Entrée / y sans effet ; cause non trouvée (2026-12-07)
 ! pcteam_cd72/Assembly 2001/Demos/3/recycled.zip | 1-2 scènes seulement (écran noir, boîte d'erreur ou image fixe) ; touches n / Entrée / y sans effet ; cause non trouvée (2026-12-07)
 ! pcteam_cd73/Abstract 2001/in64/shapes.zip | 1-2 scènes seulement (écran noir, boîte d'erreur ou image fixe) ; touches n / Entrée / y sans effet ; cause non trouvée (2026-12-07)
-! pcteam_cd73/Xenox/demos/kvasigen_-_cleanup_2001_-_official_party_release.zip | 1-2 scènes seulement (écran noir, boîte d'erreur ou image fixe) ; touches n / Entrée / y sans effet ; cause non trouvée (2026-12-07)
+! pcteam_cd73/Xenox/demos/kvasigen_-_cleanup_2001_-_official_party_release.zip | lève et rattrape une exception C++ au départ, puis boîte « …not enough memory » (texte en partie écrasé) et sortie ; pas une question de mémoire (même chose avec --mem 256) ; avant HX .43 la boîte restait bloquée derrière le verrou des fils (2026-12-08)
 ! pcteam_cd73/paradox2001/demo | 604.exe (Win32) : 1 scène, fenêtre ou écran noir ; cause non trouvée (2026-12-07)
 ! pcteam_cd73/paradox2001/demo/f_circ.zip | quitte seul sans image (0 capture) ; cause non trouvée (2026-12-07)
 ! pcteam_cd73/paradox2001/in64/love.zip | quitte seul sans image (0 capture) ; cause non trouvée (2026-12-07)
@@ -274,7 +270,6 @@
 ! pcteam_cd79/Mekka Symposium 2k2/1/adrenalin.zip | quitte seul sans image (0 capture) ; cause non trouvée (2026-12-07) ; DSOUND/DINPUT8 manquants corrigés dans le source HX (b3b907d), publiés en .32 (2026-12-07)
 ! pcteam_cd79/Mekka Symposium 2k2/2/easteregg_rc1_20020329.zip | Win32 Direct3D 7 : QueryInterface(IID_IDirect3D7) refusé, le programme déréférence F000000x (C0000005) ; pas de Direct3D sous HX (2026-12-07)
 ! pcteam_cd79/Mekka Symposium 2k2/3/fr-020.zip | quitte seul sans image (0 capture) ; cause non trouvée (2026-12-07) ; DSOUND/DINPUT8 manquants corrigés dans le source HX (b3b907d), publiés en .32 (2026-12-07)
-! pcteam_cd82/lobotomia02/demo/jumalauta_-_your_daily_horoscope.zip | 1-2 scènes seulement (écran noir, boîte d'erreur ou image fixe) ; touches n / Entrée / y sans effet ; cause non trouvée (2026-12-07)
 ! pcteam_cd82/lobotomia02/demo/kwlahcmc.zip | quitte seul sans image (0 capture) ; cause non trouvée (2026-12-07)
 ! pcteam_cd82/remedy2002/demo/trial_error-by-$.zip | 1-2 scènes seulement (écran noir, boîte d'erreur ou image fixe) ; touches n / Entrée / y sans effet ; cause non trouvée (2026-12-07)
 ! pcteam_cd82/remedy2002/demo/weediz-by-talismoon.zip | quitte seul sans image (0 capture) ; cause non trouvée (2026-12-07)
