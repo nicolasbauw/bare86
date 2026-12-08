@@ -86,10 +86,10 @@ pub fn hx_dir() -> Option<PathBuf> {
 /// nom sous `BIN`, adresse, SHA-256 du binaire du fork, SHA-256 des binaires officiels qu'il remplace.
 /// `DPMILD32.EXE` garde l'en-tête de l'exécutable tel qu'il est dans le fichier (les programmes empaquetés avec
 /// Petite 2.3 le vérifient) ; `DGDI32.DLL` : `SetDIBits` copie `cScanLines` lignes, `RASTERCAPS` déclare
-/// `StretchBlt` et `StretchDIBits`, `BitBlt` convertit entre pixels 5-6-5 et 5-5-5 (.28), `GetDeviceCaps` donne HORZSIZE/VERTSIZE/ASPECT* (.29) ; `DUSER32.DLL` : `UpdateWindow` sans WM_PAINT pour une fenêtre invisible (.31) ; `DDDRAW.DLL` : surfaces sans `DDSD_CAPS` et `DDSD_LPSURFACE` (.31). `DSOUND.DLL` : ordinaux DirectX 8 ; `DINPUT8.DLL` nouvelle (.32) ; `DINPUT.DLL` : axes relatifs de la souris (.37) ; `DUSER32.DLL` : `SendMessageA` ignore un handle qui n'est pas une fenêtre, `SetWindowContextHelpId` pour MFC42 6.0 (.38), `SetTimer` rend l'identifiant, texte d'une liste déroulante = élément choisi (.39), `GWL_ID`, file de messages (WM_PAINT retiré sans perdre le suivant, filtre par fenêtre parente) (.40), clic souris sur un bouton standard (BN_CLICKED), fenêtres agrandies redimensionnées au changement de mode (.41). On ne remplace un fichier que s'il est le binaire officiel (celui de
+/// `StretchBlt` et `StretchDIBits`, `BitBlt` convertit entre pixels 5-6-5 et 5-5-5 (.28), `GetDeviceCaps` donne HORZSIZE/VERTSIZE/ASPECT* (.29) ; `DUSER32.DLL` : `UpdateWindow` sans WM_PAINT pour une fenêtre invisible (.31) ; `DDDRAW.DLL` : surfaces sans `DDSD_CAPS` et `DDSD_LPSURFACE` (.31). `DSOUND.DLL` : ordinaux DirectX 8 ; `DINPUT8.DLL` nouvelle (.32) ; `DINPUT.DLL` : axes relatifs de la souris (.37) ; `DUSER32.DLL` : `SendMessageA` ignore un handle qui n'est pas une fenêtre, `SetWindowContextHelpId` pour MFC42 6.0 (.38), `SetTimer` rend l'identifiant, texte d'une liste déroulante = élément choisi (.39), `GWL_ID`, file de messages (WM_PAINT retiré sans perdre le suivant, filtre par fenêtre parente) (.40), clic souris sur un bouton standard (BN_CLICKED), fenêtres agrandies redimensionnées au changement de mode (.41), `EndDialog` d'un dialogue non modal le cache, activation après un dialogue (.42). On ne remplace un fichier que s'il est le binaire officiel (celui de
 /// `DGDI32.DLL` a deux empreintes : brut, ou corrigé par `HX_PATCHES`) ; un fichier absent (que HX n'a pas :
 /// `MSVFW32.DLL`, `AVIFIL32.DLL`…) est installé ; un échec n'est pas fatal.
-const HX_FORK_RELEASE: &str = "https://github.com/nicolasbauw/HX/releases/download/v2.24-bare86.41";
+const HX_FORK_RELEASE: &str = "https://github.com/nicolasbauw/HX/releases/download/v2.24-bare86.42";
 const HX_FORK_FILES: [(&str, &str, &[&str]); 17] = [
     (
         "DPMILD32.EXE",
@@ -127,8 +127,9 @@ const HX_FORK_FILES: [(&str, &str, &[&str]); 17] = [
     ),
     (
         "DUSER32.DLL",
-        "f91672c5780af04ace7f5c51f9ae06542e61daba3a3a6e3f73ce0d6aa5f098bc",
+        "5ed7193db857da1def6a157143bb0ced7b440ca87ddab889a83dc58b1cfe5018",
         &[
+            "f91672c5780af04ace7f5c51f9ae06542e61daba3a3a6e3f73ce0d6aa5f098bc",
             "e9352a83bf0bb9444721282e15c95fb969dc20b7eefac4c8b6ff528670a19695",
             "0a1ae8c1b853377ebb02c825c3ae513f14c2cc11a23426ae18f761c9a4bc0b33",
             "b250d0163e9bbe0115ae5bafce00c997827192f78153272ec8bc9a0629f48533",
