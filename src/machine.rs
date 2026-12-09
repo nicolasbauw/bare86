@@ -2254,8 +2254,13 @@ impl<B: Backend> Pc<B> {
             // de HX (boîte de message, écran d'erreur) l'appelle sans cesse, en alternance avec la lecture des attributs de
             // la console (INT 21h AH=44h) : même attente que ci-dessus.
             (0x2F, 0x16) => self.idle_poll(false),
-            // Compatibles avec une boucle d'attente : curseur, horloge, veille, attributs d'un périphérique (IOCTL, que HX
-            // lit en alternance avec l'appel ci-dessus pour savoir si une touche attend).
+            // Touche disponible ? (INT 21h AH=0Bh, AH=06h DL=FFh) en boucle (hannu_k, XTC_AQUA et FANTASY_DRAGON du CD 33 avec
+            // AH=2Ch), et attributs de l'entrée standard (AX=4400h/4406h, BX=0) seuls en boucle : la console de HX qui attend
+            // une touche sans « libérer la tranche de temps » (prune_flower). Mêmes attentes que INT 16h AH=01h.
+            (0x21, 0x0B) => self.idle_poll(true),
+            (0x21, 0x06) if cpu.gpr[2] as u8 == 0xFF => self.idle_poll(true),
+            (0x21, 0x44) if matches!(cpu.gpr[0] as u8, 0x00 | 0x06) && cpu.gpr[3] as u16 == 0 => self.idle_poll(true),
+            // Compatibles avec une boucle d'attente : curseur, horloge, veille, attributs d'un autre périphérique (IOCTL).
             (0x10, 0x02 | 0x03) | (0x1A, 0x00) | (0x28, _) | (0x21, 0x44) => {}
             // Autre travail (disque, texte…) : ce n'est pas une attente. Le
             // noyau FreeDOS scrute le clavier (Ctrl-C) à chaque appel DOS.
@@ -2418,7 +2423,7 @@ impl<B: Backend> Pc<B> {
     }
 
     /// Boucle d'attente d'une touche par scrutation (FreeCOM à l'invite) :
-    /// au-delà de 20 ms d'appels rapprochés (moins de 200 µs entre deux) sans
+    /// au-delà de 20 ms d'appels rapprochés (moins de 1 ms entre deux) sans
     /// touche ni autre service entre eux, chaque appel cède 1 ms à l'hôte au
     /// lieu d'occuper un cœur. Un jeu qui scrute une fois par image n'est pas
     /// concerné.
@@ -2432,7 +2437,9 @@ impl<B: Backend> Pc<B> {
             return;
         }
         let start = match self.idle_polls {
-            Some((start, last)) if now - last < Duration::from_micros(if keyed { 1000 } else { 200 }) => start,
+            // 1 ms : une boucle servie par un extendeur (changement de mode, IRQ de la GUS entre deux appels : FANTASY_DRAGON)
+            // n'est pas coupée ; un jeu qui lit l'heure une fois par image en reste loin.
+            Some((start, last)) if now - last < Duration::from_millis(1) => start,
             _ => now,
         };
         if now - start > Duration::from_millis(20) {

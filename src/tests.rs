@@ -293,6 +293,29 @@ fn bios_ticks_follow_host_clock() {
     assert!((1..=3).contains(&ticks), "{ticks} tics pour 110 ms");
 }
 
+/// Temps CPU du fil courant (celui qui exécute le vCPU), en secondes.
+fn thread_cpu_seconds() -> f64 {
+    let mut ts = libc::timespec { tv_sec: 0, tv_nsec: 0 };
+    // SAFETY: horloge du fil appelant, structure valide.
+    unsafe { libc::clock_gettime(libc::CLOCK_THREAD_CPUTIME_ID, &mut ts) };
+    ts.tv_sec as f64 + ts.tv_nsec as f64 / 1e9
+}
+
+/// Attente d'une touche par INT 21h AH=0Bh en boucle (avec INT 1Ah entre deux) : Bare86 endort la boucle au lieu
+/// d'occuper un cœur (elle tenait un cœur entier ; ≈ 0,1 depuis).
+#[test]
+fn key_status_loop_sleeps() {
+    // Une pause dans l'entrée : sans elle, le banc arrête la session dès que le programme attend une touche.
+    let cfg = Config { extended_kb: 15 * 1024, ..Config::default() };
+    let (mut pc, _) = machine_with_input(&cfg, program!("idle0b"), &[InputEvent::Wait(10_000)]);
+    let (cpu0, t0) = (thread_cpu_seconds(), std::time::Instant::now());
+    let code = pc.run().expect("exécution");
+    let (cpu, wall) = (thread_cpu_seconds() - cpu0, t0.elapsed().as_secs_f64());
+    assert_eq!(code, 0);
+    assert!(wall > 1.2, "boucle trop courte ({wall:.2} s)");
+    assert!(cpu / wall < 0.5, "la boucle INT 21h AH=0Bh occupe {:.2} cœur ({cpu:.2} s en {wall:.2} s)", cpu / wall);
+}
+
 /// Critère de l'étape 2 : programme C Open Watcom (c/tests/textdemo.c,
 /// compilé par c/build.sh) ; écran texte par INT 10h, printf, getch.
 #[test]
