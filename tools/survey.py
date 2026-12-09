@@ -627,6 +627,7 @@ def watch_run(command, cwd, shots, args, timeout):
     cpu.join(timeout=2)
     LAST.cpu = cpu.summary()
     LAST.duration = time.time() - t0
+    LAST.returncode = proc.poll()
     return out, timed, len(kept), killed
 
 
@@ -889,8 +890,10 @@ def run_one(item, args, src, only=None):
             try:
                 p = subprocess.run(command, cwd=os.path.dirname(exe), stdin=subprocess.DEVNULL, capture_output=True, text=True,
                                    errors="replace", timeout=args.limit + 90)
+                LAST.returncode = p.returncode
                 return p.stdout + p.stderr, False
             except subprocess.TimeoutExpired as e:
+                LAST.returncode = None
                 return ((e.stdout or b"").decode(errors="replace") if isinstance(e.stdout, bytes) else (e.stdout or "")), True
 
         for attempt in range(3):
@@ -953,11 +956,14 @@ def run_one(item, args, src, only=None):
                     out, timed, res["args"], res["argprobe"] = out2, timed2, [cand], True
                     break
         lines = [l for l in out.splitlines() if l.strip()]
+        res["returncode"] = getattr(LAST, "returncode", None)
         if timed:
             res["status"] = "timeout"
         elif any("time limit reached" in l for l in lines):
             res["status"] = "ok"
-        elif any(l.startswith("error:") or "panic" in l for l in lines):
+        # « error: » d'un programme qui écrit sur sa console (mx.9kru : « error: no error » en sortant) : seule une sortie de
+        # Bare86 en échec (code non nul : 1 pour ses erreurs, 101 pour une panique) compte comme erreur.
+        elif any(l.startswith("error:") or "panic" in l for l in lines) and getattr(LAST, "returncode", 1) != 0:
             res["status"] = "error"
         else:
             res["status"] = "exit"
