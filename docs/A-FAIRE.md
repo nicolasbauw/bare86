@@ -131,9 +131,10 @@ Règles : un point repoussé s'ajoute ICI (plus dans une section du SUIVI) ; un 
   elle attendait sans fin le DSP en 24Ch, sans musique ; 0,93 → 0,06) ; `scan-nr-idle-kbd` : 0,396 → 0,362, aucun recul
   (acid : variance, sommeil jamais déclenché). Écartés (calcul, pas attente) : PLB_BORN (plan VGA changé à chaque colonne en
   mode X, 3C4h), RT_ALIEN/RT_CORIN (021h dans le gestionnaire d'IRQ de la GUS). Reste : boucles d'INT 06h (X-FILE2, mushca,
-  blocc_final : défaut, pas attente) ; calcul interprété (bul_x, CMY_ODON). Palette (3C8h/3C9h) : négligeable en moyenne sur 40 s (dracula
-  ≈ 2 400 sorties/s au plus), mais un fondu peut peser EN PIC : chercher les démos à `cpu_peak` haut et moyenne basse, compter
-  les sorties 3C8h/3C9h seconde par seconde, voir si les pics tombent sur les fondus (et pourquoi ils échappent aux rafales). `smokesom` : erreur de chemin de `survey.py` (Errno 22) sur le disque externe.
+  blocc_final : défaut, pas attente) ; calcul interprété (bul_x, CMY_ODON). Palette (3C8h/3C9h) : écartée, en moyenne comme en pic
+  (2026-12-09) : compte seconde par seconde sur 32 démos (pic de CPU haut et moyenne basse, et les plus gros écrivains de
+  palette) : jusqu'à 667 000 écritures/s (EDEN), presque toutes servies en rafale (≤ 132 sorties KVM/s), à ≤ 0,37 cœur dans
+  ces secondes-là ; les secondes chaudes ne tombent pas sur les fondus (newwoman, RT_CNTDW : changement de scène voisin). `smokesom` : erreur de chemin de `survey.py` (Errno 22) sur le disque externe.
 - **Catalogue des résultats** (`catalogue.jsonl`) et site de captures (non décidé). → SUIVI, « Catalogue des résultats ».
 - **Régénérer `data/profiles.txt`** (`tools/make-profiles.py`) après chaque CD ; profils de `scan-une-scene2` non
   reportés.
