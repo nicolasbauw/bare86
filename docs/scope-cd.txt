@@ -236,7 +236,6 @@
 ! pcteam_cd65/Party2000/intro64k/fresnel2.zip | Win32 OpenGL : chargée depuis le 2026-12-09 (en-tête PE dans l'en-tête MZ) ; exécute du SSE sans consulter CPUID (movups : C000001D, Pentium MMX annoncé, décision du 2026-11-17) ; et même avec SSE, fenêtre 0x0 : sa boîte de réglages (virtuelle sous HX, fermée par le bouton par défaut) ne lui donne jamais de résolution (glViewport 0,0,0,0)
 ! pcteam_cd65/Party2000/intro64k/neandertaler.zip | quitte seul sans image (0 capture) ; cause non trouvée (2026-12-07)
 - pcteam_cd65/Party2000/intro64k/slamsoft-intro.zip
-! pcteam_cd65/Party2000/intro64k/timeloss.zip | Win32 : exception C0000005 ; cause non trouvée (2026-12-07)
 - pcteam_cd66/demo/drdesign_-_demo.zip
 ! pcteam_cd66/demo/wamma_-_hei_lopeta_et_saa.zip | triple faute du processeur au démarrage ; cause non trouvée (2026-12-07)
 ! pcteam_cd66/intro/wamma_-_hunaja.zip | quitte seul sans image (0 capture) ; cause non trouvée (2026-12-07)
