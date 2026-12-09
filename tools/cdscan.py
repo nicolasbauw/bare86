@@ -224,7 +224,8 @@ def main():
     args = ap.parse_args()
     pc = os.path.abspath(args.pc)
     src = os.path.join(pc, "dos-demos")
-    lo, hi = (int(x) for x in args.cds.split("-"))
+    lo, _, hi = args.cds.partition("-")  # « 54 » ou « 27-41 »
+    lo, hi = int(lo), int(hi or lo)
     rules = load_scope_rules(args.scope_file)
     results = all_results(pc)
     for cd in range(lo, hi + 1):

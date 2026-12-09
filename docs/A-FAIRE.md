@@ -59,8 +59,8 @@ Règles : un point repoussé s'ajoute ICI (plus dans une section du SUIVI) ; un 
 - **Direct3D** : lbt (2e périphérique D3D sur le même DirectDraw, refusé par Wine) ; neveragain trop rapide (Flip sans
   `SwapBuffers` : pas de cadence) ; rzr-fn2 (triple faute intermittente) ; Direct3D 8 (`d3d8.dll`, ≈ 15–22 démos) via
   wined8 à mesurer démo par démo. → SUIVI, « Chantier Direct3D », « VBO et WM_PAINT », « Retained mode ».
-- **stars** (Lobotomia, CD 64) : `dkrnl32: exception C000001D` (instruction illégale), non instruit. → SUIVI, « Releases
-  et GLSL par défaut ».
+- **stars** (Lobotomia, CD 64) : `dkrnl32: exception C000001D` (instruction illégale) : ne se reproduit plus (2026-12-09 :
+  3 lancements de 60 s sans exception ; meilleur passage du dossier CD : 34 scènes).
 - **flush** : « Simm has caused an illegal exception » vers 86 s. → SUIVI, « Chantier Direct3D » (non-régression).
 - **DINPUT8** absente (2 démos) ; **DirectSoundCreate8** absente (pirtual). → SUIVI, « Les 21 sorties muettes ».
 - **Sorties muettes / plantages non élucidés** : 3s-h3o (quitte après `ChangeDisplaySettings`), cnf-style (C0000005
@@ -91,7 +91,8 @@ Règles : un point repoussé s'ajoute ICI (plus dans une section du SUIVI) ; un 
   - **booze_mooses (CD 65), fork HX .40 (publié le 2026-12-08)** : la boîte de réglages restait grise. Trois défauts DUSER32 : `SetWindowLong(GWL_ID)` ignoré (identifiants posés après `CreateWindowEx`), `RemovePaintMsg` copiait la file à l'envers (le WM_PAINT restait, le message suivant était perdu : le clic auto du bouton par défaut), filtre de `PeekMessage` avec `IsChild` aux arguments inversés. Corrigés (6e89d71, eaf1cd1, 76412a7, README 43-44). La boîte se ferme maintenant seule ; la démo reste ensuite noire sous Direct3D de wine9x (« Direct3D failed to initialize » avec `--ddraw hx`), sans échange de page : défaut connu. A/B 213 démos (`scan-nr-timer-new` contre `scan-nr-queue-new`) : 10 démos avec plus de scènes (dxm-mental 0→3, dxm_chipgoa 1→4, 49152, phn.-jupiter3, hjb_unet, rpl_book, excuse, whiskey, MADNESS ; rzr-fn2 erreur→ok, intermittente), aucun recul (obs_dp 6→4 : mêmes images, décalage de temps). **Correction (relances)** : whiskey, phn.-jupiter3, 49152, rpl_book, MADNESS varient d'une passe à l'autre (2 à 5 scènes) : ces « gains » étaient en partie du bruit de rythme.
   - 604 (Paradox 2001, D3DRM) : « One or more of the parameters passed to the function are incorrect » (erreur 87, appel fautif non trouvé, aussi avec `--ddraw wine`) ; shapes : `abort()` de la CRT ; trial_error : « Error. » (non instruits).
   - Non-régression A/B sur 142 démos Win32 (`scan-nr-duser-old` / `-new`) : aucun recul.
-- **n_brain** : 300 scènes en balayage (`survey`), mais plante à l'adresse 0 trois fois sur trois avec `tryitem` (même runtime) : différence d'outil à comprendre.
+- **n_brain : réglée** (2026-12-09) : `survey` 136 scènes, `tryitem` 29 captures distinctes en 60 s, sans plantage (son
+  exception C++ relève sans doute du correctif de HX .43) ; `scan-cd54` recomposé.
 - **`--ddraw` : détection à l'exécution : FAITE (HX .36, 2026-12-07)** : la DDRAW de HX signale un refus de `QueryInterface` (port E4h) ; Bare86 relance avec wine9x et mémorise l'empreinte (`ddraw-wine.txt`). Vérifié sur genesis et 142 démos Win32 (aucune relance à tort).
 - **Instables d'un essai à l'autre** (même installation) : kfresnel_final, kprincefinal (noirs par intermittence),
   ducktrination, plastique, tings33d, bitwise-array, history, kvasigen, taste. Cause inconnue (minutage ?).
