@@ -100,8 +100,9 @@ Règles : un point repoussé s'ajoute ICI (plus dans une section du SUIVI) ; un 
   rendu avant des messages postés plus tôt ; VBO agrandi qui change d'adresse ; `DrawIcon` ne dessine rien.
 - **DLL absentes restantes** : msvcp50, msvcrt40, mfc40, dplayx, glide3x (virhe), RPCRT4 (weediz), `uiconsoles.dll`
   (tommy) ; Java de Microsoft (do_zen) hors de portée. `ChooseColorA`, ordinal 0x1A2 d'OLEAUT32 (une démo chacun).
-- **Après publication** : proposer les correctifs du fork à l'amont (HX, wine9x) ; mention du support Win32 dans le
-  README.
+- **Après publication** : release de Bare86 (aucune encore ; le runtime pointe vers HX .44). Pas de PR vers l'amont
+  (HX, wine9x) : décision de l'utilisateur (2026-12-08). README : support Win32 décrit, liste des fichiers du fork à
+  jour (2026-12-09).
 
 ## 4. Outils et balayages
 
@@ -148,11 +149,11 @@ Ne s'y mettre que si la démo aux cochons reste introuvable (décision du 2026-1
 
 - **Direct3D 7 absent sous HX (2026-12-07)** : genesis (CD 59), contour (CD 56), dxm-mental_excession, lgr64, easteregg… plantent par C0000005 sur un accès `F000000x` : le programme appelle `DirectDraw::QueryInterface(IID_IDirect3D7 = F5049E77-4861-11D2-A407-00A0C90629A8)`, HX répond E_NOINTERFACE (80004002), le programme ne teste pas le résultat. Une même cause pour ~8 défauts connus ; les farbrausch (fr08, fr-020, adrenalin) quittent seuls après `SetWindowsHookExA` (Direct3D 8 probable). Aussi : OpenPTC 1.x (obs_haet, esanssi, cdx_zelig, tac2), écrans noirs sans cause (kasparov, kml_strb, breeze). Liste complète : lignes `!` de docs/scope-cd.txt.
 - **Boîtes de dialogue au démarrage** : intershoelace (Entrée) et kilometer (n) marchent avec la bonne touche ; Entrée sur « fullscreen? » plante kilometer. Les profils sont à jour (data/profiles.txt).
-- **Direct3D 7 : `--ddraw wine` suffit (2026-12-07)** : 10 démos réglées par ce seul profil (genesis, contour, lgr64, hjb_unet, 3s-money, 3s-h3o, ignore, 2ndfloor, pirtuaalitodellisuus, CNT-OOC). Le DDRAW de wine9x a IDirect3D7 ; celui de HX non. `--dpmi` en plus n'a rien changé. Voir si Bare86 pourrait choisir `wine` seul quand un PE importe ddraw et appelle IID_IDirect3D7 (aujourd'hui, profil par démo).
+- **Direct3D 7 : `--ddraw wine` suffit (2026-12-07)** : 10 démos réglées par ce seul profil (genesis, contour, lgr64, hjb_unet, 3s-money, 3s-h3o, ignore, 2ndfloor, pirtuaalitodellisuus, CNT-OOC). Le DDRAW de wine9x a IDirect3D7 ; celui de HX non. `--dpmi` en plus n'a rien changé. Choix automatique : fait (détection à l'exécution, HX .36, voir plus haut).
 - **HX : DSOUND DX8 + DINPUT8** : publiés dans HX .32 (voir « HX .32 publié » plus bas).
 - **Écrans noirs (kasparov, kml_strb, breeze, esanssi, tac2, if, mushca…)** : non traités (aucune cause trouvée) ; à reprendre avec le runtime de débogage.
 - **Upstreams vérifiés le 2026-12-07** : HX rien depuis v2.24 (2 PR sans intérêt). wine9x : aucun commit depuis notre base 3fbe3fd, mais 8 PR ouvertes de f1nalspace : à essayer sur une branche + A/B : #23 (vblank DirectDraw par WGL_OML_sync_control → neveragain trop rapide ?), #29 (D3DVSD_SKIP, Direct3D 8), #30 (matrix handles des execute buffers, D3D 3-5) ; moins utiles : #18, #25-#28.
-- **Suivre les upstreams des forks (demandé le 2026-12-07)** : vérifier un jour si les projets dont nous avons un fork (HX de Baron-von-Riedesel, JWasm/JWlink, wine9x…) ont reçu des évolutions utiles (correctifs DSOUND/DINPUT/DDRAW/OLE32, DirectInput 8, Direct3D…) et les reprendre ou rebaser nos correctifs. Dernière base HX : v2.24 ; notre fork : v2.24-bare86.36.
+- **Suivre les upstreams des forks (demandé le 2026-12-07)** : vérifier un jour si les projets dont nous avons un fork (HX de Baron-von-Riedesel, JWasm/JWlink, wine9x…) ont reçu des évolutions utiles (correctifs DSOUND/DINPUT/DDRAW/OLE32, DirectInput 8, Direct3D…) et les reprendre ou rebaser nos correctifs. Dernière base HX : v2.24 ; notre fork : v2.24-bare86.44 (sans PR vers l'amont, décision du 2026-12-08).
 - **HX .32 publié (2026-12-07)** : fr08 réglé (--ddraw wine) ; kassiopeia 3 scènes (image fixe), adrenalin noir, fr-020 bloqué sur OLEPRO32/OLE32 (StgCreateDocfile, ReleaseStgMedium). Non-régression DSOUND : 30 éléments, A/B ancien/nouveau DSOUND identiques sur 4 démos à écart suspect. **kfresnel_final** (CD 64) : 71 scènes au premier scan puis 1 scène dans tous les scans suivants (scan-win7reg…) : régression ancienne, sans lien avec .32, à chercher (bissection des fork .2x).
 - **Écrans noirs : pistes relevées le 2026-12-07 (rien de résolu)** :
   - **tac2 / taz_tac2-refinal2 : RÉGLÉ (2026-12-07)**. Le `GetMessageA` de HX renvoyait `message − WM_QUIT` (−3 pour WM_PAINT) au lieu de 1 ; la boucle de tac2 teste `== 1` et s'arrêtait au premier message. Correctif DUSER32 (fork HX, commit e87d268, publié en .33) : gains tac2 ×2 (≈ 45 scènes), cdx_zelig (13), 05-dmz_alphab (108), n_brain (partiel) ; A/B ancien/nouveau DUSER32 identique sur les 22 autres défauts relancés. Méthode utile : `--debug` + `BARE86_HWBP` (avec `--no-jit --no-interp`) + commande `save` du débogueur pour vider un exécutable compressé (UPX 0.94).
