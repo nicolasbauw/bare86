@@ -824,7 +824,7 @@ Ordre suggéré : Petite (50) ≫ exceptions DKRNL32 (26) ≫ DialogBoxParam (13
 - Fork : https://github.com/nicolasbauw/HX (`master` = HX v2.24 + commit `1fe03c0` : en-tête fidèle, `build-linux/build-dpmild32.sh`, README). Remotes locales de `~/Dev/HX` : `origin` = fork, `upstream` = Japheth.
 - Release `v2.24-bare86.1` : `DPMILD32.EXE`, SHA-256 `02a94dbb…978ec3`. `src/runtime.rs` (`ensure_fork_loader`) le télécharge (SHA-256 vérifié) à la place du chargeur officiel de 2.23 ;
   seulement si le fichier présent est l'officiel (`3a460e81…`) ; échec = avertissement, HX officiel gardé. Vérifié sur une copie : téléchargement, puis NoExit passe le contrôle Petite.
-- À faire plus tard : message à Japheth (proposer le patch ? non envoyé, à valider par l'utilisateur) ; les corrections suivantes de HX (DialogBoxParam, USER32 manquantes) iront dans le même fork.
+- ~~À faire plus tard : message à Japheth (proposer le patch ?)~~ Abandonné : pas de PR vers l'amont (décision de l'utilisateur, 2026-12-08) ; les corrections suivantes de HX (DialogBoxParam, USER32 manquantes) iront dans le même fork.
 
 ### Exceptions DKRNL32 (2026-11-26) : classement et premier correctif (DGDI32)
 Reprise des 22 programmes à `exception C0000005/C000001D` de `scan-win32b` ; avec le nouveau `DPMILD32` (Petite), un classement frais (`/tmp/claude-1000/exc/cls.py`, volatil) donne 15 exceptions et 7 programmes qui passent ailleurs. Outils : `BARE86_HWBP=<adresse fautive>` + `--debug` (`g`, puis `dv` pile/DC) : l'état est celui de l'instruction fautive.
@@ -836,7 +836,7 @@ Reprise des 22 programmes à `exception C0000005/C000001D` de `scan-win32b` ; av
   À instruire par programme : quelle interface (voir `[ecx+N]` : N donne la méthode) et quelle création a échoué.
 - **Autres** : `haetten` (`gdi32.dll+3582`, écriture à F0000140, non élucidé), 2 × `glut32.dll+F320` (adresse B4010300), 2 × `kernel32.dll` (DKRNL32 : `steam`, `timeloss`, pointeurs aberrants), 1 × « HLT with interrupts disabled » (`gerbera`), 2 × `C000001D` à `B7:13` (`cashcow`, `rpl_book` : saut à l'adresse 0x13).
 - **Fork** : `DGDI32.DLL` reconstruit (script `build-linux/build-dgdi32.sh`, bibliothèques d'import de HXDEV224 vérifiées par SHA-256 ; différent d'un octet près entre deux constructions, horodatage) ; release `v2.24-bare86.2` (DPMILD32.EXE + DGDI32.DLL). `RASTERCAPS` (patch binaire de Bare86 jusque-là) est maintenant dans les sources du fork.
-  `src/runtime.rs` (`ensure_fork_files`) télécharge les deux (SHA-256 vérifié) à la place des binaires officiels connus. PR amont possible plus tard (assistée par LLM, à discuter avec l'utilisateur ; non préparée).
+  `src/runtime.rs` (`ensure_fork_files`) télécharge les deux (SHA-256 vérifié) à la place des binaires officiels connus. ~~PR amont possible plus tard (assistée par LLM, à discuter avec l'utilisateur ; non préparée)~~ (abandonné : pas de PR vers l'amont, décision du 2026-12-08).
 
 ### Famille « GetDC » et objets DirectX nuls (2026-11-26)
 - **Famille 2 (WURST) : l'hypothèse « GetDC de surface hors écran » était FAUSSE** (le programme n'importe que `GetDC` de USER32 et `StretchDIBits`, pas DirectDraw). Vraie cause : `StretchDIBits` (DGDI32, `STRETCH.ASM`) crée un DC compatible et ne remplace que bpp, pas et bits : largeur/hauteur restent celles de l'écran (800×600), donc `BitBlt` lit 600 lignes dans un bitmap de 256 ;
