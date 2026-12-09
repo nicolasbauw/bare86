@@ -337,8 +337,15 @@ impl Gus {
         self.select_open.is_some_and(|t| now.saturating_duration_since(t) < SELECT_HOLD)
     }
 
+    #[cfg(test)]
     pub fn next_due(&self) -> Option<Instant> {
         self.timers.iter().filter_map(|t| t.due).min()
+    }
+
+    /// Prochaine échéance d'une minuterie qui lève une IRQ. Une minuterie sans IRQ (Markku : la 1 à 80 µs, IRQ coupée) n'est
+    /// lue que par son état, calculé à la lecture (`tick`) : elle ne doit pas écourter les sommeils de l'hôte.
+    pub fn next_irq_due(&self) -> Option<Instant> {
+        self.timers.iter().filter(|t| t.raise).filter_map(|t| t.due).min()
     }
 
     /// Plus courte période des minuteries qui comptent (battement).
@@ -878,5 +885,19 @@ mod tests {
         g.tick(due);
         assert_eq!(g.irq_status & 0x04, 0x04);
         assert!(g.irq_line());
+        assert_eq!(g.next_irq_due(), g.next_due());
+    }
+
+    /// Minuterie 1 qui compte, IRQ coupée (Markku) : pas d'échéance d'IRQ, les sommeils de l'hôte n'en sont pas écourtés.
+    #[test]
+    fn timer_without_irq_has_no_irq_due() {
+        let mut g = Gus::new();
+        reg(&mut g, 0x4C, 0x0700);
+        reg(&mut g, 0x46, 0xFF << 8);
+        reg(&mut g, 0x45, 0);
+        g.write_port(BASE + 0x008, 4, false);
+        g.write_port(BASE + 0x009, 1, false);
+        assert!(g.next_due().is_some());
+        assert_eq!(g.next_irq_due(), None);
     }
 }

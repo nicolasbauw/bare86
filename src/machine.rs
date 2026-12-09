@@ -84,7 +84,7 @@ fn int09_hooked(mem: &crate::mem::GuestMem) -> bool {
 /// Prochaine interruption d'horloge : IRQ 0 du PIT ou IRQ 8 périodique de
 /// la RTC.
 fn next_timer_irq(pit: &RefCell<crate::pit::Pit>, rtc: &RefCell<crate::rtc::Rtc>, gus: Option<&Rc<RefCell<crate::gus::Gus>>>) -> Option<Instant> {
-    [pit.borrow().next_irq0(), rtc.borrow().next_irq(), gus.and_then(|g| g.borrow().next_due())].into_iter().flatten().min()
+    [pit.borrow().next_irq0(), rtc.borrow().next_irq(), gus.and_then(|g| g.borrow().next_irq_due())].into_iter().flatten().min()
 }
 
 /// Battement : la période de l'IRQ 0, entre 50 µs et 10 ms.
