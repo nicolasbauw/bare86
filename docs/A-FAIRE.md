@@ -123,6 +123,12 @@ Règles : un point repoussé s'ajoute ICI (plus dans une section du SUIVI) ; un 
   qui pousse le CPU » ; JOURNAL, « Attentes actives : économie d'énergie » ; `docs/cpu-hotlist.md` (à régénérer avec
   `tools/cpu-report.py`). Relevé le 2026-12-05 sur `scan-cd36` (48 éléments, CPU moyen 0,26 cœur) : 3 chaudes seulement : `bul_x/start`
   (calcul, 99 % pendant 900 s), `am98/IN64.zip` → `2pi/2pikpeos.exe` (calcul, 75 %). (`prx_life` était chaude à cause d'un défaut, corrigé : plus de boucle d'INT 06h.)
+  2026-12-09 : 42 chaudes de tous les `scan-cd*` profilées (`scan-cpu-2026-12-09/cpu-profiles.jsonl`). Corrigé : attente par
+  INT 21h AH=0Bh/06h/4400h endormie (a9db874 : DRAGON, AQUA, Venom) ; minuteries GUS sans IRQ qui écourtaient tous les sommeils
+  (dc9c017 : Markku ×2, dracula, soepkip3, ≈ 0,85 → 0,23 cœur). Non-régression sur 70 démos (`nr-idle-2026-12-09.txt`,
+  `scan-nr-idle-avant/apres/gus`) : CPU moyen 0,436 → 0,396, aucun recul. Reste : scrutation de 060h (TMDC2 AD_BAD), 24Ch
+  (junky_text_intro), 3C4h (PLB_BORN), 021h (RT_ALIEN, RT_CORIN) ; boucles d'INT 06h (X-FILE2, mushca, blocc_final : défaut,
+  pas attente) ; calcul interprété (bul_x, CMY_ODON). `smokesom` : erreur de chemin de `survey.py` (Errno 22) sur le disque externe.
 - **Catalogue des résultats** (`catalogue.jsonl`) et site de captures (non décidé). → SUIVI, « Catalogue des résultats ».
 - **Régénérer `data/profiles.txt`** (`tools/make-profiles.py`) après chaque CD ; profils de `scan-une-scene2` non
   reportés.
