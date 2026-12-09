@@ -122,10 +122,18 @@ const WINDOWS_STUBS: [&[u8]; 3] = [b"cannot be run in DOS mode", b"must be run u
 pub fn is_win32(image: &[u8]) -> bool {
     let word = |at: usize| image.get(at..at + 2).map(|b| u16::from_le_bytes([b[0], b[1]]));
     let dword = |at: usize| image.get(at..at + 4).map(|b| u32::from_le_bytes([b[0], b[1], b[2], b[3]]));
-    if !image.starts_with(b"MZ") || word(0x18).is_none_or(|r| r < 0x40) {
+    if !image.starts_with(b"MZ") {
         return false;
     }
     let Some(pe) = dword(0x3C).map(|o| o as usize) else { return false };
+    // En-tête PE dans l'en-tête MZ (e_lfanew < 40h : packers des intros 64K, love, fresnel2, fr-minus-04) : pas de stub DOS
+    // possible, et les champs MZ (dont e_lfarlc) sont ceux du PE. Signature, i386 et en-tête optionnel PE32 suffisent.
+    if (4..0x40).contains(&pe) {
+        return image.get(pe..pe + 4) == Some(b"PE\0\0") && word(pe + 4) == Some(0x14C) && word(pe + 24) == Some(0x10B);
+    }
+    if word(0x18).is_none_or(|r| r < 0x40) {
+        return false;
+    }
     image.get(pe..pe + 4) == Some(b"PE\0\0")
         && (WINDOWS_STUBS.iter().any(|s| image[..pe].windows(s.len()).any(|w| w == *s)) || imports_kernel32(image))
 }
@@ -241,6 +249,21 @@ mod tests {
         mz[0x18] = 0x1E;
         assert!(!is_win32(&mz));
         assert!(!is_win32(b"MZ"));
+    }
+
+    /// En-tête PE logé dans l'en-tête MZ (e_lfanew = 0Ch, packers d'intros 64K : love, fresnel2, fr-minus-04) : pas de
+    /// stub ni de e_lfarlc, reconnu par la signature, la machine i386 et l'en-tête optionnel PE32.
+    #[test]
+    fn pe_header_inside_mz_header() {
+        let mut d = vec![0u8; 0x100];
+        d[..2].copy_from_slice(b"MZ");
+        d[0x3C] = 0x0C;
+        d[0x0C..0x10].copy_from_slice(b"PE\0\0");
+        d[0x10..0x12].copy_from_slice(&0x14Cu16.to_le_bytes());
+        d[0x24..0x26].copy_from_slice(&0x10Bu16.to_le_bytes());
+        assert!(is_win32(&d));
+        d[0x10] = 0x64; // AMD64 : pas pour HX
+        assert!(!is_win32(&d));
     }
 
     #[test]

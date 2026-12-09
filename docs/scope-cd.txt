@@ -228,13 +228,12 @@
 ! pcteam_cd62/Divers/mary.zip | Win32 (Direct3D Retained Mode, wine9x obligatoire : le DirectDraw de HX plante en F0000054) : fenêtre 320x240, initialisation de wined3d (contexte OpenGL), puis plus rien (ni image ni son) ; écran figé gris (2026-12-08)
 ! pcteam_cd62/LTP4/demos/3/cocoon_rapsody.zip | défaut connu (décision du 2026-12-08) : configuration dans le registre, écrite par Setup.exe (inutilisable sous HX) ; marche manuelle : dans HX/BIN/DOS, section [HKEY_CURRENT_USER\Software\Cocoon\Engine] avec @= , DISPLAY=display, D3D=Direct3D HAL, RESOLUTION=640x480x32, WINDOWED=0, et --ddraw wine : la démo tourne (HX .38)
 ! pcteam_cd62/LTP4/demos/5/oror-faded.zip | MFC : écran d'accueil (bitmap « see / (quit) ») affiché depuis HX .35 ; il faut un clic souris sur « see », or la souris scriptée n'atteint pas les programmes HX (2026-12-07)
-! pcteam_cd64/Dialogos/In64/love.zip | exécutable Win32 refusé par le chargeur (DOS error 0Bh : format invalide) ; cause non trouvée (2026-12-07)
 ! pcteam_cd64/Lobotomia/Demos/korruptio_by_wamma.zip | triple faute du processeur au démarrage ; cause non trouvée (2026-12-07)
 ! pcteam_cd65/Dreamhack/Demos/anal_probejection_by_lbt.zip | quitte seul sans image (0 capture) ; cause non trouvée (2026-12-07)
 ! pcteam_cd65/Dreamhack/Demos/the_booze_mooses_by_tmb_and_ahnion.zip | boîte de réglages réglée par le fork HX .40 (GWL_ID, file de messages) ; ensuite écran noir sous Direct3D de wine9x, sans échange de page ; « Direct3D failed to initialize » avec --ddraw hx (2026-12-08)
 - pcteam_cd65/Party2000/intro64k/666-tp10-64k.zip
 ! pcteam_cd65/Party2000/intro64k/dxm-mental_excession.zip | Win32 Direct3D 7 : QueryInterface(IID_IDirect3D7) refusé, le programme déréférence F000000x (C0000005) ; pas de Direct3D sous HX (2026-12-07)
-! pcteam_cd65/Party2000/intro64k/fresnel2.zip | exécutable Win32 refusé par le chargeur (DOS error 0Bh : format invalide) ; cause non trouvée (2026-12-07)
+! pcteam_cd65/Party2000/intro64k/fresnel2.zip | Win32 OpenGL : chargée depuis le 2026-12-09 (en-tête PE dans l'en-tête MZ) ; exécute du SSE sans consulter CPUID (movups : C000001D, Pentium MMX annoncé, décision du 2026-11-17) ; et même avec SSE, fenêtre 0x0 : sa boîte de réglages (virtuelle sous HX, fermée par le bouton par défaut) ne lui donne jamais de résolution (glViewport 0,0,0,0)
 ! pcteam_cd65/Party2000/intro64k/neandertaler.zip | quitte seul sans image (0 capture) ; cause non trouvée (2026-12-07)
 - pcteam_cd65/Party2000/intro64k/slamsoft-intro.zip
 ! pcteam_cd65/Party2000/intro64k/timeloss.zip | Win32 : exception C0000005 ; cause non trouvée (2026-12-07)
@@ -260,7 +259,7 @@
 - pcteam_cd75/coma3/Demos/zenvache.zip
 ! pcteam_cd77/Bestof Demo 2001/Mekkasymposium/kapital.zip | quitte seul sans image (0 capture) ; cause non trouvée (2026-12-07)
 ! pcteam_cd77/Bestof Demo 2001/Mekkasymposium/kprincefinal.zip | 1-2 scènes seulement (écran noir, boîte d'erreur ou image fixe) ; touches n / Entrée / y sans effet ; cause non trouvée (2026-12-07)
-! pcteam_cd78/Woest/frminus04.zip | exécutable Win32 refusé par le chargeur (DOS error 0Bh : format invalide) ; cause non trouvée (2026-12-07)
+! pcteam_cd78/Woest/frminus04.zip | Win32 : chargée depuis le 2026-12-09 (en-tête PE dans l'en-tête MZ) ; s'arrête sur l'ordinal 418 d'OLEAUT32 (OleLoadPicture : décodage JPEG/GIF, absent de HX)
 ! pcteam_cd79/Mekka Symposium 2k2/1/adrenalin.zip | quitte seul sans image (0 capture) ; cause non trouvée (2026-12-07) ; DSOUND/DINPUT8 manquants corrigés dans le source HX (b3b907d), publiés en .32 (2026-12-07)
 ! pcteam_cd79/Mekka Symposium 2k2/2/easteregg_rc1_20020329.zip | Win32 Direct3D 7 : QueryInterface(IID_IDirect3D7) refusé, le programme déréférence F000000x (C0000005) ; pas de Direct3D sous HX (2026-12-07)
 ! pcteam_cd79/Mekka Symposium 2k2/3/fr-020.zip | quitte seul sans image (0 capture) ; cause non trouvée (2026-12-07) ; DSOUND/DINPUT8 manquants corrigés dans le source HX (b3b907d), publiés en .32 (2026-12-07)

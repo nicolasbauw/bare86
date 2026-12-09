@@ -95,6 +95,11 @@ Règles : un point repoussé s'ajoute ICI (plus dans une section du SUIVI) ; un 
   les forks .40–.44 : mdl-entropy (CD 65, 1 → 64 scènes), poetry (CD 65, 0 → 71), aaeop (CD 67, 2 → 84), recycled (CD 72,
   1 → 128), 3pmlived (CD 77, 1 → 107), dxm_chipgoa (CD 82) ; kassiopeia avance (6 scènes, partielle) ; dossiers CD 59, 65,
   67, 72, 77, 82, 83 recomposés (sauvegardes `.bak-20261209b`), lignes `!` retirées de `docs/scope-cd.txt`. Aucun recul.
+- **En-tête PE dans l'en-tête MZ** (e_lfanew = 0Ch, packers d'intros 64K ; 2026-12-09) : Bare86 les prenait pour des
+  programmes DOS (« DOS error 0Bh ») ; reconnus maintenant (`is_win32`, test `pe_header_inside_mz_header`). **love (CD 64)
+  réglée** (59 scènes). fresnel2 (CD 65) : SSE sans CPUID (décision du 2026-11-17 : Pentium MMX gardé, `--cpu` en option
+  seulement si besoin) et fenêtre 0x0 (boîte de réglages virtuelle de HX). fr-minus-04 (CD 78) : `OleLoadPicture` (ordinal
+  418 d'OLEAUT32) absent de HX.
 - **n_brain : réglée** (2026-12-09) : `survey` 136 scènes, `tryitem` 29 captures distinctes en 60 s, sans plantage (son
   exception C++ relève sans doute du correctif de HX .43) ; `scan-cd54` recomposé.
 - **`--ddraw` : détection à l'exécution : FAITE (HX .36, 2026-12-07)** : la DDRAW de HX signale un refus de `QueryInterface` (port E4h) ; Bare86 relance avec wine9x et mémorise l'empreinte (`ddraw-wine.txt`). Vérifié sur genesis et 142 démos Win32 (aucune relance à tort).
