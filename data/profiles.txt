@@ -701,7 +701,7 @@
 61472 412addcae9ded683 --mips 200 # intro.exe — dma_acce.zip (conference7007, sceneorg_cd61)
 64939 cbc3b890e9d5bd15 --mips 200 --gus # intro.exe — havoc_by.zip (DreamHack98, PC Team 42)
 100655 a755045603c79a9c --mips 200 --gus # intro.exe — in64.zip (tg98, PC Team 36)
-75040 d70981049d82de5b --mips 200 --gus # intro.exe — junky_text_intro.zip (remedy00, PC Team 60)
+75040 d70981049d82de5b --mips 200 # intro.exe — junky_text_intro.zip (remedy00, PC Team 60)
 64530 3343fa65a591330f --mips 200 --dpmi # intro.exe — kolmannen_valtakunnan_salaisuus_by_jumalauta.zip (Lobotomia, PC Team 64)
 64512 889203d45313d52e --mips 200 # intro.exe — meaning-of-tapahtumah.zip (tapahtumah5, sceneorg_cd61)
 65472 9df3afda5dfb18bd --mips 200 --gus # intro.exe — TRANS.ZIP (COMPUS~1, PC Team 32)
