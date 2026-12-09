@@ -134,7 +134,7 @@ Règles : un point repoussé s'ajoute ICI (plus dans une section du SUIVI) ; un 
   blocc_final : défaut, pas attente) ; calcul interprété (bul_x, CMY_ODON). Palette (3C8h/3C9h) : écartée, en moyenne comme en pic
   (2026-12-09) : compte seconde par seconde sur 32 démos (pic de CPU haut et moyenne basse, et les plus gros écrivains de
   palette) : jusqu'à 667 000 écritures/s (EDEN), presque toutes servies en rafale (≤ 132 sorties KVM/s), à ≤ 0,37 cœur dans
-  ces secondes-là ; les secondes chaudes ne tombent pas sur les fondus (newwoman, RT_CNTDW : changement de scène voisin). `smokesom` : erreur de chemin de `survey.py` (Errno 22) sur le disque externe.
+  ces secondes-là ; les secondes chaudes ne tombent pas sur les fondus (newwoman, RT_CNTDW : changement de scène voisin). `smokesom` : l'erreur de `survey.py` (Errno 22 : nom en octets bruts refusé par le disque externe) est réglée par un repli en UTF-8 ; reste son écran noir connu (`docs/scope-cd.txt`).
 - **Catalogue des résultats** (`catalogue.jsonl`) et site de captures (non décidé). → SUIVI, « Catalogue des résultats ».
 - **Régénérer `data/profiles.txt`** (`tools/make-profiles.py`) après chaque CD ; profils de `scan-une-scene2` non
   reportés.

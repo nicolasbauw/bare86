@@ -703,7 +703,12 @@ def run_prep(prep, root, args):
             for dirpath, _, files in os.walk(root):
                 for f in files:
                     if f == r["from"]:
-                        os.rename(os.path.join(dirpath, f), os.path.join(os.fsencode(dirpath), bytes.fromhex(r["to_hex"])))
+                        try:
+                            os.rename(os.path.join(dirpath, f), os.path.join(os.fsencode(dirpath), bytes.fromhex(r["to_hex"])))
+                        except OSError:
+                            # Disque externe (exFAT) : octets bruts refusés (EINVAL, smokesom). Nom en UTF-8 : Bare86 le présente
+                            # en CP1252 au programme Windows qui le demande ainsi.
+                            os.rename(os.path.join(dirpath, f), os.path.join(dirpath, bytes.fromhex(r["to_hex"]).decode("cp1252")))
         for w in step.get("write", []):  # {"file": nom, "hex": octets} : fichier créé dans le dossier de travail (ex. EASY.COM = MOV AX,4C00h / INT 21h)
             with open(os.path.join(root, w["file"]), "wb") as fh:
                 fh.write(bytes.fromhex(w["hex"]))
