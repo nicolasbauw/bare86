@@ -126,9 +126,14 @@ Règles : un point repoussé s'ajoute ICI (plus dans une section du SUIVI) ; un 
   2026-12-09 : 42 chaudes de tous les `scan-cd*` profilées (`scan-cpu-2026-12-09/cpu-profiles.jsonl`). Corrigé : attente par
   INT 21h AH=0Bh/06h/4400h endormie (a9db874 : DRAGON, AQUA, Venom) ; minuteries GUS sans IRQ qui écourtaient tous les sommeils
   (dc9c017 : Markku ×2, dracula, soepkip3, ≈ 0,85 → 0,23 cœur). Non-régression sur 70 démos (`nr-idle-2026-12-09.txt`,
-  `scan-nr-idle-avant/apres/gus`) : CPU moyen 0,436 → 0,396, aucun recul. Reste : scrutation de 060h (TMDC2 AD_BAD), 24Ch
-  (junky_text_intro), 3C4h (PLB_BORN), 021h (RT_ALIEN, RT_CORIN) ; boucles d'INT 06h (X-FILE2, mushca, blocc_final : défaut,
-  pas attente) ; calcul interprété (bul_x, CMY_ODON). `smokesom` : erreur de chemin de `survey.py` (Errno 22) sur le disque externe.
+  `scan-nr-idle-avant/apres/gus`) : CPU moyen 0,436 → 0,396, aucun recul. Puis lecture du port clavier 60h en boucle
+  endormie (AD_BAD 0,87 → 0,37, PLS_BLC 0,72 → 0,34, EDEN 0,73 → 0,21) ; junky_text_intro passée en SB (`--no-gus` : sans SB
+  elle attendait sans fin le DSP en 24Ch, sans musique ; 0,93 → 0,06) ; `scan-nr-idle-kbd` : 0,396 → 0,362, aucun recul
+  (acid : variance, sommeil jamais déclenché). Écartés (calcul, pas attente) : PLB_BORN (plan VGA changé à chaque colonne en
+  mode X, 3C4h), RT_ALIEN/RT_CORIN (021h dans le gestionnaire d'IRQ de la GUS). Reste : boucles d'INT 06h (X-FILE2, mushca,
+  blocc_final : défaut, pas attente) ; calcul interprété (bul_x, CMY_ODON). Palette (3C8h/3C9h) : négligeable en moyenne sur 40 s (dracula
+  ≈ 2 400 sorties/s au plus), mais un fondu peut peser EN PIC : chercher les démos à `cpu_peak` haut et moyenne basse, compter
+  les sorties 3C8h/3C9h seconde par seconde, voir si les pics tombent sur les fondus (et pourquoi ils échappent aux rafales). `smokesom` : erreur de chemin de `survey.py` (Errno 22) sur le disque externe.
 - **Catalogue des résultats** (`catalogue.jsonl`) et site de captures (non décidé). → SUIVI, « Catalogue des résultats ».
 - **Régénérer `data/profiles.txt`** (`tools/make-profiles.py`) après chaque CD ; profils de `scan-une-scene2` non
   reportés.
