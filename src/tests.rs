@@ -316,6 +316,19 @@ fn key_status_loop_sleeps() {
     assert!(cpu / wall < 0.5, "la boucle INT 21h AH=0Bh occupe {:.2} cœur ({cpu:.2} s en {wall:.2} s)", cpu / wall);
 }
 
+/// Attente d'Échap par lecture du port 60h en boucle : endormie (elle tenait un cœur), et la touche arrive quand même.
+#[test]
+fn keyboard_port_loop_sleeps() {
+    let cfg = Config { extended_kb: 15 * 1024, ..Config::default() };
+    let (mut pc, _) = machine_with_input(&cfg, program!("idle60"), &[InputEvent::Wait(1500), InputEvent::Key(0x01), InputEvent::Key(0x81)]);
+    let (cpu0, t0) = (thread_cpu_seconds(), std::time::Instant::now());
+    let code = pc.run().expect("exécution");
+    let (cpu, wall) = (thread_cpu_seconds() - cpu0, t0.elapsed().as_secs_f64());
+    assert_eq!(code, 0);
+    assert!(wall > 1.2 && wall < 5.0, "durée {wall:.2} s : la touche n'est pas arrivée à temps");
+    assert!(cpu / wall < 0.5, "la lecture du port 60h en boucle occupe {:.2} cœur ({cpu:.2} s en {wall:.2} s)", cpu / wall);
+}
+
 /// Critère de l'étape 2 : programme C Open Watcom (c/tests/textdemo.c,
 /// compilé par c/build.sh) ; écran texte par INT 10h, printf, getch.
 #[test]

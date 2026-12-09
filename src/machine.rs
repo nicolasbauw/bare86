@@ -450,6 +450,7 @@ pub struct Stats {
     pub pit_yields: u64,
     /// Sommeils jusqu'au blanc vertical pendant une attente sur 3DAh.
     pub vga_yields: u64,
+    pub kbd_yields: u64,
     /// Sommeils pendant une attente active sans sortie (`Pc::spin_check`).
     pub spin_sleeps: u64,
     /// Sorties servies par le chemin court (registres de plans).
@@ -508,6 +509,7 @@ impl std::fmt::Debug for Stats {
             .field("burst_ports", &self.burst_ports)
             .field("pit_yields", &self.pit_yields)
             .field("vga_yields", &self.vga_yields)
+            .field("kbd_yields", &self.kbd_yields)
             .field("spin_sleeps", &self.spin_sleeps)
             .field("fast_exits", &self.fast_exits)
             .field("plane_exits", &self.plane_exits)
@@ -641,6 +643,7 @@ pub struct Pc<B: Backend = KvmVm> {
     /// Scrutation du registre d'état VGA sans autre écriture sur un port :
     /// début de la série et dernière lecture.
     vga_polls: Option<(Instant, Instant)>,
+    kbd_polls: Option<(Instant, Instant)>,
     /// Sondes d'attente active encore permises après un échec (`spin_check`).
     spin_retries: u32,
     /// Échéance pour laquelle le réveil ponctuel est armé (`Heartbeat::wake_in`).
@@ -910,6 +913,7 @@ impl<B: Backend> Pc<B> {
             pit_polls: None,
             pit_yield: cfg.pit_yield,
             vga_polls: None,
+            kbd_polls: None,
             spin_retries: 0,
             wake_armed: None,
             fast_next: false,
@@ -1781,6 +1785,15 @@ impl<B: Backend> Pc<B> {
                     {
                         self.stats.vga_yields += 1;
                     }
+                    if port == 0x60
+                        && Self::kbd_poll(
+                            &mut self.kbd_polls,
+                            self.keys.is_empty() && self.kbc.borrow().is_empty(),
+                            next_timer_irq(&self.pit, &self.rtc, self.gus.as_ref()),
+                        )
+                    {
+                        self.stats.kbd_yields += 1;
+                    }
                     self.io.read(port, size, data);
                     port_burst = data.len() == usize::from(size) && self.io.starts_burst(port);
                 }
@@ -2415,6 +2428,35 @@ impl<B: Backend> Pc<B> {
             }
             if d >= PIT_POLL_SLEEP {
                 crate::timer::sleep_until(now + d);
+                slept = true;
+            }
+        }
+        *polls = Some((start, Instant::now()));
+        slept
+    }
+
+    /// Lecture du port clavier (60h) en boucle sans octet en attente : attente d'une touche par le matériel, la démo tournant
+    /// dans ses interruptions (TMDC2 AD_BAD : Échap guetté ainsi, un cœur entier). Au-delà de 20 ms de lectures rapprochées
+    /// (moins de 1 ms entre deux), chaque lecture cède jusqu'à 1 ms à l'hôte, sans dépasser la prochaine IRQ d'horloge. Un jeu
+    /// qui lit 60h une fois par image, ou dans son gestionnaire d'IRQ 1, n'est pas concerné.
+    fn kbd_poll(polls: &mut Option<(Instant, Instant)>, idle: bool, next_irq: Option<Instant>) -> bool {
+        let now = Instant::now();
+        if !idle {
+            *polls = None;
+            return false;
+        }
+        let start = match *polls {
+            Some((start, last)) if now - last < Duration::from_millis(1) => start,
+            _ => now,
+        };
+        let mut slept = false;
+        if now - start > Duration::from_millis(20) {
+            let mut until = now + Duration::from_millis(1);
+            if let Some(irq) = next_irq {
+                until = until.min(irq);
+            }
+            if until >= now + PIT_POLL_SLEEP {
+                crate::timer::sleep_until(until);
                 slept = true;
             }
         }
