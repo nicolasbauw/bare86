@@ -1,7 +1,7 @@
 # Bare86 — points ouverts et correctifs repoussés
 
 Liste centrale (ouverte le 2026-12-04, à la demande de l'utilisateur) de ce qui reste à faire, dispersé jusqu'ici dans
-`SUIVI-RECHERCHE-DEMOS.md` (« SUIVI »), `docs/JOURNAL.md` (« JOURNAL »), `docs/scope-cd.txt` (lignes `!`) et les
+`docs/SUIVI-RECHERCHE-DEMOS.md` (« SUIVI »), `docs/JOURNAL.md` (« JOURNAL »), `docs/scope-cd.txt` (lignes `!`) et les
 `todo-cdNN.txt` des dossiers `scan-cdNN/`. Une ligne par point : symptôme, piste, renvoi vers la source (chercher le
 nom de la démo ou le titre de section cité). Le détail reste dans la source ; ici on ne garde que l'état.
 

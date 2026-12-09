@@ -1,6 +1,6 @@
 # Passage de relais (session Sonnet → Opus) — 2026-12-07
 
-Lire d'abord : `~/.claude/CLAUDE.md` (règles de commit), la mémoire (`MEMORY.md`), `A-FAIRE.md` (tout ce qui est ouvert),
+Lire d'abord : `~/.claude/CLAUDE.md` (règles de commit), la mémoire (`MEMORY.md`), `docs/A-FAIRE.md` (tout ce qui est ouvert),
 `docs/scope-cd.txt` (périmètre + défauts connus), puis ce fichier. Dernier commit au moment de l'écriture : `7b7bd43`
 (bare86, local, **jamais poussé**) ; HX : `b3b907d`, tag et release `v2.24-bare86.32` **publiés**.
 
@@ -12,7 +12,7 @@ Lire d'abord : `~/.claude/CLAUDE.md` (règles de commit), la mémoire (`MEMORY.m
 - Travaux longs : toujours sous `systemd-inhibit --what=sleep:idle` (sinon la veille coupe le balayage). 4 tâches en parallèle sont acceptables.
 - Action sortante (push, release, publication) : demander d'abord, sauf accord explicite donné pour cet objet.
   Accord donné le 2026-12-07 : publier la release HX .32 (fait). Rien d'autre n'est poussé : ni `bare86`, ni une release Bare86.
-- Ne pas s'acharner : si un défaut est trop complexe, le noter (`!` + A-FAIRE.md) et passer au suivant.
+- Ne pas s'acharner : si un défaut est trop complexe, le noter (`!` + docs/A-FAIRE.md) et passer au suivant.
 - `pkill -f` tue son propre shell : utiliser `pgrep -x python3` / `pkill -x bare86`. Pas de `sleep N` enchaîné ; boucles `for … sleep 10` ≤ 590 s.
 - Recherche de démo « aux cochons », vidéos, enregistrements : sur le disque externe, pas le disque interne.
 
@@ -46,7 +46,7 @@ Lire d'abord : `~/.claude/CLAUDE.md` (règles de commit), la mémoire (`MEMORY.m
   - Direct3D 8 (farbrausch…) : à vérifier démo par démo avec `--ddraw wine`.
   - OpenPTC 1.x (obs_haet, esanssi, cdx_zelig, tac2) ; PMODE/W + MIDAS/VESA (kml_strb, breeze : « Precalculations » se fige) ;
     écrans noirs OpenGL (kasparov : fonctions GL non implémentées) ; plantages C0000005/C000001D ; archives tronquées (Risa, nn97_64k).
-  - Pistes détaillées des écrans noirs (tac2, kasparov) : fin de `A-FAIRE.md`.
+  - Pistes détaillées des écrans noirs (tac2, kasparov) : fin de `docs/A-FAIRE.md`.
 - Régression ancienne à chercher : **kfresnel_final (CD 64)** 71 scènes au premier scan puis 1 scène partout depuis `scan-win7reg` (bissecter les .2x du fork).
 
 ## Ce que je ferais ensuite (ordre proposé)

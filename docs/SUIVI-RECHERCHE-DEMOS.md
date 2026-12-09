@@ -1425,4 +1425,4 @@ korruptio et wamma « hei lopeta » (PMODE/W, triple faute après « parts ») ;
 - **Outillage ajouté** : `BARE86_DUMP=adresse:longueur,…` (hexadécimal, adresses linéaires) imprime de la mémoire invitée dans le rapport de `--limit` ; `BARE86_PROFILE_IP=1` (déjà là) et `BARE86_WATCH=lin` donnent le profil d'adresses et les changements de variable (ex. `g_hCurThread`). Chaîne de débogage HX hors du dépôt : `tools/hx-build/build-dkrnl32-debug.sh DIR` et une copie de `~/.local/share/bare86` passée par `XDG_DATA_HOME` ; WINMM de débogage = `build-linux/build-winmm.sh` du fork avec `-D_DEBUG`, le remplacement de `@trace` et `dbgstub.asm` (voir `dll-build-debug.sh`). Piège : les journaux de débogage ralentissent tant le chargement que le déroulement n'est plus comparable.
 
 ## Correctifs à faire plus tard
-Liste déplacée le 2026-12-04 dans **`A-FAIRE.md`** (racine du dépôt), qui centralise tous les points ouverts et repoussés ; y ajouter les nouveaux cas.
+Liste déplacée le 2026-12-04 dans **`docs/A-FAIRE.md`** (racine du dépôt jusqu'au 2026-12-09), qui centralise tous les points ouverts et repoussés ; y ajouter les nouveaux cas.
