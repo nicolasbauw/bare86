@@ -100,6 +100,18 @@ Règles : un point repoussé s'ajoute ICI (plus dans une section du SUIVI) ; un 
   index non initialisé quand sa scène de texte dure plus de 5 étapes (compteur par image, fin de scène par
   `FSOUND_Stream_GetTime`) ; course de temps de la démo, aucun lien trouvé avec le tas.
   Survey refaite le 2026-12-10 (`scan-timeloss45` : 38 scènes, sortie normale), dossier `scan-cd65` recomposé.
+- **HX .46 (2026-12-10)** : `GetVersion` de DKRNL32 renvoyait 80000004h, que les programmes lisent comme Win32s (bit 30 nul) ;
+  il renvoie C0000004h comme Windows 9x (README du fork, item 52). **CTSLRW95 (CD 22)** passe ce contrôle et montre son
+  premier écran (couleurs fausses), puis se fige : défaut connu. A/B 20 démos (`scan-nr-ver-old/new`) : aucun écart hors
+  flt-r0x (plantage intermittent connu, du côté de l'ancienne). Runtime réel mis à jour seul (vérifié).
+- **glide2x de Bare86 (2026-12-10)** : `grLfbReadRegion` et `grLfbWriteRegion` ajoutées (par le verrou du LFB) : le
+  pilote OpenGL Mesa pour 3dfx s'en sert. STARSYST (CD 34) tourne (simulateur, exclu) ; MADCOW (CD 36) se charge mais ne
+  fait aucun échange (défaut connu) ; warpglid (CD 34) : 1 759 échanges, image noire (défaut connu).
+- **Restes des CD 21-53 instruits (2026-12-10)** : SATURNE (F2, 44 scènes), XTC!PART et XTC_ASS (sans la touche `y` qui
+  les faisait quitter : 22 et 27 scènes), spussy de tg98/3dfx.zip (vrai DOS/4GW, 58 scènes), DX Project (souris) ;
+  défauts connus : ARKHAM (IRQ 0 de la démo jamais installée, IF=0), CTSLRW95, MADCOW, warpglid, ATMOZ2, CLEANER ;
+  exclus : music disks, diaporamas, jeu, simulateur, éditeur D3D, intro 4K, intros Amiga. `cdscan --cds 21-83 --todo` :
+  plus rien à instruire.
 - **En-tête PE dans l'en-tête MZ** (e_lfanew = 0Ch, packers d'intros 64K ; 2026-12-09) : Bare86 les prenait pour des
   programmes DOS (« DOS error 0Bh ») ; reconnus maintenant (`is_win32`, test `pe_header_inside_mz_header`). **love (CD 64)
   réglée** (59 scènes). fresnel2 (CD 65) : SSE sans CPUID (décision du 2026-11-17 : Pentium MMX gardé, `--cpu` en option
@@ -114,7 +126,7 @@ Règles : un point repoussé s'ajoute ICI (plus dans une section du SUIVI) ; un 
   rendu avant des messages postés plus tôt ; VBO agrandi qui change d'adresse ; `DrawIcon` ne dessine rien.
 - **DLL absentes restantes** : msvcp50, msvcrt40, mfc40, dplayx, glide3x (virhe), RPCRT4 (weediz), `uiconsoles.dll`
   (tommy) ; Java de Microsoft (do_zen) hors de portée. `ChooseColorA`, ordinal 0x1A2 d'OLEAUT32 (une démo chacun).
-- **Après publication** : release de Bare86 (aucune encore ; le runtime pointe vers HX .44). Pas de PR vers l'amont
+- **Après publication** : release de Bare86 (aucune encore ; le runtime pointe vers HX .46). Pas de PR vers l'amont
   (HX, wine9x) : décision de l'utilisateur (2026-12-08). README : support Win32 décrit, liste des fichiers du fork à
   jour (2026-12-09).
 

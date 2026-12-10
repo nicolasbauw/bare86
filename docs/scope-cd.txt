@@ -289,3 +289,4 @@
 ! pcteam_cd30/DST97/DEMO/ATMOZ2.ZIP | menu de cartes de Credex PI-mode aux chiffres corrompus ; touches 0, 2-6, 8, 9 → INT 6Ch AX=0005 non géré, touche 1 → PAS « autodetection failure » (revue du 2026-12-05 ; inchangé le 2026-12-10)
 ! pcteam_cd33/NETZON~1/IN64K/CLEANER.ZIP | même diaporama que pcteam_cd29/NETZONE/64KO/CLEANER.ZIP : bloqué sur le logo Fire Dream (voir cette règle)
 ! pcteam_cd32/NEITHE~1/64K/NN97_64K.ZIP | défaut du CD : fichier vide (0 octet) ; la copie complète NEITHE~1/NN97_64K.ZIP est balayée à part (2026-12-10)
+! pcteam_cd22/CTSLRW95 | « Lasse Rebong » (Win32, 1996) : refusait de tourner (GetVersion de HX pris pour Win32s) ; réglé dans HX .46, la fenêtre de l'intro montre « Presented first at The Party 6 » (couleurs fausses) puis l'image se fige ; avec --ddraw wine : rien (2026-12-10)
