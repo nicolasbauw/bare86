@@ -10,6 +10,9 @@
 # Exclus : jingles (lecteur de MOD GUS + écran de texte fixe, ~90 s) et non des démos à effets (décision du 2026-11-30)
 - pcteam_cd29/ANTIQ297/DEMOS/ARC-DEMO.ZIP   # PELSKA : « MoDPLaYa eNDJiNN By KiSPaL.Ya », DATA001.DAT = module
 - pcteam_cd29/ANTIQ297/64KO/ARC-64K.ZIP     # SHAIZA : même nature ; l'autre exécutable #PITRLZ# est la publicité connue
+- pcteam_cd27/WIR97/INVIT/DREAMSCD.ZIP   # dossier d'information texte du « Dreams Scene CD-ROM » (Imphobia), aucun exécutable (2026-12-10)
+- pcteam_cd31/DH97/IN64/AZULI.ZIP   # intro Amiga (Mystic) : MST-AZL.EXE est un exécutable AmigaOS (2026-12-10)
+- pcteam_cd31/DH97/IN64/HENRIQUE.ZIP   # intro Amiga (Limited Edition) : LED-HENR.EXE est un exécutable AmigaOS (2026-12-10)
 # CD 28
 + pcteam_cd28/CYCLONE
 + pcteam_cd28/SATURNE

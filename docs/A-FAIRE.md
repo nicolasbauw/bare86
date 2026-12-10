@@ -62,13 +62,11 @@ Règles : un point repoussé s'ajoute ICI (plus dans une section du SUIVI) ; un 
 - **stars** (Lobotomia, CD 64) : `dkrnl32: exception C000001D` (instruction illégale) : ne se reproduit plus (2026-12-09 :
   3 lancements de 60 s sans exception ; meilleur passage du dossier CD : 34 scènes).
 - **flush** : « Simm has caused an illegal exception » vers 86 s. → SUIVI, « Chantier Direct3D » (non-régression).
-- **DINPUT8** absente (2 démos) ; **DirectSoundCreate8** absente (pirtual). → SUIVI, « Les 21 sorties muettes ».
-- **Sorties muettes / plantages non élucidés** : 3s-h3o (quitte après `ChangeDisplaySettings`), cnf-style (C0000005
-  dans DKRNL32), oror-faded (écran d'accueil MFC sans bouton), scwarzbild et plastorama2000 (gestionnaire SEH à 0xE3),
-  level2 (« not a valid 3D Studio r4 mesh »), solids (C0000005 à +E047), bh-02 (assertion `_filbuf.c`, noms « ä »),
-  paradox2001 `604.exe` (écran noir), jx_exinf (noir avec notre DUSER32 : contrôles de la boîte de réglages ?),
-  rzr-mind (DirectDraw par `LoadLibrary`, reste sur le bureau), newgen_backthen (rappel Zxx de FMOD jamais appelé),
-  07-6thjune (`fmod.dll+2182A`), houston/… à revoir. → SUIVI, sections « Chantier Windows ».
+- **DINPUT8 / DirectSoundCreate8** : faits (HX .32) ; pirtual (pirtuaalitodellisuus, CD 73) réglée (`--ddraw wine`, 62 scènes).
+- **Sorties muettes / plantages non élucidés** (relu le 2026-12-10 contre les lignes `!` de `docs/scope-cd.txt`) : restent
+  oror-faded (écran d'accueil MFC, clic hors fenêtre), plastorama2000 (écran noir), solids (C0000005 à +E047),
+  paradox2001 `604.exe` (D3DRM, erreur 87), lbt, adrenalin, fr-020 (quittent sans image). Réglés depuis : 3s-h3o,
+  cnf-style, bh-02, rzr-mind, newgen_backthen ; scwarzbild, level2, jx_exinf, 07-6thjune, houston n'ont plus de défaut.
 - **CD 35 / CD 34** : Venom 3dfx Demo (voir plus haut), warpglid (noir). entry038 réglée ; les démos IXALANCE sont
   sans intérêt (décision du 2026-12-05). → `docs/scope-cd.txt`, SUIVI « CD 35 terminé ».
 - **Win32 à une scène du CD 51 (scene.org)** : 23 démos (ai_origi, randomruk, ast-beta, china, p2501…). → SUIVI,
