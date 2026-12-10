@@ -188,6 +188,11 @@
 - pcteam_cd26/HYPE97/OBT!ANSI   # art ANSI
 - pcteam_cd21/REALTECH/RT_FLMAX   # flIMAX : lecteur de FLI/FLC, pas une démo
 - pcteam_cd21/REALTECH/RT_SUN13   # SR32 : jeu (shoot'em up Realtech), pas une démo
+- pcteam_cd21/REALTECH/RT_AGEST   # « Age of Stars » : music disk (Fairnight), pas une démo (2026-12-10)
+- pcteam_cd21/REALTECH/RT_ANART   # « Anartist » : diaporama VGA de GUEN (2026-12-10)
+- pcteam_cd21/REALTECH/RT_ASM95   # « Assembly'95 Report » : 30 photos de la party (2026-12-10)
+- pcteam_cd21/REALTECH/RT_PUI4   # Puissance 4 : jeu (projet d'école), pas une démo (2026-12-10)
+- pcteam_cd21/REALTECH/RT_WOMEN   # « Women » : diaporama n° 2 de GUEN (2026-12-10)
 ! pcteam_cd21/REALTECH/RT_DIMEN | DIM (Realtech, PMODE/W) : « .RES file cannot be found » ; il ouvre « C:\\ » au lieu de DIM.RES (INT 21h AH=3Dh renvoie 5), cause non trouvée ; sans --dpmi (2026-12-06)
 ! pcteam_cd21/PARTY96/X-FILE2 | intro XMS (« pas de V86 », GUS seule) : INT 03h et INT 06h (opcode invalide) non gérés, écran noir ; -nosound sans effet (2026-12-06)
 ! pcteam_cd24/JUHLA4/AAMUPANO | gag en mode texte (« Mikä vittu tää on? Mä haluun pois! ») qui s'arrête après 2 écrans ; des LBM sont fournis mais jamais affichés (2026-12-06)

@@ -22,7 +22,7 @@ Lire d'abord : `~/.claude/CLAUDE.md` (règles de commit), la mémoire (`MEMORY.m
 - `tools/cdscan.py --pc "$PC" --cds A-B --compose --todo` : compose `scan-cdNN/` (résultats, planches, COMPARAISON.md, todo) depuis tous les
   `scan*/` et liste ce qui reste « à instruire ». Un élément est correct s'il a assez de scènes, ou une ligne `!` (défaut connu), `~` (doublon/variante), `-` (exclu).
 - `tools/survey.py --src "$PC/dos-demos" --out "$PC/scan-XXX" --items LISTE --full --limit 240 --every 3 --idle 90 --probe 25 --jobs 4 --win32 --dll-pack "$PC/runtime-pack" --profiles "$PC/profiles.json"` : balayage. Note : `--limit` n'est pas respecté avec `--full` pour les démos longues (900 s).
-- `tools/tryitem.py ITEM --dll-pack … --secs N --every N --opts "…" --keys '{wait:4000}n{wait:900000}' --out DIR` : essai unique (n'applique PAS le `prep` des profils).
+- `tools/tryitem.py ITEM --dll-pack … --secs N --every N --opts "…" --keys '{wait:4000}n{wait:900000}' --out DIR` : essai unique (n'applique PAS le `prep` des profils). Affiche 1 500 caractères de sortie au plus ; journal complet dans `DIR/run.log` (2026-12-10). `--opts=--gus` (avec `=`) pour une seule option commençant par `-`.
 - `tools/make-profiles.py --pc "$PC" --min-scenes 1 > data/profiles.txt` : à régénérer par lot (profils embarqués par empreinte).
 - Profil (`profiles.json`) : `keys`, `opts` (liste de jetons : `["--ddraw","wine"]`), `idle`, `note`, `probe` (écrit par survey), `prep`.
 - Runtimes HX de test : `~/Dev/hx-build/xdg-fix` (HX avec les DLL .32), `xdg-debug` (traces `hxstderr.log`), `xdg-old` (ancien DSOUND, A/B).

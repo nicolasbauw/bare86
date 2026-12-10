@@ -62,7 +62,11 @@ def main():
            "--keys", a.keys, "--screen"] + a.opts.split() + [os.path.basename(exe)]
     p = subprocess.run(cmd, cwd=os.path.dirname(exe), stdin=subprocess.DEVNULL, capture_output=True, text=True, errors="replace")
     text = (p.stdout + p.stderr)
-    print("\n".join(l for l in text.splitlines() if l.strip() and not l.startswith(("EAX", "ES=", "F000", "Stats")))[:1500])
+    log = os.path.join(a.out, "run.log")
+    with open(log, "w") as f:
+        f.write(text)
+    short = "\n".join(l for l in text.splitlines() if l.strip() and not l.startswith(("EAX", "ES=", "F000", "Stats")))
+    print(short[:1500] + (f"\n[… sortie coupée : journal complet dans {log}]" if len(short) > 1500 else ""))
     pics = sorted(f for f in os.listdir(shots) if f.endswith(".png") and f != "f.png")
     print(len(pics), "captures,", len({subprocess.run(["md5sum", os.path.join(shots, f)], capture_output=True, text=True).stdout.split()[0] for f in pics}), "distinctes")
     if pics:
