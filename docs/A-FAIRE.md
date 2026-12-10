@@ -100,8 +100,7 @@ Règles : un point repoussé s'ajoute ICI (plus dans une section du SUIVI) ; un 
   À surveiller : **sprite (CD 62)** plante parfois (≈ 1 fois sur 4, vu 3 fois avec .45, jamais avec .44 sur ~11 passes) :
   index non initialisé quand sa scène de texte dure plus de 5 étapes (compteur par image, fin de scène par
   `FSOUND_Stream_GetTime`) ; course de temps de la démo, aucun lien trouvé avec le tas.
-  **Reste à faire** : relancer la survey de timeloss et recomposer `scan-cd65` (`cdscan.py --cds 65 --compose`) quand le
-  Seagate est branché (fait pour le CD 64 avec love).
+  Survey refaite le 2026-12-10 (`scan-timeloss45` : 38 scènes, sortie normale), dossier `scan-cd65` recomposé.
 - **En-tête PE dans l'en-tête MZ** (e_lfanew = 0Ch, packers d'intros 64K ; 2026-12-09) : Bare86 les prenait pour des
   programmes DOS (« DOS error 0Bh ») ; reconnus maintenant (`is_win32`, test `pe_header_inside_mz_header`). **love (CD 64)
   réglée** (59 scènes). fresnel2 (CD 65) : SSE sans CPUID (décision du 2026-11-17 : Pentium MMX gardé, `--cpu` en option
