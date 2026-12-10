@@ -1426,3 +1426,33 @@ korruptio et wamma « hei lopeta » (PMODE/W, triple faute après « parts ») ;
 
 ## Correctifs à faire plus tard
 Liste déplacée le 2026-12-04 dans **`docs/A-FAIRE.md`** (racine du dépôt jusqu'au 2026-12-09), qui centralise tous les points ouverts et repoussés ; y ajouter les nouveaux cas.
+
+## Revue des intros 64K (2026-12-10) — décision de l'utilisateur : priorité aux démos DOS
+- **Outil** : `tools/intro-audit.py --pc "$PC" [--cds 21-83] [--scans scan-sceneorg-cd51,…]` : pour chaque intro (dossiers
+  `64`/`intro`, hors 4K), part des captures noires et en mode texte ; tableau dans `CD PC Team/audit/intros-64k-*.tsv`.
+  Attention : « texte » ne veut pas dire « écran de configuration » : beaucoup d'intros 64K de 1997 sont en mode texte
+  (Evelu, Aztex, WIPE_N64, NN97). Les planches de revue (4 captures par intro) ont été regardées une à une.
+- **CD 21-83 (173 intros DOS)** : toutes montrent leurs effets, sauf les défauts déjà connus (CLEANER, reflex, junky,
+  korruptio, hunaja…) et **MELONI (CD 28 et 32) : réglée** : « Sound (y/n)? » ; le sondage de touches avait retenu
+  Entrée (= non) parce que l'intro saute alors à un « THE END – USE A SOUNDCARD STUPID!! » animé qui comptait plus de
+  scènes (288) que la vraie intro (29) ; profil `y`, résultat épinglé par la nouvelle règle `=` de `scope-cd.txt`
+  (`cdscan` retient sinon le résultat le plus long). Publicité ACE BBS (`#pitrlz#`) : 3 doublons de plus notés `~`.
+- **scene.org (CD 51, 61, 76)** : 103 intros DOS ; planches revues ; 22 faibles rebalayées (`scan-64k-sceneorg`), puis
+  instruites (`scan-64k-sceneorg2`, `scan-64k-ijk`) :
+  * **réglées** : ponies (5 menus GUS → 4 scènes, intro gag), all_supr (port GUS en décimal : 576 → 55 scènes),
+    un_feels (lecteur ASS : port GUS figé à 220h → `--gus-base 220`, mode 16 bpp → 53), camp_log / cmp_lgs (40),
+    ethik_by / ethik_v2 / h-ethik (vrai DOS/4GW → 54-55), ijk-eyes (Sound Blaster → 11), batchtro (`cmd` batchtro.bat) ;
+    rc-fuck, refuck, u7art, winfall, scroller : correctes (intros gag) ;
+  * **Camp Logrus : course au port 60h** : le menu lit la touche par INT 16h AH=00h (rendu dès l'appui), puis chaque
+    image lit le port 60h et s'arrête sur tout code d'appui (< 64h) : le relâchement n'arrive que 40 ms plus tard
+    (`KEY_HOLD`). Contournement par script : taper le choix AVANT le menu (frappe anticipée : `2{wait:900000}`), le port
+    60h contient alors le relâchement. Même comportement probable sur une vraie machine : pas un défaut de Bare86.
+    Le message « fuck you and your tv. » est la sortie normale de l'intro, pas un refus ;
+  * **outil** : `survey.py` retirait `--no-gus` des options du profil (il n'enlevait que `--gus` de la commande) ; le
+    profil intégré à Bare86 remettait la GUS (ijk-eyes) : `--no-gus` est maintenant transmis ;
+  * **exclus** : jkf (intro 4K de 3 765 octets), the_lege et wr(evil) (contenu pornographique, comme les deux du CD 51) ;
+    « pas d'exécutable » vérifiés : Amiga, Java, OS/2, Linux, image : légitimes ;
+  * **restent** (lignes `!`) : dallas et kmonofnl (même petit extendeur LE, « Protected mode stub and extender v1.0 » :
+    hôte DPMI requis, faute de page à 1 Mo dans le LFB en 640×480×32), mabinogi (calcul x87 sans fin), contrast
+    (`AION.DAT` absent de l'archive).
+- ad_anal (CD 51) : captures 320×50 = mode où chaque ligne est répétée 8 fois ; pas un défaut.

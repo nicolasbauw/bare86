@@ -857,8 +857,8 @@ def run_one(item, args, src, only=None):
             if "--mips" in opts and "--mips" in cmd:
                 i = cmd.index("--mips")  # le bridage du profil remplace celui par défaut
                 del cmd[i:i + 2]
-            if "--no-gus" in opts:  # pseudo-option : démo qui s'arrête dès qu'elle voit la GUS
-                opts = [o for o in opts if o != "--no-gus"]
+            if "--no-gus" in opts:  # démo qui s'arrête dès qu'elle voit la GUS : --no-gus reste passé à Bare86, sinon le
+                # profil intégré (data/profiles.txt, par empreinte) remet la GUS
                 if "--gus" in cmd:
                     cmd.remove("--gus")
             cmd[1:1] = opts

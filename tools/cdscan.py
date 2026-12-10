@@ -37,6 +37,9 @@ def cd_of(rel):
 
 
 DUPS = {}  # id -> note : « ~ id | note » dans scope-cd.txt, même fichier qu'un autre résultat : écarté (pas traité deux fois)
+# id -> dossier de balayage : « = id | scan-… | note » dans scope-cd.txt, résultat imposé (le meilleur selon `quality` est périmé :
+# MELONI, dont l'ancien écran de fin animé comptait plus de scènes que la vraie intro, obtenue depuis avec d'autres touches)
+PINS = {}
 
 
 def load_scope_rules(path):
@@ -51,6 +54,10 @@ def load_scope_rules(path):
             if l.lstrip()[:1] == "!":
                 k, _, v = l.strip()[1:].partition("|")
                 notes[k.strip()] = v.strip()
+                continue
+            if l.lstrip()[:1] == "=":
+                k, scan, _ = (f.strip() for f in (l.strip()[1:] + "||").split("|", 2))
+                PINS[k] = scan
                 continue
             l = l.split("#")[0].strip()
             if l[:1] == "+":
@@ -137,7 +144,8 @@ def compose(pc, cd, items, results, do_compose, do_todo, notes=None):
     for rid, entries in results.items():
         if rid in DUPS:
             continue
-        b = best_of(entries)
+        pinned = [e for e in entries if e[0] == PINS.get(rid)]
+        b = max(pinned, key=quality) if pinned else best_of(entries)
         by_item[b[2].get("item")].append(b)
     rows, todo, kept_ids, weak_exes = [], [], [], []
     for rel in items:
