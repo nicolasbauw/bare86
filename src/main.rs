@@ -144,6 +144,9 @@ usage: bare86 [options] [program [arguments…]]
   --fullscreen   window, full screen from the start
   --stats        machine counters at the end (exits, emulated VRAM…)
   --vbe1         VESA 1.2 card: banked windows only, no linear framebuffer
+  --truecolor 24|32   bits per pixel of the VESA 1.2 true-colour modes 10Fh,
+                 112h, 115h and 118h: 24 (packed, default) or 32 (as on S3
+                 and Matrox PCI cards)
   --no-jit       no dynamic translator (by default it takes over the 32-bit
                  protected-mode code of programs that lose time on VGA,
                  such as Doom, when the statistics show a gain)
@@ -487,6 +490,14 @@ fn main() -> ExitCode {
             "--realtime" => cfg.realtime = true,
             "--no-realtime" => cfg.realtime = false,
             "--vbe1" => cfg.vbe2 = false,
+            "--truecolor" => match args.next().as_deref() {
+                Some("24") => cfg.truecolor32 = false,
+                Some("32") => cfg.truecolor32 = true,
+                _ => {
+                    eprintln!("--truecolor: 24 or 32 expected");
+                    return ExitCode::from(2);
+                }
+            },
             "--debug" => debug = true,
             "--screen" => screen = true,
             "--term" => term = true,

@@ -111,7 +111,7 @@ pub fn lookup(program: &Path) -> Option<Profile> {
 pub const VALUE_OPTIONS: &[&str] = &[
     "--config", "--mount", "--fda", "--fdb", "--hda", "--cdrom", "--net-fwd", "--sb", "--opl", "--midi", "--midi-bank",
     "--midi-out", "--set", "--ddraw", "--mips", "--mem", "--ems", "--shot", "--shot-every", "--wav", "--video", "--limit",
-    "--menu-key", "--font", "--keys", "--gus-base",
+    "--menu-key", "--font", "--keys", "--gus-base", "--truecolor",
 ];
 
 /// Programme nommé par une suite d'arguments (fichier, options, ligne de commande), et s'il a des arguments.

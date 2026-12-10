@@ -386,6 +386,10 @@ impl Vga {
     /// Passe en mode VBE : registres d'un mode 256 couleurs (DAC compris),
     /// framebuffer effacé sauf si `clear` est faux.
     pub fn set_vbe(&mut self, v: Vbe, clear: bool) {
+        // Diagnostic de balayage : `BARE86_VBELOG=1` signale chaque mode VESA choisi (champ `vbe_modes` de tools/survey.py).
+        if std::env::var_os("BARE86_VBELOG").is_some() {
+            eprintln!("[vbe-mode] {:03X} {}x{}x{}{}", v.mode, v.width, v.height, v.bpp, if v.lfb { " lfb" } else { "" });
+        }
         self.set_mode(0x13, false);
         if clear {
             // SAFETY: région du framebuffer, dans le mappage complet.

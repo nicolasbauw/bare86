@@ -52,6 +52,7 @@ import time
 import wave
 import array
 
+os.environ.setdefault("BARE86_VBELOG", "1")  # Bare86 signale les modes VESA choisis (champ vbe_modes)
 os.environ.setdefault("BARE86_OPENFAIL", "1")  # Bare86 signale les ouvertures de fichiers échouées (champ open_fail)
 from concurrent.futures import ThreadPoolExecutor
 
@@ -978,6 +979,9 @@ def run_one(item, args, src, only=None):
         fails = [f for f in fails if f and not f.lower().endswith((".log", ".cfg", ".ini", ".dll", ".etx"))]
         if fails:
             res["open_fail"] = fails[:8]
+        modes = sorted({l.split("] ", 1)[1].strip() for l in lines if l.startswith("[vbe-mode] ")})
+        if modes:
+            res["vbe_modes"] = modes[:8]
         msgs = [l for l in lines if l.startswith("error:") and "time limit" not in l] + [l for l in lines if "not handled" in l]
         res["message"] = (msgs[0] if msgs else "")[:200]
         if "screen:" in out:

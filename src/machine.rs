@@ -195,6 +195,9 @@ pub struct Config {
     pub realtime: bool,
     /// VBE 2.0 avec framebuffer linéaire (sinon VBE 1.2, `--vbe1`).
     pub vbe2: bool,
+    /// Modes « 16,8 millions de couleurs » de VBE 1.2 (10Fh, 112h, 115h, 118h) en 32 bits par point (`--truecolor 32`,
+    /// comme les cartes S3 et Matrox PCI) au lieu de 24 (points de trois octets, par défaut).
+    pub truecolor32: bool,
     /// Cède du temps à l'hôte pendant les séries de lectures du PIT (attente active sur le compteur) ; `--no-pit-yield` le coupe
     /// pour les programmes qui lisent le compteur comme source de hasard (UTOPIC : précalcul de 80 s au lieu de quelques secondes).
     pub pit_yield: bool,
@@ -231,7 +234,7 @@ pub struct Config {
 
 impl Default for Config {
     fn default() -> Self {
-        Self { extended_kb: 63 * 1024, ems_kb: 4096, mips: None, trace_int: false, trace_io: false, interp: true, jit: crate::jit::policy::Mode::Auto, realtime: false, vbe2: true, pit_yield: true, limit: None, disks: Default::default(), net: None, cdrom: None, sb_pro: false, env: Vec::new(), sb_ess: false, gus: false, gus_base: crate::gus::BASE, also_sb: false, opl: crate::opl::OplModel::Opl3, midi_out: None, midi_bank: Some(crate::midisynth::DEFAULT_BANK) }
+        Self { extended_kb: 63 * 1024, ems_kb: 4096, mips: None, trace_int: false, trace_io: false, interp: true, jit: crate::jit::policy::Mode::Auto, realtime: false, vbe2: true, truecolor32: false, pit_yield: true, limit: None, disks: Default::default(), net: None, cdrom: None, sb_pro: false, env: Vec::new(), sb_ess: false, gus: false, gus_base: crate::gus::BASE, also_sb: false, opl: crate::opl::OplModel::Opl3, midi_out: None, midi_bank: Some(crate::midisynth::DEFAULT_BANK) }
     }
 }
 
@@ -696,6 +699,7 @@ impl<B: Backend> Pc<B> {
         let vga = Rc::new(RefCell::new(Vga::new()?));
         let mut bios = Bios::new(cfg.extended_kb, vga.clone());
         bios.vbe2 = cfg.vbe2;
+        bios.truecolor32 = cfg.truecolor32;
         bios.disks = crate::disk::Disks::open(&cfg.disks)?;
         bios.install(vm.mem());
         let mut dos = dos::Dos::new();

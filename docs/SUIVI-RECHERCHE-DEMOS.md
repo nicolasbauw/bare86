@@ -1456,3 +1456,9 @@ Liste déplacée le 2026-12-04 dans **`docs/A-FAIRE.md`** (racine du dépôt jus
     hôte DPMI requis, faute de page à 1 Mo dans le LFB en 640×480×32), mabinogi (calcul x87 sans fin), contrast
     (`AION.DAT` absent de l'archive).
 - ad_anal (CD 51) : captures 320×50 = mode où chaque ligne est répétée 8 fois ; pas un défaut.
+
+## Modes 24 bits contre 32 bits (2026-12-10) — `--truecolor 24|32`
+- **Question de l'utilisateur** : l'image brouillée d'un_feels en 24 bpp révèle-t-elle un défaut de Bare86 ? **Non** : même image sous QEMU (VGA std, VBE de Bochs à vrai 24 bpp, FreeDOS ; image modifiée par mtools, touches déposées par un `STUFF.COM` INT 16h AH=05h, captures par `screendump` du moniteur). DOSBox Staging n'a pas pu servir : fenêtre blanche à la capture (Wayland).
+- **Option `--truecolor 32`** (clé `truecolor = 32`) : les modes « 16 M couleurs » de VBE 1.2 (10Fh, 112h, 115h, 118h) annoncés en 32 bits, comme sur les cartes S3 et Matrox PCI ; 24 par défaut. Diagnostic `BARE86_VBELOG=1` (`[vbe-mode] …`), posé par `survey.py`, champ `vbe_modes` des résultats.
+- **Découverte** (`scan-truecolor-decouverte`, 1 429 exécutables DOS retenus, 45 s chacun) : 311 passent par un mode VESA ; **36 choisissent 10Fh/112h** (liste dans `scan-truecolor-a24`).
+- **A/B sur ces 36** (`scan-truecolor-a24` / `scan-truecolor-b32`, 120 s) : le 32 bits **corrige 1ST (CAC96B), exist (horizon00), trans (kuutti_b)** et un_feels ; il **casse** PALLO, JEST ×2, kanna (reste au menu), 3x3, icecream, Mind Control, fake24, Camp Logrus ×2, Overload, total_pl (démos 24 bits seulement) ; neutre pour le reste (certaines passent d'elles-mêmes en 10Eh/10Dh). **Décision : 24 bits par défaut**, `--truecolor 32` dans les profils des 4 démos gagnantes (`scan-truecolor-fix`). Une future émulation S3 Trio64 annoncerait donc ses modes 32 bits sous d'autres numéros, comme aujourd'hui.

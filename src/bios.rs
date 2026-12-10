@@ -192,8 +192,12 @@ impl VbeMode {
     }
 }
 
-fn vbe_mode(mode: u16) -> Option<VbeMode> {
-    VBE_MODE_LIST.iter().find(|m| m.0 == mode).map(|&(mode, width, height, bpp)| VbeMode { mode, width, height, bpp })
+/// Mode VBE `mode` ; `truecolor32` : les modes 24 bits de VBE 1.2 (10Fh, 112h, 115h, 118h) en 32 bits (`--truecolor 32`).
+fn vbe_mode(mode: u16, truecolor32: bool) -> Option<VbeMode> {
+    VBE_MODE_LIST.iter().find(|m| m.0 == mode).map(|&(mode, width, height, bpp)| {
+        let vbe12 = matches!(mode, 0x10F | 0x112 | 0x115 | 0x118);
+        VbeMode { mode, width, height, bpp: if vbe12 && truecolor32 { 32 } else { bpp } }
+    })
 }
 
 /// Bloc d'information d'un mode (INT 10h AX=4F01h), 256 octets.
@@ -289,6 +293,8 @@ pub struct Bios {
     pub mouse: crate::mouse::Mouse,
     /// VBE 2.0 avec framebuffer linéaire ; sinon VBE 1.2, banques seules (`--vbe1`).
     pub vbe2: bool,
+    /// Modes 24 bits de VBE 1.2 en 32 bits (`--truecolor 32`).
+    pub truecolor32: bool,
     vga: std::rc::Rc<std::cell::RefCell<crate::vga::Vga>>,
     /// Images de disquette et de disque dur (INT 13h).
     pub disks: crate::disk::Disks,
@@ -300,7 +306,7 @@ pub struct Bios {
 impl Bios {
     pub fn new(extended_kb: usize, vga: std::rc::Rc<std::cell::RefCell<crate::vga::Vga>>) -> Self {
         GFX_VGA.with(|g| *g.borrow_mut() = Some(vga.clone()));
-        Self { extended_kb, e0: false, warned_modes: BTreeSet::new(), mouse: crate::mouse::Mouse::new(), vbe2: true, vga, disks: Default::default(), host_memory: true }
+        Self { extended_kb, e0: false, warned_modes: BTreeSet::new(), mouse: crate::mouse::Mouse::new(), vbe2: true, truecolor32: false, vga, disks: Default::default(), host_memory: true }
     }
 
     /// ROM, IVT, BDA, écran texte effacé.
@@ -767,7 +773,7 @@ impl Bios {
                 }
                 true
             }
-            0x01 => match vbe_mode(cpu.w(CX) & 0x1FF) {
+            0x01 => match vbe_mode(cpu.w(CX) & 0x1FF, self.truecolor32) {
                 Some(m) => {
                     write_mode_info(mem, es_di, &m, self.vbe2);
                     true
@@ -782,7 +788,7 @@ impl Bios {
                     true
                 } else if bx & 0x4000 != 0 && !self.vbe2 {
                     false
-                } else if let Some(m) = vbe_mode(bx & 0x1FF) {
+                } else if let Some(m) = vbe_mode(bx & 0x1FF, self.truecolor32) {
                     let _ = self.set_mode(mem, 0x13 | 0x80);
                     let v = crate::vga::Vbe {
                         mode: m.mode,
@@ -1479,4 +1485,20 @@ fn int16(cpu: &mut Cpu, mem: &GuestMem) -> Flow {
         _ => return Flow::Unhandled(ah),
     }
     Flow::Continue
+}
+
+#[cfg(test)]
+mod truecolor_tests {
+    use super::vbe_mode;
+
+    #[test]
+    fn truecolor_32_changes_only_vbe12_true_colour_modes() {
+        for mode in [0x10F, 0x112, 0x115, 0x118] {
+            assert_eq!(vbe_mode(mode, false).unwrap().bpp, 24);
+            let m = vbe_mode(mode, true).unwrap();
+            assert_eq!((m.bpp, m.bytes()), (32, 4));
+        }
+        assert_eq!(vbe_mode(0x10E, true).unwrap().bpp, 16);
+        assert_eq!(vbe_mode(0x120, true).unwrap().bpp, 32);
+    }
 }
