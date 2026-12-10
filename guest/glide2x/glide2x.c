@@ -650,6 +650,31 @@ API i32 grLfbUnlock(i32 type, i32 buffer) {
     }
     return 1;
 }
+/* Copies de rectangles par le LFB verrouillé (le pilote OpenGL Mesa pour
+ * 3dfx s'en sert : STARSYST, MADCOW3D). Lecture en 565 ; écriture dans les
+ * formats que le verrou sait servir (565, 555, 1555, 888, 8888). */
+API i32 grLfbReadRegion(i32 buffer, u32 x, u32 y, u32 w, u32 h, u32 stride, void *dst) {
+    GrLfbInfo_t info;
+    if (x + w > LFB_STRIDE || y + h > 768 || !grLfbLock(0, buffer, 0xFF, 0, 0, &info)) return 0;
+    for (u32 j = 0; j < h; j++) {
+        const u8 *s = (const u8 *)info.lfbPtr + (y + j) * info.strideInBytes + x * 2;
+        u8 *d = (u8 *)dst + j * stride;
+        for (u32 i = 0; i < w * 2; i++) d[i] = s[i];
+    }
+    return grLfbUnlock(0, buffer);
+}
+API i32 grLfbWriteRegion(i32 buffer, u32 x, u32 y, i32 format, u32 w, u32 h, i32 stride, const void *src) {
+    GrLfbInfo_t info;
+    if (!(format <= 2 || format == 4 || format == 5)) return 0;
+    if (x + w > LFB_STRIDE || y + h > 768 || !grLfbLock(1, buffer, format, 0, 0, &info)) return 0;
+    u32 bytes = format >= 4 ? 4 : 2;
+    for (u32 j = 0; j < h; j++) {
+        const u8 *s = (const u8 *)src + (i32)j * stride;
+        u8 *d = (u8 *)info.lfbPtr + (y + j) * info.strideInBytes + x * bytes;
+        for (u32 i = 0; i < w * bytes; i++) d[i] = s[i];
+    }
+    return grLfbUnlock(1, buffer);
+}
 API void grLfbConstantAlpha(u32 a) { (void)a; }
 API void grLfbConstantDepth(u32 d) { (void)d; }
 API void grLfbWriteColorFormat(i32 f) { (void)f; }

@@ -32,7 +32,7 @@
 + pcteam_cd33/K_MLINK                  # à confirmer
 # CD 34
 + pcteam_cd34/MACHINA
-+ pcteam_cd34/STARSYST
+- pcteam_cd34/STARSYST   # « OpenGL ssystem » : simulateur du système solaire, pas une démo (tourne avec glide2x de Bare86 depuis le 2026-12-10)
 + pcteam_cd34/warpglid
 # CD 35
 + pcteam_cd35/Styler
@@ -125,8 +125,8 @@
 # fastmusic beethoven surprisecode surprisegfx 3dem (animations) tinymu~1 CStrike (cartes de jeu) CRS97/MISC (256 octets, .BAT) DH97/MISC (outils).
 + pcteam_cd35/ixademos
 + pcteam_cd36/3DFX/MADCOW
-+ pcteam_cd36/D3DWIZ/D3DWIZ.ZIP
-+ pcteam_cd36/am98$
+- pcteam_cd36/D3DWIZ/D3DWIZ.ZIP   # « Direct3D Wizard » : éditeur de scènes en shareware, pas une démo (2026-12-10)
+- pcteam_cd36/am98$   # BLUE.EXE à la racine : intro 4K « Blue » (Opacity/!Sense) ; les .zip voisins sont vus à part (2026-12-10)
 + pcteam_cd36/tg98/3dfx.zip
 + pcteam_cd37/takeover98/3dfx/shortcut.zip
 + pcteam_cd37/takeover98/in64$
@@ -280,3 +280,12 @@
 ~ pcteam_cd73_paradox2001_in64_nicht.zip__w_nicht.exe | variante de nicht
 ~ pcteam_cd73_paradox2001_in64_nicht.zip__nicht_sb.exe | variante SB de nicht
 ~ pcteam_cd73_paradox2001_in64_nicht_f.zip | variante de nicht
+! pcteam_cd23/VOLCANI3/DEMOS/ARKHAM | « Dawn Scared » (MIDAS 0.5) : reste sur « arkham presents » ; boucle en 27166 qui attend le compteur [3FB48h] avec IF=0 ; ce compteur n'avance que dans le gestionnaire d'IRQ 0 de la démo (270BD, PIT mode 4 calé sur le retour vertical), jamais installé (aucune écriture 38h au port 43h) ; même chose en SB16 (2026-12-10)
+! pcteam_cd34/warpglid | WarpedGlide v0.6 (test de moteur Glide, Win32) : 1 759 échanges Glide en 30 s mais image noire ; STARSYST (Mesa sur Glide) se capture bien (2026-12-10)
+! pcteam_cd36/3DFX/MADCOW | Mad Cow 3D (OpenGL Mesa pour 3dfx) : se charge (MESA.LOG : « GL_BLEND not yet supported »), aucun échange Glide, écran noir, touches et clic sans effet (2026-12-10)
+! pcteam_cd53/dreamhack99/in64/wabbit.zip | intro gag très courte et complète (« I love you Eddie », l'enclume tombe), sortie normale vers 23 s (2026-12-10)
+~ pcteam_cd36_tg98_3dfx.zip__forfun_x_testapp.exe | « Just for fun » : Direct3D retained mode pour Voodoo II, à régler par les menus de la fenêtre (F12, Alt, souris) : non instruit (2026-12-10)
+~ pcteam_cd36_tg98_3dfx.zip__cornball_x_planet.exe | « Planet Cornball », même démo que pcteam_cd35/entry038 ; tourne avec le MiniGL livré ou l'OpenGL de Bare86 (2026-12-10)
+! pcteam_cd30/DST97/DEMO/ATMOZ2.ZIP | menu de cartes de Credex PI-mode aux chiffres corrompus ; touches 0, 2-6, 8, 9 → INT 6Ch AX=0005 non géré, touche 1 → PAS « autodetection failure » (revue du 2026-12-05 ; inchangé le 2026-12-10)
+! pcteam_cd33/NETZON~1/IN64K/CLEANER.ZIP | même diaporama que pcteam_cd29/NETZONE/64KO/CLEANER.ZIP : bloqué sur le logo Fire Dream (voir cette règle)
+! pcteam_cd32/NEITHE~1/64K/NN97_64K.ZIP | défaut du CD : fichier vide (0 octet) ; la copie complète NEITHE~1/NN97_64K.ZIP est balayée à part (2026-12-10)
