@@ -568,3 +568,45 @@ fn user_vectors_are_null_and_24_only_hides_32_bit_modes() {
     let list: Vec<u16> = (0..64).map(|i| mem.read_u16(0xF_EA00 + 2 * i)).take_while(|&m| m != 0xFFFF).collect();
     assert!(list.contains(&0x112) && !list.iter().any(|m| (0x120..=0x123).contains(m)), "{list:X?}");
 }
+
+/// IRQ en attente au moment où `popf` rend IF pendant un passage au mode protégé, avant le saut
+/// lointain qui recharge CS (wanda5, ~1 démarrage sur 15 sous charge) : livrée là, elle empilait le
+/// CS du mode réel et l'`iret` levait #GP. Le programme provoque la course à coup sûr, pour un CS
+/// lu comme sélecteur de GDT puis de LDT.
+#[test]
+fn irq_during_protected_mode_entry_waits_for_cs_reload() {
+    let (code, _, _) = run(program!("cstrans"));
+    assert_eq!(code, 0, "voir asm/tests/cstrans.S (1 = #GP sur le CS empilé, 2 = IRQ perdue, +10 : CS lu dans la LDT)");
+}
+
+/// Un seul test de latence à la fois : ils mesurent le temps de l'hôte.
+static LATENCY_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+/// Latence de l'IRQ 0 réarmée toutes les 2 ms (lecteur MIDAS) : pas plus de 2 % au-delà de 0,5 ms,
+/// la marge de MIDAS avant la synchronisation verticale. Un sommeil de 1 ms dans `idle_poll` ou une
+/// tranche de bridage de 1 ms en mettaient un quart à un tiers au-delà (Singularity et inside,
+/// musique 6 à 10 % trop lente). Seuil large : `cargo test` charge la machine en parallèle.
+fn check_irq0_latency(cfg: &Config) {
+    let _guard = LATENCY_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    // Une pause dans l'entrée : sans elle, la session s'arrête au premier INT 16h.
+    let (mut pc, _) = machine_with_input(cfg, program!("irqlat"), &[InputEvent::Wait(10_000)]);
+    assert_eq!(pc.run().expect("exécution"), 0);
+    let h = &pc.stats.irq0_latency;
+    eprintln!("irq0_latency {h:?}");
+    assert!(h.total() >= 740, "{h:?}");
+    assert!(h.at_least(500) * 50 <= h.total(), "IRQ 0 en retard : {h:?}");
+}
+
+#[test]
+fn irq0_latency_free_running() {
+    check_irq0_latency(&Config::default());
+}
+
+#[test]
+fn irq0_latency_throttled() {
+    if let Err(e) = crate::throttle::Throttle::new(200.0) {
+        eprintln!("{}: test skipped", crate::throttle::explain(&e));
+        return;
+    }
+    check_irq0_latency(&Config { mips: Some(200.0), ..Config::default() });
+}

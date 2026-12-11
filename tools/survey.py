@@ -982,6 +982,10 @@ def run_one(item, args, src, only=None):
         modes = sorted({l.split("] ", 1)[1].strip() for l in lines if l.startswith("[vbe-mode] ")})
         if modes:
             res["vbe_modes"] = modes[:8]
+        # Latence de l'IRQ 0 (`Stats::irq0_latency`, rapport de `--limit`) : [nombre au-delà de 0,5 ms, total].
+        m = re.search(r"irq0_latency: n=(\d+) .*?>=500us:(\d+)", out)
+        if m:
+            res["irq0_late"] = [int(m.group(2)), int(m.group(1))]
         msgs = [l for l in lines if l.startswith("error:") and "time limit" not in l] + [l for l in lines if "not handled" in l]
         res["message"] = (msgs[0] if msgs else "")[:200]
         if "screen:" in out:

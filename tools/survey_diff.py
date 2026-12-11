@@ -9,6 +9,8 @@ Pour chaque élément présent des deux côtés :
 - état (`ok`, `exit`…), message de Bare86, écran figé (`static`) ;
 - son figé (`sound_stuck`, survey.py : silence ou bourdon constant après une musique) apparu ou avancé ;
 - images noires ;
+- IRQ 0 en retard (`irq0_late`, au-delà de 0,5 ms : la marge du lecteur MIDAS) : signalé si la part passe de moins de
+  2 % à plus de 5 %, sur au moins 200 IRQ ;
 - scènes : chaque capture d'un côté est cherchée parmi toutes celles de l'autre (vignettes 16×12 en niveaux
   de gris, écart moyen sous `--threshold`), sans tenir compte de l'instant : les démos ne sont pas
   déterministes à la seconde près. `couv.` est la part des captures d'un côté retrouvées de l'autre (les
@@ -104,6 +106,9 @@ def main():
                 why.append(f"son figé à {sy} s" + (f" (avant : {sx} s)" if sx is not None else ""))
             elif sx is not None and sy is None:
                 why.append(f"son figé à {sx} s avant, plus après")
+            lx, ly = x.get("irq0_late"), y.get("irq0_late")
+            if lx and ly and lx[1] >= 200 and ly[1] >= 200 and lx[0] < 0.02 * lx[1] and ly[0] > 0.05 * ly[1]:
+                why.append(f"IRQ 0 en retard {lx[0]}/{lx[1]} → {ly[0]}/{ly[1]}")
             tx, ty = thumbs(args.before, x, pool), thumbs(args.after, y, pool)
             dx = sum(1 for t in tx if stats(t)[0] < DARK)
             dy = sum(1 for t in ty if stats(t)[0] < DARK)

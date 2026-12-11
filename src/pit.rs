@@ -128,12 +128,15 @@ pub struct Pit {
     /// un événement en dépend). Après un mot de commande, le premier compte
     /// démarre aussitôt, comme en mode 0.
     pending0: Option<u32>,
+    /// Échéance de l'IRQ 0 levée et pas encore acquittée, pour en mesurer la latence
+    /// (`Stats::irq0_latency`).
+    raised_due: Option<Instant>,
 }
 
 impl Pit {
     pub fn new() -> Self {
         let now = Instant::now();
-        let mut p = Self { ch: [Channel::new(now); 3], port61: 0, next_irq0: None, shown_end: None, pending0: None };
+        let mut p = Self { ch: [Channel::new(now); 3], port61: 0, next_irq0: None, shown_end: None, pending0: None, raised_due: None };
         p.ch[2].armed = false;
         p.next_irq0 = Some(now + p.ch[0].period());
         p.shown_end = p.next_irq0;
@@ -193,7 +196,18 @@ impl Pit {
         if stale {
             self.shown_end = self.next_irq0;
         }
+        // Masquée, l'IRQ attendra le bon vouloir du programme : pas une latence de l'émulation.
+        if masked {
+            self.raised_due = None;
+        } else if self.raised_due.is_none() {
+            self.raised_due = Some(due);
+        }
         true
+    }
+
+    /// Échéance de l'IRQ 0 que l'invité vient d'acquitter (levée sans être masquée), une seule fois.
+    pub fn take_raised_due(&mut self) -> Option<Instant> {
+        self.raised_due.take()
     }
 
 

@@ -1508,3 +1508,39 @@ Liste déplacée le 2026-12-04 dans **`docs/A-FAIRE.md`** (racine du dépôt jus
   SPRINGFX, SD_COLF, nexxus : intermittents connus. wanda5 (« PMODE ERROR : UNEXPECTED INTERRUPT #D » au démarrage) :
   A/B sous charge, ancien binaire 4/48, nouveau 2/48 ; weasel (sortie vers 40 s) : ancien 2/3, nouveau 1/3 ; SMEGMA :
   son normal dans les 6 essais (faux « son figé »). Sorties de VM ×2,5 environ sur les démos bridées (weasel).
+
+## Plantages intermittents : wanda5 et weasel (2026-12-11)
+- **Préoccupation de l'utilisateur** : les plantages intermittents (wanda5, weasel, SD_COLF, Second Reality) trahissent
+  presque toujours un défaut d'émulation lié au moment des IRQ.
+- **wanda5** (FLAG98, extendeur « pmode » v2.274 de robymus) : « PMODE ERROR : UNEXPECTED INTERRUPT #D AT
+  0030:000008A7 » au démarrage, ~1 fois sur 18 sous charge (11/192, ancien comme nouveau binaire ; `--no-interp` sans
+  effet). Point d'arrêt matériel sur le relais du vecteur 0Dh (IDT à 6508h, sélecteur 30h de base 34B0h, relais à
+  `08B3h + 4×n`) : #GP sur l'`iretd` du gestionnaire d'IRQ par défaut (`push eax / EOI / pop eax / iretd`), cadre
+  dépilé EIP 0448 **CS 034Bh**. La routine de passage au mode protégé (offsets 40Dh–448h) fait `pushfd / pushad / cli /
+  lidt / mov cr0 (PE, PG) / segments / popad / popfd / retfd` : **IF revient par `popfd` alors que CS garde encore le
+  descripteur du mode réel** (034Bh), et seul le `retfd` le recharge. Une IRQ devenue pendante pendant la section `cli`
+  est prise juste après `popfd` (pas d'ombre, contrairement à `sti`) et empile CS=034Bh. Sur un vrai PC, la section
+  dure quelques centaines de ns ; ici CR0 et `lidt` passent par KVM et le vCPU peut y être préempté.
+- **Correctif Bare86** : `Pc::cs_in_transition` (src/machine.rs) — en mode protégé, CS dont la base en cache diffère de
+  celle de son descripteur dans la GDT = passage inachevé : l'IRQ attend (nouvel essai par une sonde du battement à
+  20 µs), au plus 1 ms ; un CS resté ainsi au-delà (descripteur retouché sans rechargement) est mémorisé et n'est plus
+  retardé. wanda5 : **0 échec sur 144** démarrages sous charge (contre 11/192). Généralisé ensuite : un segment de
+  mode réel dont le bit 2 est levé se lit comme un sélecteur de **LDT** (LDTR nul) ; la première version l'ignorait,
+  et un tel extendeur aurait encore planté selon son adresse de chargement (`Backend::descriptor_table`).
+- **Tests automatisés (demande de l'utilisateur, 2026-12-11)** : `asm/tests/cstrans.S` provoque la course à coup sûr
+  (IRQ 0 rendue pendante dans l'IRR pendant le `cli`, puis `popf` sous un CS périmé, en GDT puis en LDT) ; test
+  `irq_during_protected_mode_entry_waits_for_cs_reload`. `asm/tests/irqlat.S` imite le lecteur MIDAS (PIT en mode 0
+  réarmé à chaque IRQ, délai variable 1,26–2,98 ms pour n'avoir aucune phase commune avec les sommeils de l'hôte ;
+  attente par INT 16h, par rotation sans sortie, par HLT) ; tests `irq0_latency_free_running` et
+  `irq0_latency_throttled` : au plus 2 % des IRQ au-delà de 0,5 ms. Contre-épreuves : sans `cs_in_transition` → code 1 ;
+  sans la LDT → code 11 ; anciens sommeils de 1 ms (`idle_poll`, tranche de bridage) → 111 et 114 IRQ sur 750 au-delà
+  de 0,5 ms (aujourd'hui 0 à 2). Un délai fixe de 2 ms ne détectait rien (échéance en phase avec les sommeils).
+- **Compteur de latence** : `Stats::irq0_latency` (histogramme entre l'échéance de l'IRQ 0, non masquée, et son
+  acquittement), affiché dans les statistiques (`--limit`) : `n=… p50<… p99<… p999<… >=500us:…`. Singularity en
+  jeu : n=4353, p50 < 20 µs, p99 < 200 µs, 3 au-delà de 0,5 ms. Le retard créé par un `cli` long du programme s'y
+  ajoute : à lire comme un signal, pas comme une mesure pure de l'émulation.
+- **weasel** (johnny_w, ASM98) : sortie vers 40 s, 1 à 2 fois sur 3 (« [PMODE/W]: Abort: 00 », division par zéro à
+  EIP 00110364) : `0xC0000 / ([1A81D0h] − 960)`, où [1A81D0h] est un compteur de temps de la démo (1 519 à 50 s,
+  écrit dans un gestionnaire d'interruption). Une image calculée pile quand il vaut 960 plante : **défaut de la démo**,
+  d'autant plus probable que la cadence d'images est haute. Laissé tel quel.
+- **SD_COLF** : triple faute toujours 2 fois sur 6, cause différente (A-FAIRE).

@@ -86,6 +86,9 @@ pub trait Backend {
     /// données, écriture)`.
     fn complete_pending(&mut self, mmio: &mut dyn FnMut(u64, &mut [u8], bool)) -> Result<()>;
     fn state(&self) -> Result<Cpu>;
+    /// Base linéaire et limite de la table de descripteurs que désigne un sélecteur : la GDT, ou la
+    /// LDT si `ldt` (aucune si LDTR est nul : limite `None`).
+    fn descriptor_table(&self, ldt: bool) -> Result<Option<(u32, u32)>>;
     fn set_state(&mut self, cpu: &Cpu) -> Result<()>;
     /// Registres système de la mise sous tension (mode réel, CR0, CR3,
     /// GDT, IDT), pour une réinitialisation de la machine.

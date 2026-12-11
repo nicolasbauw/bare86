@@ -148,6 +148,9 @@ const VGA_POLL_AFTER: Duration = Duration::from_micros(500);
 const SPIN_PROBE_MAX: u64 = 256;
 const SPIN_SLEEP_MAX: Duration = Duration::from_millis(1);
 const SPIN_REPROBE: Duration = Duration::from_micros(100);
+/// Nouvelle tentative d'injection après un passage au mode protégé inachevé (`Pc::cs_in_transition`).
+const CS_TRANSITION_RETRY: Duration = Duration::from_micros(20);
+const CS_TRANSITION_MAX: Duration = Duration::from_millis(1);
 const SPIN_RETRIES: u32 = 6;
 
 /// Écart maximal entre deux tours complets du haut de la boucle quand les
@@ -479,6 +482,66 @@ pub struct Stats {
     pub opengl_swaps: u64,
     /// Sorties d'E/S par port (lectures et écritures).
     pub io_ports: PortCounts,
+    /// Retard de l'IRQ 0 entre son échéance et son acquittement par l'invité.
+    pub irq0_latency: LatencyHistogram,
+}
+
+/// Histogramme de latences, par tranches de largeur croissante (`LATENCY_EDGES_US`).
+///
+/// Il couvre les deux retards de l'émulation qui faussent le tempo : l'IRQ levée tard (sorties de VM
+/// espacées, sommeil de l'hôte trop long) et l'IRQ levée mais injectée tard (sections `cli` étirées
+/// par la préemption du vCPU, report). Celui que le programme crée lui-même par un `cli` long s'y
+/// ajoute ; seuls des programmes qui coupent peu les interruptions le mesurent seul. Le lecteur MIDAS
+/// arme son IRQ 0,5 ms avant la synchronisation verticale : au-delà, une trame est perdue.
+#[derive(Default, Clone)]
+pub struct LatencyHistogram {
+    pub counts: [u64; LATENCY_EDGES_US.len() + 1],
+}
+
+/// Bornes supérieures des tranches, en µs ; la dernière tranche est au-delà.
+pub const LATENCY_EDGES_US: [u64; 10] = [10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 20000];
+
+impl LatencyHistogram {
+    pub fn add(&mut self, latency: Duration) {
+        let us = latency.as_micros() as u64;
+        let i = LATENCY_EDGES_US.iter().position(|&e| us < e).unwrap_or(LATENCY_EDGES_US.len());
+        self.counts[i] += 1;
+    }
+
+    pub fn total(&self) -> u64 {
+        self.counts.iter().sum()
+    }
+
+    /// Nombre de latences d'au moins `us` µs (une borne de `LATENCY_EDGES_US`).
+    pub fn at_least(&self, us: u64) -> u64 {
+        let i = LATENCY_EDGES_US.iter().position(|&e| e == us).expect("borne de l'histogramme") + 1;
+        self.counts[i..].iter().sum()
+    }
+
+    /// Borne supérieure (µs) de la tranche qui contient le quantile `q` (0..1) ; `None` au-delà de
+    /// la dernière borne ou sans mesure.
+    pub fn quantile_bound(&self, q: f64) -> Option<u64> {
+        let total = self.total();
+        if total == 0 {
+            return None;
+        }
+        let target = (q * total as f64).ceil().max(1.0) as u64;
+        let mut seen = 0;
+        for (i, &c) in self.counts.iter().enumerate() {
+            seen += c;
+            if seen >= target {
+                return LATENCY_EDGES_US.get(i).copied();
+            }
+        }
+        None
+    }
+}
+
+impl std::fmt::Debug for LatencyHistogram {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let q = |q: f64| self.quantile_bound(q).map_or("more".to_string(), |b| format!("<{b}us"));
+        write!(f, "n={} p50{} p99{} p999{} >=500us:{}", self.total(), q(0.5), q(0.99), q(0.999), self.at_least(500))
+    }
 }
 
 /// Compteur par port, indexé directement : incrémenté à chaque sortie d'E/S
@@ -508,6 +571,7 @@ impl std::fmt::Debug for Stats {
             .field("interp_ns_per_instruction", &format_args!("{:.1}", self.interp_ns as f64 / self.interpreted.max(1) as f64))
             .field("host_calls", &self.host_calls)
             .field("irqs", &self.irqs)
+            .field("irq0_latency", &self.irq0_latency)
             .field("vram_emulated", &self.vram_emulated)
             .field("vram_maps", &self.vram_maps)
             .field("vram_unmaps", &self.vram_unmaps)
@@ -652,6 +716,11 @@ pub struct Pc<B: Backend = KvmVm> {
     kbd_polls: Option<(Instant, Instant)>,
     /// Sondes d'attente active encore permises après un échec (`spin_check`).
     spin_retries: u32,
+    /// Début du report d'une IRQ pendant un passage au mode protégé inachevé (`Pc::cs_in_transition`).
+    cs_deferred_since: Option<Instant>,
+    /// CS (sélecteur, base) resté différent de son descripteur au-delà de `CS_TRANSITION_MAX` : pas un
+    /// passage, plus de report pour lui.
+    cs_stale_kept: Option<(u16, u32)>,
     /// Échéance pour laquelle le réveil ponctuel est armé (`Heartbeat::wake_in`).
     wake_armed: Option<Instant>,
     /// La sortie précédente permet le chemin court (`resume`), et dernier
@@ -923,6 +992,8 @@ impl<B: Backend> Pc<B> {
             vga_polls: None,
             kbd_polls: None,
             spin_retries: 0,
+            cs_deferred_since: None,
+            cs_stale_kept: None,
             wake_armed: None,
             fast_next: false,
             last_full: Instant::now(),
@@ -1534,11 +1605,28 @@ impl<B: Backend> Pc<B> {
             self.vm.request_irq_window(false);
             return Ok(());
         }
+        if pending && self.vm.can_inject() && self.cs_in_transition()? {
+            // Borné : un programme qui retouche le descripteur de son CS sans le recharger ne doit
+            // pas perdre ses IRQ.
+            let since = *self.cs_deferred_since.get_or_insert_with(Instant::now);
+            if since.elapsed() < CS_TRANSITION_MAX {
+                self.heartbeat.probe_in(CS_TRANSITION_RETRY)?;
+                self.vm.request_irq_window(false);
+                return Ok(());
+            }
+            let cs = self.vm.state()?.seg[1];
+            self.cs_stale_kept = Some((cs.selector, cs.base));
+        }
+        self.cs_deferred_since = None;
         if pending && self.vm.can_inject() {
             let ack = self.pic.borrow_mut().acknowledge();
             if let Some(vector) = ack {
                 if vector == self.pic.borrow().irq0_vector() {
-                    self.pit.borrow_mut().irq0_acknowledged();
+                    let mut pit = self.pit.borrow_mut();
+                    pit.irq0_acknowledged();
+                    if let Some(due) = pit.take_raised_due() {
+                        self.stats.irq0_latency.add(Instant::now().saturating_duration_since(due));
+                    }
                 }
                 self.vm.inject(vector)?;
                 self.stats.irqs += 1;
@@ -1548,6 +1636,35 @@ impl<B: Backend> Pc<B> {
             self.vm.request_irq_window(pending);
         }
         Ok(())
+    }
+
+    /// Passage au mode protégé pas encore achevé : PE levé, mais CS garde le descripteur du mode réel
+    /// (base ≠ celle du descripteur que désigne son sélecteur dans la GDT), jusqu'au saut lointain qui le
+    /// recharge. Une IRQ prise là empile ce sélecteur de mode réel, que l'IRET du gestionnaire refuse
+    /// (#GP). L'extendeur de wanda5 (pmode de robymus) rend IF par `popfd` juste avant ce saut : sur un
+    /// vrai PC, une IRQ ne tombe presque jamais dans la section `cli` qui précède (quelques centaines de
+    /// ns) ; ici, l'écriture de CR0 et `lidt` passent par l'hôte et le vCPU peut y être préempté, et une
+    /// IRQ en attente y était livrée une fois sur quinze sous charge. Elle attend quelques µs.
+    fn cs_in_transition(&self) -> Result<bool> {
+        let cpu = self.vm.state()?;
+        let sel = cpu.seg[1].selector;
+        if cpu.cr0 & 1 == 0 || cpu.flags & (1 << 17) != 0 || self.cs_stale_kept == Some((sel, cpu.seg[1].base)) {
+            return Ok(false);
+        }
+        // Un segment de mode réel dont le bit 2 est levé se lit comme un sélecteur de LDT.
+        let Some((base, limit)) = self.vm.descriptor_table(sel & 4 != 0)? else {
+            return Ok(true);
+        };
+        let index = u32::from(sel & !7);
+        if (sel & 4 == 0 && index == 0) || index + 7 > limit {
+            return Ok(true);
+        }
+        let mut d = [0u8; 8];
+        if !crate::interp::read_linear(&cpu, self.vm.mem(), base.wrapping_add(index), &mut d) {
+            return Ok(false);
+        }
+        let desc_base = u32::from(d[2]) | u32::from(d[3]) << 8 | u32::from(d[4]) << 16 | u32::from(d[7]) << 24;
+        Ok(desc_base != cpu.seg[1].base)
     }
 
     /// Prochaine interruption d'horloge : IRQ 0 du PIT ou IRQ 8 périodique

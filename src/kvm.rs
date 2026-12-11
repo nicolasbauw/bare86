@@ -549,6 +549,17 @@ impl Backend for KvmVm {
         r
     }
 
+    fn descriptor_table(&self, ldt: bool) -> Result<Option<(u32, u32)>> {
+        let s = self.vcpu.get_sregs()?;
+        Ok(if !ldt {
+            Some((s.gdt.base as u32, u32::from(s.gdt.limit)))
+        } else if s.ldt.unusable != 0 || s.ldt.present == 0 || s.ldt.selector & !3 == 0 {
+            None
+        } else {
+            Some((s.ldt.base as u32, s.ldt.limit))
+        })
+    }
+
     fn state(&self) -> Result<Cpu> {
         Ok(Cpu::from_kvm(&self.vcpu.get_regs()?, &self.vcpu.get_sregs()?))
     }
