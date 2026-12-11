@@ -284,6 +284,8 @@ pub fn install_rom(mem: &GuestMem) {
         });
     }
     set(0x1C, DUMMY_IRET);
+    // INT 02h (NMI, et fin de l'INT 75h de l'erreur x87) : le BIOS d'un AT n'y fait rien sans erreur de parité.
+    set(0x02, DUMMY_IRET);
     set(0x74, INT74);
     // Vecteur 1Eh : données (paramètres de disquette), pas du code.
     set(0x1E, DISKETTE_PARAMS);

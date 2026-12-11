@@ -481,7 +481,7 @@
 193024 cb9506187fa52f76 --mips 200 --dpmi # expiration.exe — expirati.zip (fiasko00, sceneorg_cd61)
 380928 ea38e8052d57ad42 --mips 200 # explicit.exe — explicit.zip (assembly00, sceneorg_cd61)
 32768 656ff55ebd984fd1 --mips 200 --dpmi # extra-pc.exe — lapsuus.lha (Assembly 2001, PC Team 72)
-41172 a7fcf77f60ccf187 --mips 200 --gus # f2k.exe — posun.zip (fiasko00, sceneorg_cd61)
+41172 a7fcf77f60ccf187 --mips 200 --gus # f2k.exe — posun.zip (fiasko00, sceneorg_cd61) ; essayée après préparation (cwsdpmi.exe à côté)
 64975 773673f67866f0c6 --mips 200 --gus # FACE-IT!.EXE — JELLO (TG97, PC Team 24)
 4096 3ef9886078688734 --mips 200 --gus # fade2.com — FADE2.ZIP (DST97, PC Team 30)
 4069 b9a43e6fa3b75d7f --mips 200 --gus # fade2_95.com — FADE2.ZIP (DST97, PC Team 30)

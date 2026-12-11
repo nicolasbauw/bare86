@@ -924,7 +924,8 @@ def run_one(item, args, src, only=None):
                     res["args"] = [ext, os.path.basename(exe)]
                     continue
             # Hôte DPMI demandé (« DPMI? », « no DPMI ») : un second essai avec --dpmi.
-            if attempt < 2 and re.search(r"dpmi", out, re.I) and "--dpmi" not in cmd:
+            # (Hors lignes « [profile] », dont la note peut citer CWSDPMI.)
+            if attempt < 2 and re.search(r"dpmi", re.sub(r"(?m)^\[profile\].*$", "", out), re.I) and "--dpmi" not in cmd:
                 cmd.insert(1, "--dpmi")
                 res["dpmi"] = True
                 continue
