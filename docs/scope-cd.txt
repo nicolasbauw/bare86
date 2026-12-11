@@ -300,6 +300,6 @@
 # réglé 2026-12-11 : dallas.zip — profil --dpmi --truecolor 24-only (LFB projeté sur 1 Mo en dur ; vecteurs 60h-66h nuls) ; « Protected mode stub and extender v1.0 » (Watcom LE + UPX) : réclame un hôte DPMI (--dpmi, ou cwsdpmi.exe à côté) ; mode 4121h (640×480×32, LFB) puis faute de page en écrivant 1 Mo après le début du LFB projeté (même chose sous HDPMI32 et CWSDPMI) : la projection ne couvre qu'1 Mo pour une image de 1,2 Mo ; TotalMemory (16 Mo) n'y est pour rien (essai à 8 Mo) (2026-12-10)
 # réglé 2026-12-11 : kmonofnl.zip — cwsdpmi.exe copié à côté (étape prep) ; sous HDPMI tas corrompu, cause non trouvée
 ! sceneorg_cd51/gravity99/in64/contrast.zip | défaut de l'archive : contrast.exe seul, « File Not Found : AION.DAT » (2026-12-10)
-! sceneorg_cd61/fiasko00/in64/mabinogi.zip | titre « MaBiNoGi 64k » puis calcul x87 sans fin (≥ 200 s, aussi sans bridage), boucle vers 119201h ; cause non trouvée (2026-12-10)
+# réglé 2026-12-11 : mabinogi.zip — erreur x87 démasquée (0/0) : FERR#/IRQ 13 et IGNNE# émulés (CR0.NE = 0) ; cwsdpmi.exe copié à côté (étape prep, « cwsdpmi required » du NFO : sous HDPMI l'IRQ 13 devient l'exception 10h)
 = pcteam_cd28_ASM97_IN64_M_MELONI | scan-64k-a | « Sound (y/n)? » : y ; avec Entrée (= non), l'intro sautait à un « THE END – USE A SOUNDCARD STUPID!! » animé, plus long que la vraie intro (2026-12-10)
 = pcteam_cd32_ASSEMB_1_64K_M_MELONI.ZIP | scan-64k-b | idem
