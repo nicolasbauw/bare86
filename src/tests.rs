@@ -597,6 +597,21 @@ fn check_irq0_latency(cfg: &Config) {
     assert!(h.at_least(500) * 50 <= h.total(), "IRQ 0 en retard : {h:?}");
 }
 
+/// Longues écritures `rep stosw` dans la VRAM des plans, servies par l'interpréteur, sous une IRQ 0 à
+/// 1 kHz : le `rep` est découpé en tranches qui consultent le battement (countup, Abort99 : IRQ levées
+/// 0,5 à 1,6 ms en retard quand une copie de 64 000 octets passait d'un bloc).
+#[test]
+fn irq0_latency_during_interpreted_rep() {
+    let _guard = LATENCY_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let (code, _, pc) = run(program!("repvram"));
+    assert_eq!(code, 0);
+    let h = &pc.stats.irq0_latency;
+    eprintln!("irq0_latency {h:?} interpreted {}", pc.stats.interpreted);
+    assert!(pc.stats.interpreted >= 1_000_000, "{:?}", pc.stats);
+    assert!(h.total() >= 290, "{h:?}");
+    assert!(h.at_least(500) * 50 <= h.total(), "IRQ 0 en retard : {h:?}");
+}
+
 #[test]
 fn irq0_latency_free_running() {
     check_irq0_latency(&Config::default());
@@ -617,4 +632,15 @@ fn key_status_returns_with_interrupts_enabled() {
     let cfg = Config { extended_kb: 15 * 1024, ..Config::default() };
     let (mut pc, _) = machine_with_input(&cfg, program!("kbdif"), &[InputEvent::Wait(10_000)]);
     assert_eq!(pc.run().expect("exécution"), 0, "n° de l'appel rendu avec IF = 0");
+}
+
+/// INT 15h AH=86h laisse passer les IRQ 0 pendant l'attente (un sommeil de l'hôte d'un bloc gelait
+/// l'horloge : deurknop, am98, perdait près de la moitié de ses tics).
+#[test]
+fn bios_delay_keeps_timer_running() {
+    let start = std::time::Instant::now();
+    let (ticks, _, _) = run(program!("delay86"));
+    let t = start.elapsed();
+    assert!((3..=6).contains(&ticks), "{ticks} tics pendant 200 ms");
+    assert!(t >= std::time::Duration::from_millis(200), "{t:?}");
 }

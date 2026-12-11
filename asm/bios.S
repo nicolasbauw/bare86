@@ -75,6 +75,12 @@ wait21:
     hlt
     cli
     jmp stubs + 0x21 * 16
+    .org 0xE868, 0xFF           # INT 15h AH=86h : attente, interruptions permises
+wait15:
+    sti
+    hlt
+    cli
+    jmp stubs + 0x15 * 16
 
     # INT 33h : AX=0003h (position et boutons) servi ici sans sortie de VM,
     # d'après le bloc d'état que l'hôte tient à jour (lecture seule pour

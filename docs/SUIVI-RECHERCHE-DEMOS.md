@@ -1561,3 +1561,23 @@ Liste déplacée le 2026-12-04 dans **`docs/A-FAIRE.md`** (racine du dépôt jus
   (`asm/tests/kbdif.S`, 32 appels sous `cli`, contre-épreuve : échoue au premier appel sans le correctif).
 - Les autres démos à fort taux (look.com de FSE_MEMO, deurknop, hyper, party, koloka, shortcut, spussy, crispy…) sont
   à revoir après la non-régression de ce correctif.
+
+## Démos à IRQ 0 en retard : trois autres causes (2026-12-11, suite)
+Mesure par démo avec le compteur, puis instrumentation temporaire (IRQ levée en retard ou livrée en retard, état du PIC) :
+- **deurknop** (am98) : 87 % d'IRQ en retard, médiane 5 à 20 ms, en dents de scie. La démo attend entre ses images
+  par **INT 15h AH=86h** ; Bare86 y dormait d'un bloc (`thread::sleep`) : l'horloge gelée, l'IRQ 0 levée à la fin
+  seulement. Correctif : l'attente passe par un tremplin `sti; hlt` (`WAIT15`, comme `WAIT16`/`WAIT21`) et l'appel est
+  repris jusqu'à l'échéance (`Bios::delay_until`, aussi borne du HLT). deurknop : 475 → 2 au-delà de 0,5 ms. Test
+  `bios_delay_keeps_timer_running` (`delay86.S`, 200 ms : 3 à 6 tics ; contre-épreuve : 1 tic).
+- **countup** (Abort99) et **HC_INVAL** (KERNEL97) : IRQ levées 0,5 à 1,6 ms en retard, IF = 1, pendant des
+  rafales de l'interpréteur. Un `rep` (copie de 64 000 octets vers la VRAM des plans) s'exécutait d'un bloc, jusqu'à
+  100 000 itérations, et l'arrêt sur le battement n'était consulté qu'après. Correctif : tranches de 1024 itérations
+  (`REP_SLICE`), le `rep` reprenant là où il s'est arrêté. countup 496 → 0, HC_INVAL 193 → 6. Test
+  `irq0_latency_during_interpreted_rep` (`repvram.S`, mode 12h, PIT à 1 kHz ; contre-épreuve : 296 sur 301 en retard).
+- **koloka** (euskal99) : la démo attend le retour de trame **interruptions coupées** (`cli`, 014B:0670) ; l'IRQ attend
+  autant sur un vrai PC. Pas un défaut. (Le profil d'IP ne le montrait pas : il ignore les instants où le vCPU dort, et
+  cette attente dort dans `vga_poll`.)
+- **shortcut** (takeover98, 3dfx) : IRQ levées 1 à 1,5 ms en retard, toujours sur `out 0E2h` (vidage du tampon de
+  commandes Glide) : le rendu par l'hôte est synchrone et l'horloge n'avance pas pendant ce temps. Retard, pas de perte.
+  Noté dans A-FAIRE (rendu Glide sur un autre fil).
+- crispy, inva, party, hyper : sous 1 % au-delà de 0,5 ms sur 30 s (les 45 s de la passe incluaient d'autres phases).

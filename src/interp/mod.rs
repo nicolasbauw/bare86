@@ -409,6 +409,9 @@ pub fn describe_at(cpu: &Cpu, mem: &GuestMem) -> String {
     }
 }
 
+/// Itérations d'un `rep` entre deux consultations de l'arrêt (`Mmio::stop`) : ≈ 20 à 50 µs.
+const REP_SLICE: u64 = 1024;
+
 /// Exécute une rafale à partir de l'état courant.
 /// `idle_limit` : instructions de suite sans MMIO avant de rendre la main ;
 /// `budget` : plafond d'instructions (et d'itérations de REP) de la rafale.
@@ -433,7 +436,10 @@ fn run_burst_with<M: Mmio>(cpu: &mut Cpu, mem: &GuestMem, mmio: &mut M, idle_lim
             break StopReason::Unsupported;
         }
         let Some(e) = fetch_with(cpu, mem, cache) else { break StopReason::Unsupported };
-        let rep_budget = budget - instructions;
+        // Un `rep` est découpé en tranches de `REP_SLICE` itérations (il reprend là où il s'est arrêté) :
+        // d'un bloc, une copie de 64 000 octets vers la VRAM des plans tenait l'interpréteur 1 à 2 ms
+        // sans consulter le battement, et l'IRQ 0 attendait d'autant (countup, Abort99).
+        let rep_budget = (budget - instructions).min(REP_SLICE);
         let mut ex = Exec { cpu: &mut *cpu, mem, mmio: &mut *mmio, mmio_hits: 0, rep_budget, flags_push: None, addr32: e.addr32, dry: None };
         let result = ex.run(&e.ins, e.fast);
         let (hits, used) = (ex.mmio_hits, rep_budget - ex.rep_budget);
@@ -449,7 +455,7 @@ fn run_burst_with<M: Mmio>(cpu: &mut Cpu, mem: &GuestMem, mmio: &mut M, idle_lim
         // de la carte) : une affaire de politique, pas d'exactitude ;
         // consulté toutes les 16 instructions (il évalue la configuration VGA).
         steps = steps.wrapping_add(1);
-        if steps & 15 == 0 && mmio.stop() {
+        if (steps & 15 == 0 || used >= REP_SLICE) && mmio.stop() {
             break StopReason::Stopped;
         }
     };

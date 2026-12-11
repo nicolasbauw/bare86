@@ -235,6 +235,7 @@ fn write_mode_info(mem: &GuestMem, at: usize, m: &VbeMode, lfb: bool) {
 }
 pub const WAIT16: u16 = 0xE850;
 pub const WAIT21: u16 = 0xE860;
+pub const WAIT15: u16 = 0xE868;
 /// INT 33h en ROM (AX=0003h sans sortie) et son bloc d'état (asm/bios.S).
 const INT33: u16 = 0xE870;
 /// INT 16h : AH=01h/11h à tampon vide servis dans la ROM (asm/bios.S).
@@ -309,12 +310,14 @@ pub struct Bios {
     /// XMS et EMS fournies par l'hôte (sinon, démarrage d'un vrai DOS : ses
     /// propres gestionnaires prennent la mémoire étendue).
     pub host_memory: bool,
+    /// Échéance de l'attente INT 15h AH=86h en cours (`Flow::Wait` jusque-là).
+    pub delay_until: Option<std::time::Instant>,
 }
 
 impl Bios {
     pub fn new(extended_kb: usize, vga: std::rc::Rc<std::cell::RefCell<crate::vga::Vga>>) -> Self {
         GFX_VGA.with(|g| *g.borrow_mut() = Some(vga.clone()));
-        Self { extended_kb, e0: false, warned_modes: BTreeSet::new(), mouse: crate::mouse::Mouse::new(), vbe2: true, truecolor32: false, no_vbe32: false, vga, disks: Default::default(), host_memory: true }
+        Self { extended_kb, e0: false, warned_modes: BTreeSet::new(), mouse: crate::mouse::Mouse::new(), vbe2: true, truecolor32: false, no_vbe32: false, vga, disks: Default::default(), host_memory: true, delay_until: None }
     }
 
     /// ROM, IVT, BDA, écran texte effacé.
@@ -950,9 +953,18 @@ impl Bios {
                 ok(cpu, 0);
             }
             // Attente de CX:DX µs.
+            // Comme un vrai BIOS, interruptions permises : l'appel est repris après HLT (tremplin `WAIT15`)
+            // jusqu'à l'échéance. Un sommeil de l'hôte d'un bloc gelait l'horloge pendant l'attente : les
+            // IRQ 0 arrivaient en retard, et deurknop (am98), qui attend ainsi entre ses images, en
+            // perdait près de la moitié.
             (0x86, _) => {
+                let now = std::time::Instant::now();
                 let us = (u64::from(cpu.w(CX)) << 16) | u64::from(cpu.w(DX));
-                std::thread::sleep(std::time::Duration::from_micros(us));
+                let until = *self.delay_until.get_or_insert(now + std::time::Duration::from_micros(us));
+                if now < until {
+                    return Flow::Wait;
+                }
+                self.delay_until = None;
                 ok(cpu, 0);
             }
             (0x87, _) => {

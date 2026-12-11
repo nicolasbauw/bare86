@@ -1685,7 +1685,10 @@ impl<B: Backend> Pc<B> {
             return Err("HLT with interrupts disabled (IF = 0)".into());
         }
         let now = Instant::now();
-        let until = self.next_timer_irq().unwrap_or(now + HALT_MAX).min(now + HALT_MAX);
+        let mut until = self.next_timer_irq().unwrap_or(now + HALT_MAX).min(now + HALT_MAX);
+        if let Some(d) = self.bios.delay_until {
+            until = until.min(d);
+        }
         self.wait_until(until);
         Ok(())
     }
@@ -2481,8 +2484,13 @@ impl<B: Backend> Pc<B> {
             // Reprise après HLT : registres d'entrée, IP sur le tremplin du vecteur.
             Flow::Wait => {
                 cpu = entry;
-                cpu.ip = u32::from(if vector == 0x16 { bios::WAIT16 } else { bios::WAIT21 });
-                self.waiting_key = true;
+                cpu.ip = u32::from(match vector {
+                    0x16 => bios::WAIT16,
+                    0x15 => bios::WAIT15,
+                    _ => bios::WAIT21,
+                });
+                // INT 15h : attente d'une durée, pas d'une touche.
+                self.waiting_key = vector != 0x15;
                 self.vm.set_state(&cpu)?;
                 return Ok(None);
             }
