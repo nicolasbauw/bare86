@@ -662,3 +662,12 @@ fn no_irq_injected_after_burst_cleared_if() {
     let (mut pc, _) = machine(&cfg, program!("cliburst"));
     assert_eq!(pc.run().expect("exécution"), 0, "voir asm/tests/cliburst.S");
 }
+
+/// Une rafale de l'interpréteur ne s'arrête pas entre `mov ss` et l'instruction suivante : une IRQ injectée là
+/// empilerait sur la nouvelle pile avec l'ancien SP.
+#[test]
+fn burst_keeps_mov_ss_interrupt_shadow() {
+    let cfg = Config { limit: Some(std::time::Duration::from_secs(30)), ..Config::default() };
+    let (mut pc, _) = machine(&cfg, program!("ssburst"));
+    assert_eq!(pc.run().expect("exécution"), 0, "voir asm/tests/ssburst.S");
+}
