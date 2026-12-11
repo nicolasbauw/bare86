@@ -51,6 +51,10 @@ pub struct KvmVm {
     pub mem: GuestMem,
     vga_mapped: std::cell::Cell<bool>,
     single_step: bool,
+    /// IF posé par l'hôte depuis la dernière sortie (`set_state` après une rafale de l'interpréteur ou un
+    /// appel servi par l'hôte ; `false` avec une ombre d'interruption) : `kvm_run.if_flag` date de la
+    /// sortie, et KVM livre une interruption mise en file sans revérifier IF.
+    host_if: Option<bool>,
     /// Points d'arrêt matériels d'exécution (adresses linéaires, au plus
     /// quatre), d'après `BARE86_HWBP=adr[,adr…]` en hexadécimal : outil de
     /// diagnostic (registres et pile affichés à chaque passage).
@@ -275,6 +279,7 @@ impl KvmVm {
             mem,
             vga_mapped: false.into(),
             single_step: false,
+            host_if: None,
             hw_bp,
             resume_rf: false,
             injected: false,
@@ -502,6 +507,7 @@ impl Backend for KvmVm {
         let kvm_run: *const kvm_bindings::kvm_run = self.vcpu.get_kvm_run();
         let r = self.vcpu.run();
         self.injected = false;
+        self.host_if = None;
         if let Some(ring) = &self.posted {
             ring.drain(posted);
         }
@@ -565,6 +571,15 @@ impl Backend for KvmVm {
         })
     }
 
+    fn set_interrupt_shadow(&mut self, kind: u8) -> Result<()> {
+        let mut ev = self.vcpu.get_vcpu_events()?;
+        ev.interrupt.shadow = kind;
+        ev.flags = kvm_bindings::KVM_VCPUEVENT_VALID_SHADOW;
+        self.vcpu.set_vcpu_events(&ev)?;
+        self.host_if = Some(false);
+        Ok(())
+    }
+
     fn fpu_error_pending(&self) -> Result<bool> {
         Ok(self.vcpu.get_sregs()?.cr0 & CR0_NE == 0 && self.vcpu.get_fpu()?.fsw & FSW_ES != 0)
     }
@@ -590,6 +605,7 @@ impl Backend for KvmVm {
             self.vcpu.set_sregs(&sregs)?;
         }
         self.vcpu.set_regs(&regs)?;
+        self.host_if = Some(cpu.flags & (1 << 9) != 0);
         Ok(())
     }
 
@@ -619,7 +635,7 @@ impl Backend for KvmVm {
 
     fn can_inject(&mut self) -> bool {
         let run = self.vcpu.get_kvm_run();
-        run.ready_for_interrupt_injection != 0 && run.if_flag != 0
+        run.ready_for_interrupt_injection != 0 && self.host_if.unwrap_or(run.if_flag != 0)
     }
 
     fn inject(&mut self, vector: u8) -> Result<()> {

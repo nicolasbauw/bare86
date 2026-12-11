@@ -86,6 +86,11 @@ pub trait Backend {
     /// données, écriture)`.
     fn complete_pending(&mut self, mmio: &mut dyn FnMut(u64, &mut [u8], bool)) -> Result<()>;
     fn state(&self) -> Result<Cpu>;
+    /// Ombre d'interruption laissée par une instruction exécutée côté hôte (`interp::Burst::shadow`) :
+    /// aucune interruption avant la fin de l'instruction suivante.
+    fn set_interrupt_shadow(&mut self, _kind: u8) -> Result<()> {
+        Ok(())
+    }
     /// Erreur x87 démasquée en attente (FSW.ES) alors que l'invité a laissé CR0.NE à 0 : sur un PC, la broche
     /// FERR# du processeur demande alors l'IRQ 13. Le processeur virtuel, lui, tourne toujours avec NE à 1 et
     /// livre un #MF (vecteur 10h) à chaque instruction x87 suivante.
@@ -107,7 +112,8 @@ pub trait Backend {
     /// Pas à pas : chaque `run` s'arrête après une instruction (`Exit::Step`).
     fn set_single_step(&mut self, on: bool) -> Result<()>;
     /// L'invité accepte une interruption externe maintenant (IF = 1, pas
-    /// d'ombre d'interruption) ; d'après la dernière sortie.
+    /// d'ombre d'interruption) ; d'après la dernière sortie, ou d'après l'état
+    /// posé depuis par l'hôte (rafale de l'interpréteur qui a exécuté `cli`).
     fn can_inject(&mut self) -> bool;
     /// Une interruption injectée attend encore d'être livrée à l'invité
     /// (`KVM_RUN` interrompu avant l'entrée, ou livraison elle-même

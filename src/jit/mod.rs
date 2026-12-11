@@ -2617,6 +2617,9 @@ pub fn continue_in_host<B: crate::backend::Backend, M: Mmio>(
     if !eligible(&cpu) {
         let burst = interp::run_burst(&mut cpu, vm.mem(), mmio, idle, interp_budget);
         vm.set_state(&cpu)?;
+        if burst.shadow != 0 {
+            vm.set_interrupt_shadow(burst.shadow)?;
+        }
         return Ok(burst);
     }
     let (instructions, reason) = jit.run(&mut cpu, vm.mem(), mmio, budget, idle);
@@ -2625,7 +2628,7 @@ pub fn continue_in_host<B: crate::backend::Backend, M: Mmio>(
     if !new.is_empty() && vm.watch_pages(&new)? {
         jit.watched.extend(new);
     }
-    Ok(interp::Burst { instructions, mmio_accesses: 0, reason, interpreted: false })
+    Ok(interp::Burst { instructions, mmio_accesses: 0, reason, interpreted: false, shadow: 0 })
 }
 
 /// Forme de l'hôte d'une instruction à immédiat volatil : l'immédiat est lu

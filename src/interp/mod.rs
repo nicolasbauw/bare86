@@ -152,6 +152,22 @@ pub struct Burst {
     pub reason: StopReason,
     /// Rafale servie par l'interpréteur (et non par le traducteur).
     pub interpreted: bool,
+    /// Dernière instruction exécutée : `mov ss`/`pop ss` (1) ou `sti` qui lève IF (2), qui masquent les
+    /// interruptions jusqu'à la fin de l'instruction suivante (`Backend::set_interrupt_shadow`).
+    pub shadow: u8,
+}
+
+/// Ombre d'interruption ouverte par `ins` (voir `Burst::shadow`), IF valant `flags` avant elle.
+fn opens_shadow(ins: &Instruction, flags: u32) -> u8 {
+    use iced_x86::{Code, Mnemonic, OpKind, Register};
+    let to_ss = ins.mnemonic() == Mnemonic::Mov && ins.op_kind(0) == OpKind::Register && ins.op_register(0) == Register::SS;
+    if to_ss || matches!(ins.code(), Code::Popw_SS | Code::Popd_SS) {
+        1
+    } else if ins.mnemonic() == Mnemonic::Sti && flags & alu::IF == 0 {
+        2
+    } else {
+        0
+    }
 }
 
 impl Cpu {
@@ -424,11 +440,14 @@ fn run_burst_with<M: Mmio>(cpu: &mut Cpu, mem: &GuestMem, mmio: &mut M, idle_lim
     let mut steps = 0u32;
     let mut mmio_accesses = 0;
     let mut idle = 0;
+    let mut shadow = 0;
     let reason = loop {
-        if instructions >= budget {
+        // Jamais entre `mov ss` et l'instruction suivante (`mov sp`, en général) : une IRQ injectée là
+        // empilerait sur la nouvelle pile avec l'ancien pointeur.
+        if instructions >= budget && shadow == 0 {
             break StopReason::Budget;
         }
-        if idle >= idle_limit {
+        if idle >= idle_limit && shadow == 0 {
             break StopReason::Idle;
         }
         // Pas à pas : laissé au processeur.
@@ -439,7 +458,8 @@ fn run_burst_with<M: Mmio>(cpu: &mut Cpu, mem: &GuestMem, mmio: &mut M, idle_lim
         // Un `rep` est découpé en tranches de `REP_SLICE` itérations (il reprend là où il s'est arrêté) :
         // d'un bloc, une copie de 64 000 octets vers la VRAM des plans tenait l'interpréteur 1 à 2 ms
         // sans consulter le battement, et l'IRQ 0 attendait d'autant (countup, Abort99).
-        let rep_budget = (budget - instructions).min(REP_SLICE);
+        let rep_budget = budget.saturating_sub(instructions).clamp(1, REP_SLICE);
+        let opens = opens_shadow(&e.ins, cpu.flags);
         let mut ex = Exec { cpu: &mut *cpu, mem, mmio: &mut *mmio, mmio_hits: 0, rep_budget, flags_push: None, addr32: e.addr32, dry: None };
         let result = ex.run(&e.ins, e.fast);
         let (hits, used) = (ex.mmio_hits, rep_budget - ex.rep_budget);
@@ -451,15 +471,16 @@ fn run_burst_with<M: Mmio>(cpu: &mut Cpu, mem: &GuestMem, mmio: &mut M, idle_lim
         if let Err(Bail) = result {
             break StopReason::Unsupported;
         }
+        shadow = opens;
         // Arrêt demandé par le bus (battement, changement de configuration
         // de la carte) : une affaire de politique, pas d'exactitude ;
         // consulté toutes les 16 instructions (il évalue la configuration VGA).
         steps = steps.wrapping_add(1);
-        if (steps & 15 == 0 || used >= REP_SLICE) && mmio.stop() {
+        if shadow == 0 && (steps & 15 == 0 || used >= REP_SLICE) && mmio.stop() {
             break StopReason::Stopped;
         }
     };
-    Burst { instructions, mmio_accesses, reason, interpreted: true }
+    Burst { instructions, mmio_accesses, reason, interpreted: true, shadow }
 }
 
 /// Attente active pure à partir de `start` ? L'interpréteur exécute à blanc
@@ -525,6 +546,9 @@ pub fn continue_in_host<B: Backend, M: Mmio>(
     let mut cpu = vm.state()?;
     let burst = run_burst(&mut cpu, vm.mem(), mmio, idle_limit, budget);
     vm.set_state(&cpu)?;
+    if burst.shadow != 0 {
+        vm.set_interrupt_shadow(burst.shadow)?;
+    }
     Ok(burst)
 }
 

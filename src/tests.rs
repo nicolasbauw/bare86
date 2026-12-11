@@ -653,3 +653,12 @@ fn x87_error_goes_through_ferr_and_irq13() {
     let (mut pc, _) = machine(&cfg, program!("ferr"));
     assert_eq!(pc.run().expect("exécution sans fin : FERR# non émulé"), 0, "voir asm/tests/ferr.S");
 }
+
+/// Après une rafale de l'interpréteur qui a exécuté `cli`, aucune IRQ n'est injectée sur la foi de l'IF
+/// de la dernière sortie de KVM (SD_COLF : IRQ 0 prise dans le basculement de mode de DOS/4GW).
+#[test]
+fn no_irq_injected_after_burst_cleared_if() {
+    let cfg = Config { limit: Some(std::time::Duration::from_secs(30)), ..Config::default() };
+    let (mut pc, _) = machine(&cfg, program!("cliburst"));
+    assert_eq!(pc.run().expect("exécution"), 0, "voir asm/tests/cliburst.S");
+}
