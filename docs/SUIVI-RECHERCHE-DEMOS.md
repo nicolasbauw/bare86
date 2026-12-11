@@ -1468,3 +1468,43 @@ Liste déplacée le 2026-12-04 dans **`docs/A-FAIRE.md`** (racine du dépôt jus
 - Seconde faute ensuite : un pointeur nul lu dans la table des vecteurs (fin de liste chaînée lue en 18Ch, vecteur de l'INT 63h) valait F000:0630 dans Bare86. **Correctif Bare86 : vecteurs « utilisateur » 60h-66h nuls**, comme sur un vrai BIOS (test `user_vectors_are_null_and_24_only_hides_32_bit_modes`). L'intro tourne alors entière.
 - **kmonofnl** (evoke99, « needs 320x240(x32) lfb ») : sous HDPMI (`--dpmi`), l'allocateur de l'intro (arrondi à 2 octets, parcours qui suppose des multiples de 4) se corrompt sur une demande de 1Eh octets (champ d'une structure locale, en +12h) ; sous QEMU + CWSDPMI comme sous Bare86 + CWSDPMI, pas de corruption : **profil avec `cwsdpmi.exe` copié à côté** (étape `prep`, `~/Dev/dos-progs/cwsdpmi/CWSDPMI.EXE`, celui de FreeDOS 1.3), que l'extendeur charge lui-même. Cause de l'écart HDPMI/CWSDPMI non cherchée (A-FAIRE).
 - Référence QEMU : CWSDPMI ajouté au dossier DEMO de l'image FreeDOS ; la VGA std de QEMU n'a pas de 320×240×32 (« no videomode found »), mais le tas y passe.
+
+## Comparaison avec des vidéos sur vrai PC, une ou deux démos par année (2026-12-11)
+- **Demande de l'utilisateur** : vérifier graphisme et surtout timing contre des captures sur vrai matériel. Source : chaîne
+  YouTube « Overdoze of the Demoscene », listes par année (1992-94 … 1999) ; machines annoncées dans les descriptions :
+  486 DX4-100 (HeartQuake), Pentium 120 (Stars), Pentium MMX 233 + Riva128 (inside, paper, jest), Pentium III 1000 +
+  GeForce2 (dope, sunflower, hplus, tour, viagra, singularity), toutes avec une GUS PnP. Références et enregistrements :
+  `dos-demos/videos/<nom>/{ref,ours,compare-bare86-<tag>}` sur le disque externe ; `tools/compare.py` (calage par l'image).
+- **Graphisme** : conforme pour les 11 (mêmes scènes, couleurs, compositions). Cadence d'images : celle des machines
+  (P3-1000 plus rapide que nos 200 MIPS ; jest et inside plus fluides chez nous qu'au P-MMX 233).
+- **Timing (dérive du calage, avant correctif, `07f91cc`)** : heartquake +0,1 %, stars -0,1 %, dope -0,4 %, sunflower 0,
+  viagra -0,1 %, tour -0,7 %, hplus ≈ 0, paper 0 ; **inside -10 %, singularity -6,4 %, jest -2,2 %**.
+- **Méthode pour la musique** (piège rappelé par l'utilisateur : tempo et fréquence des échantillons sont deux choses) :
+  calage par le flux spectral par bandes (tempo, ambigu d'une période de motif) et rapport de hauteur sur un passage
+  calé (spectre en log-fréquence, résolution ≈ 2 cents) ; rendu nominal du module par `openmpt123` comme arbitre
+  (Singularity : la vidéo colle au module à 0,1 % sur 4 min).
+- **Cause (singularity, inside)** : lecteur MIDAS 1.1 synchronisé au balayage (PIT en mode 0 reprogrammé à chaque
+  événement, IRQ 0 armée 0,5 ms avant la synchronisation verticale, sans relire le compteur) ; une IRQ servie en retard
+  fait attendre une trame entière (blocages de ~14 ms, 4 par seconde, 6 % du temps ; même chose en Sound Blaster).
+  Deux retards trouvés par traces (PIT, 3DAh, signaux, sorties de VM) :
+  1. `idle_poll` (INT 16h AH=01h et voisins, scrutés à chaque image) dormait 1 ms fixe sans regarder la prochaine IRQ
+     d'horloge ; borné maintenant comme `kbd_poll` (sans bridage : blocages 10,4/s → 0,2/s) ;
+  2. bridage `--mips` par tranches de 1 ms : une ISR coupée par le sommeil de fin de tranche reprogramme le PIT jusqu'à
+     1 ms trop tard ; **tranche de 125 µs** (4,3/s → 0,1/s ; 250 µs : 0,6/s), sorties de VM ×2 environ.
+- **Après correctif** (`fix2`) : singularity -0,3 % (26 fenêtres calées sur 27), inside -0,6 %, jest -1,8 % (en Sound
+  Blaster, voir ci-dessous).
+- **jest** : son profil (passe son du 2026-12-07) la mettait en Sound Blaster seule, « muette en GUS » : le sondage
+  tapait « 2 » (Sound Blaster) même sans SB. Avec « 1 » (GUS), comme la référence : hauteur -1,7 cents, tempo sans
+  dérive sur 130 s. Profils CD 28 et CD 32 corrigés (`scan-jest-gus`). En Sound Blaster (SB Pro stéréo, constante 234,
+  22 727 Hz), la musique est 63 cents plus grave et 1,8 % plus lente que la référence GUS : chemin différent de la
+  démo, non comparable sans capture sur SB (A-FAIRE).
+- **jest en Sound Blaster, suite** : module extrait par `JEST /s` (ProTracker 8 voies, 2 min 34) et rendu nominal ; hauteur
+  rapportée au module : vidéo (GUS) -5 cents, Bare86 GUS -7, **Bare86 SB -69, QEMU SB16 -51** ; tempo de la vidéo et de
+  notre GUS exact. Notre SB tire bien 22 720 trames/s du DMA. Le code de la démo (désassemblé) calcule la constante par
+  `256 - (1 000 000 / débit) >> stéréo` ; la hauteur variant d'un émulateur à l'autre, le mixage dépend d'une mesure
+  faite à l'exécution (compteur DMA, PIT, RTC). Laissé ouvert (A-FAIRE) : le profil joue en GUS. QEMU : « Runtime error
+  200 » (unité CRT de Turbo Pascal) sous KVM, d'où TCG avec `-icount shift=3,sleep=on` ; son par `-audiodev wav`.
+- **Non-régression** (`scan-nr-tranche` contre `scan-nr-vecteurs`, 1 429 exécutables, 45 s) : 6 écarts, aucun imputable.
+  SPRINGFX, SD_COLF, nexxus : intermittents connus. wanda5 (« PMODE ERROR : UNEXPECTED INTERRUPT #D » au démarrage) :
+  A/B sous charge, ancien binaire 4/48, nouveau 2/48 ; weasel (sortie vers 40 s) : ancien 2/3, nouveau 1/3 ; SMEGMA :
+  son normal dans les 6 essais (faux « son figé »). Sorties de VM ×2,5 environ sur les démos bridées (weasel).

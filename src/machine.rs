@@ -2492,8 +2492,17 @@ impl<B: Backend> Pc<B> {
             Some((start, last)) if now - last < Duration::from_millis(1) => start,
             _ => now,
         };
+        // Sans dépasser la prochaine IRQ d'horloge : un sommeil fixe de 1 ms retardait l'IRQ 0 que le
+        // lecteur MIDAS arme 0,5 ms avant la synchronisation verticale (Singularity, qui teste le
+        // clavier à chaque image) ; trame perdue 4 fois par seconde, musique 5 % trop lente.
         if now - start > Duration::from_millis(20) {
-            std::thread::sleep(Duration::from_millis(1));
+            let mut until = now + Duration::from_millis(1);
+            if let Some(irq) = self.next_timer_irq() {
+                until = until.min(irq);
+            }
+            if until >= now + PIT_POLL_SLEEP {
+                crate::timer::sleep_until(until);
+            }
         }
         self.idle_polls = Some((start, Instant::now()));
     }

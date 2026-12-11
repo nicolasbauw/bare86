@@ -137,8 +137,11 @@ pub fn explain(e: &io::Error) -> String {
     }
 }
 
-/// Tranche de bridage.
-const SLICE: std::time::Duration = std::time::Duration::from_millis(1);
+/// Tranche de bridage : l'avance prise en une tranche est dormie d'un bloc, et une ISR coupée par ce
+/// sommeil reprogramme le PIT d'autant plus tard. À 1 ms, le lecteur MIDAS de Singularity (marge de
+/// 0,5 ms avant la synchronisation verticale) perdait 4 trames par seconde, musique 6 % trop lente ;
+/// à 125 µs, une toutes les dix secondes.
+const SLICE: std::time::Duration = std::time::Duration::from_micros(125);
 
 impl Throttle {
     /// À créer dans le thread qui exécute la VM (le signal lui est destiné).

@@ -733,7 +733,7 @@
 341263 23743985259ead86 --mips 200 --gus # japanese.exe — japanesemenace-scarface.zip (slach99, sceneorg_cd51)
 64760 fb922fcab699403c --mips 200 --gus # jazz.exe — n_jazz.zip (ICING99, PC Team 48)
 192512 5364c88443b960b5 --mips 200 # jeg_er_et_kvaj.exe — hybrisnemesis-tp2001-jeg_er_et_kvaj.zip (Bestof Demo 2001, PC Team 77)
-71392 2e1f2b3e22c7cc76 --mips 200 # JEST.EXE — JEST (ASM97, PC Team 28)
+71392 2e1f2b3e22c7cc76 --mips 200 --gus # JEST.EXE — JEST (ASM97, PC Team 28)
 65443 d95d8958ea1d8e0b --mips 200 --gus # jff-folk.exe — Jff-folk.zip (LTP4, PC Team 62)
 50536 248afd44e4665d9b --mips 200 --gus # jhfh.exe — jhfh.zip (tapahtumah5, sceneorg_cd61)
 106196 e8d2e3a5b43fcb84 --mips 200 --gus # jippu.exe — jippu.zip (ambiance2K, PC Team 57)
