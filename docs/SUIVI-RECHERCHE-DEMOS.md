@@ -1544,3 +1544,20 @@ Liste déplacée le 2026-12-04 dans **`docs/A-FAIRE.md`** (racine du dépôt jus
   écrit dans un gestionnaire d'interruption). Une image calculée pile quand il vaut 960 plante : **défaut de la démo**,
   d'autant plus probable que la cadence d'images est haute. Laissé tel quel.
 - **SD_COLF** : triple faute toujours 2 fois sur 6, cause différente (A-FAIRE).
+
+## Premier usage du compteur de latence : IF perdu après INT 16h (2026-12-11)
+- Passe `scan-nr-cs` (1429 éléments, `irq0_late`) : 794 des 829 démos mesurées ont moins de 2 % d'IRQ 0 au-delà de
+  0,5 ms ; 11 en ont plus de 20 %.
+- **bullet** (antiq00, intro 64K, extendeur WexT386) : PIT à 200 Hz, ~110 IRQ 0 livrées par seconde, 97 % en retard
+  (médiane 2 à 5 ms). Profil d'IP (`BARE86_PROFILE_IP`, qui donne maintenant la part d'échantillons pris avec IF = 0) :
+  100 % du temps interruptions coupées en mode protégé, alors que la démo y a installé son gestionnaire d'IRQ 0 (IDT,
+  vecteur 08h). Cause : la démo interroge le clavier à chaque image ; WexT386 reflète l'INT 16h en mode réel, puis
+  recopie les drapeaux **d'après l'appel** (`pushfd`) dans le cadre de l'`iretd` qui revient au mode protégé. Le BIOS
+  d'IBM fait `sti` en entrée et revient de AH=01h par `ret 2` : IF = 1. Le nôtre revenait par `iret` (IF de
+  l'appelant, 0 ici) : la démo restait interruptions coupées, les IRQ ne passaient que pendant l'appel au BIOS, et la
+  moitié se perdait (un seul bit d'IRR). Musique ≈ 60 % de sa vitesse (music-drift ancien/nouveau : 22 s de retard à 35 s).
+- **Correctif** : INT 16h AH=01h/11h rend IF = 1 (chemin rapide de `asm/bios.S` et chemin de l'hôte), comme DOSBox.
+  bullet : 5868 IRQ en 30 s (≈ 200/s), p50 < 20 µs, 4 au-delà de 0,5 ms. Test `key_status_returns_with_interrupts_enabled`
+  (`asm/tests/kbdif.S`, 32 appels sous `cli`, contre-épreuve : échoue au premier appel sans le correctif).
+- Les autres démos à fort taux (look.com de FSE_MEMO, deurknop, hyper, party, koloka, shortcut, spussy, crispy…) sont
+  à revoir après la non-régression de ce correctif.

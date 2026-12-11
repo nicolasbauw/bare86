@@ -247,7 +247,7 @@ int16:
     pop ds
     push bp
     mov bp, sp
-    or word ptr [bp + 6], 0x40
+    or word ptr [bp + 6], 0x240     # ZF, et IF comme le BIOS d'IBM (`ret 2` après `sti`)
     pop bp
     iret
 3:  pop ax

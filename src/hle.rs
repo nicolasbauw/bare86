@@ -31,6 +31,7 @@ pub const DS: usize = 3;
 
 pub const CF: u16 = 1 << 0;
 pub const ZF: u16 = 1 << 6;
+pub const IF: u16 = 1 << 9;
 
 pub fn lin(seg: u16, off: u16) -> usize {
     (usize::from(seg) << 4) + usize::from(off)

@@ -610,3 +610,11 @@ fn irq0_latency_throttled() {
     }
     check_irq0_latency(&Config { mips: Some(200.0), ..Config::default() });
 }
+
+/// INT 16h AH=01h rend IF levé (BIOS d'IBM) : WexT386 recopie ces drapeaux au retour en mode protégé.
+#[test]
+fn key_status_returns_with_interrupts_enabled() {
+    let cfg = Config { extended_kb: 15 * 1024, ..Config::default() };
+    let (mut pc, _) = machine_with_input(&cfg, program!("kbdif"), &[InputEvent::Wait(10_000)]);
+    assert_eq!(pc.run().expect("exécution"), 0, "n° de l'appel rendu avec IF = 0");
+}

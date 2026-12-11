@@ -10,7 +10,7 @@ use std::collections::BTreeSet;
 use std::ops::Range;
 
 use crate::backend::Result;
-use crate::hle::{AX, BP, BX, CF, CX, DI, DX, ES, Flow, Regs, SI, ZF, lin, set_ret_flag};
+use crate::hle::{AX, BP, BX, CF, CX, DI, DX, ES, Flow, IF, Regs, SI, ZF, lin, set_ret_flag};
 use crate::host::{Host, TextSink};
 use crate::interp::Cpu;
 use crate::keyboard;
@@ -1481,6 +1481,10 @@ fn int16(cpu: &mut Cpu, mem: &GuestMem) -> Flow {
                 cpu.set_w(AX, if ah == 1 { classic(w) } else { w });
             }
             set_ret_flag(cpu, mem, ZF, word.is_none());
+            // IF levé au retour, comme le BIOS d'IBM (`sti` en entrée, `ret 2` en sortie) : l'extendeur
+            // WexT386 rend au mode protégé les drapeaux d'après l'appel ; sans cela, une intro (bullet,
+            // antiq00) tournait en mode protégé interruptions coupées et perdait la moitié de ses IRQ 0.
+            set_ret_flag(cpu, mem, IF, true);
         }
         0x02 | 0x12 => {
             cpu.set_lo(AX, mem.read_u8(bda::SHIFT));

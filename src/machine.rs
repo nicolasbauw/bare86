@@ -707,6 +707,8 @@ pub struct Pc<B: Backend = KvmVm> {
     idle_polls: Option<(Instant, Instant)>,
     /// Échantillons de CS:IP de l'invité au battement (`BARE86_PROFILE_IP=1`), par bloc de 16 octets.
     ip_profile: Option<BTreeMap<u32, u32>>,
+    /// Mesures du profil prises interruptions interdites (IF = 0) : un `cli` long retarde l'IRQ 0.
+    ip_profile_if_off: u32,
     /// Scrutation du compteur du PIT : début de la série et dernière lecture.
     pit_polls: Option<(Instant, Instant, u16)>,
     pit_yield: bool,
@@ -987,6 +989,7 @@ impl<B: Backend> Pc<B> {
             a20: None,
             idle_polls: None,
             ip_profile: std::env::var_os("BARE86_PROFILE_IP").map(|_| BTreeMap::new()),
+            ip_profile_if_off: 0,
             pit_polls: None,
             pit_yield: cfg.pit_yield,
             vga_polls: None,
@@ -1962,11 +1965,15 @@ impl<B: Backend> Pc<B> {
                         && let Ok(cpu) = self.vm.state()
                     {
                         let at = cpu.linear(1, cpu.ip);
+                        if cpu.flags & (1 << 9) == 0 {
+                            self.ip_profile_if_off += 1;
+                        }
                         let p = self.ip_profile.as_mut().unwrap();
                         *p.entry(at >> 4).or_default() += 1;
                         if p.values().sum::<u32>() >= 5000 {
                             self.profile_report();
                             self.ip_profile.as_mut().unwrap().clear();
+                            self.ip_profile_if_off = 0;
                         }
                     }
                 }
@@ -2631,7 +2638,7 @@ impl<B: Backend> Pc<B> {
         let total: u32 = p.values().sum();
         let mut v: Vec<_> = p.iter().collect();
         v.sort_by_key(|(_, n)| std::cmp::Reverse(**n));
-        eprintln!("profile: {total} samples");
+        eprintln!("profile: {total} samples, IF=0 in {:.1} %", f64::from(self.ip_profile_if_off) * 100.0 / f64::from(total.max(1)));
         for (blk, n) in v.into_iter().take(15) {
             eprintln!("  {:08X}  {:5.1} %  ({n})", blk << 4, f64::from(*n) * 100.0 / f64::from(total.max(1)));
         }
