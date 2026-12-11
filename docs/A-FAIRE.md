@@ -26,6 +26,12 @@ Règles : un point repoussé s'ajoute ICI (plus dans une section du SUIVI) ; un 
 
 ## 2. Émulation (Bare86)
 
+- **Chantier Windows : à faire après DOS (décision du 2026-12-11, « on le fera »)**. Pré-balayage statique
+  (`tools/dx-audit.py`, liste sur le disque externe `CD PC Team/dx-audit-sceneorg-71-83.tsv`) des miroirs scene.org
+  des CD 71, 73, 82, 83 (431 éléments, jamais balayés) : sur 330 programmes Windows identifiés, **OpenGL 182 (55 %)**,
+  **Direct3D 8 86 (26 %, dont 18 intros 64K ; minimum, 41 compressés illisibles)**, DirectDraw seul 50, Direct3D ≤ 7
+  10, Direct3D 9 1. Ordre proposé : (1) balayer ces 431 éléments avec `--win32` pour mesurer ce qui marche déjà
+  (opengl32 actuel, fork HX, wined8) ; (2) OpenGL d'abord (plus gros levier) ; (3) Direct3D 8.
 - **Priorité DOS et intros 64K (décision du 2026-12-10)** : DirectX 8 et le reste du chantier Windows attendent ; on
   revoit les démos DOS, intros 64K d'abord. Revue du 2026-12-10 (`tools/intro-audit.py`, SUIVI « Revue des intros 64K ») :
   CD 21-83, toutes les intros DOS tournent hors défauts connus (MELONI réglée) ; scene.org (CD 51, 61, 76) : 9 réglées,
