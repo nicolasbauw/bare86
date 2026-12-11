@@ -13,9 +13,8 @@ Règles : un point repoussé s'ajoute ICI (plus dans une section du SUIVI) ; un 
 - **`--sb pro2` + WINMM de HX (chemin 8 bits)** : FUSED plante dans `winmm.dll+2161`. Piste lue dans la source, non
   testée : `WriteToSndBuffer2` (`SrcEmu/WINMM/WAVEOUT.ASM`) soustrait `reserved` deux fois. Touche toute SB Pro avec un
   programme 16 bits. → SUIVI, « CD 28 revu à la main », FUSED.
-- **SD_COLF** (CD 28) : triple faute ou gel sur le starfield ≈ 1 fois sur 2 ; `INT F4h…FEh` puis DOS/4GW 2001 exception
-  0Dh. Insensible à `--no-gus`, `--mips`, `--no-jit`, `--no-pit-yield`. « Debug de fin de projet ». → SUIVI, CD 28.
-- **Second Reality, triple faute rare** : même famille que SD_COLF, même échéance. → SUIVI, CD 28 (décision commune).
+- **SD_COLF** (CD 28) : **réglée le 2026-12-11** (IRQ injectée sous IF = 0 après une rafale de l'interpréteur ; voir SUIVI « SD_COLF : IRQ injectée sous IF = 0 »).
+- **Second Reality, triple faute rare** : à revérifier après le correctif de SD_COLF (même famille supposée). → SUIVI, CD 28.
 - **Bridage `--mips` pondéré** (x87, écritures VRAM) : à coût égal, 200 MIPS vont trop vite en 3D (coredump réglé à 50
   en attendant). → JOURNAL, « Questions ouvertes ».
 
@@ -61,7 +60,7 @@ Règles : un point repoussé s'ajoute ICI (plus dans une section du SUIVI) ; un 
 - **Restes mineurs du JOURNAL : faits ou périmés (2026-12-07)** : polices des programmes (INT 10h AX=1100h/1110h écrites dans le plan 2, que le rendu lisait déjà ; essai : un « A » remplacé par un pavé) ; Keen 4 voit l'EMS (« Expanded 64 Kbytes », périphérique EMMXXXX0 réglé auparavant) ; D: après éjection répond « non prêt » (erreur 15h) au lieu d'être vide. Reste : changement de CD à chaud non vu par UDVD2/SHSUCDX sous FreeDOS (même limite sous QEMU ; essayer OAKCDROM ou le MSCDEX de MS-DOS).
 
 - **kmonofnl sous HDPMI** (2026-12-11) : tas de l'intro corrompu sous `--dpmi` (demande de 1Eh octets), pas sous CWSDPMI ; profil avec cwsdpmi.exe à côté. Écart HDPMI/CWSDPMI à comprendre (valeur en +12h d'une structure locale), peut toucher d'autres programmes lancés avec `--dpmi`. → SUIVI « Extendeur Taboo ».
-- **Intermittents préexistants vus le 2026-12-11** : wanda5 **réglé** (IRQ prise pendant un passage au mode protégé inachevé, `Pc::cs_in_transition`) ; weasel = division par zéro de la démo elle-même (compteur de temps qui vaut 960 au moment d'une image) ; **SD_COLF** (triple faute, 2 sur 6) et Second Reality restent à comprendre : vérifier d'abord s'il s'agit aussi d'une IRQ dans une fenêtre de basculement (point d'arrêt matériel sur le gestionnaire de faute, comme pour wanda5). → SUIVI « Plantages intermittents ».
+- **Intermittents préexistants vus le 2026-12-11** : wanda5 **réglé** (IRQ prise pendant un passage au mode protégé inachevé, `Pc::cs_in_transition`) ; weasel = division par zéro de la démo elle-même (compteur de temps qui vaut 960 au moment d'une image) ; **SD_COLF réglée** (IRQ injectée sous IF = 0 après une rafale) ; Second Reality à revérifier. → SUIVI « Plantages intermittents ».
 - **Rendu Glide synchrone** (2026-12-11) : chaque `out 0E2h` (vidage du tampon de commandes) rend par l'hôte en 1 à 1,5 ms
   sans faire avancer l'horloge : IRQ 0 retardées d'autant (shortcut, takeover98 : 20 % au-delà de 0,5 ms). Piste : rendu sur un
   fil à part, ou servir les minuteries pendant le rendu. Basse priorité (retard sans perte). → SUIVI « Démos à IRQ 0 en retard ».
