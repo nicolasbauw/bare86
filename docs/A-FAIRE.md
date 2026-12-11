@@ -26,6 +26,8 @@ Règles : un point repoussé s'ajoute ICI (plus dans une section du SUIVI) ; un 
 
 ## 2. Émulation (Bare86)
 
+- **DOS des miroirs scene.org CD 71-83** (2026-12-12) : 21/28 corrects ; 7 faibles à instruire (liste dans SUIVI
+  « Dossiers par CD des miroirs scene.org ») : pikchsel, m3lka, janinamalila, zaiebani-rayality, module, return_by_karva, frs!ampr.
 - **Chantier Windows : à faire après DOS (décision du 2026-12-11, « on le fera »)**. Pré-balayage statique
   (`tools/dx-audit.py`, liste sur le disque externe `CD PC Team/dx-audit-sceneorg-71-83.tsv`) des miroirs scene.org
   des CD 71, 73, 82, 83 (431 éléments, jamais balayés) : sur 330 programmes Windows identifiés, **OpenGL 182 (55 %)**,
