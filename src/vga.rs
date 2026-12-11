@@ -207,6 +207,9 @@ const EDGE_PEG_MAX_NS: u128 = 150_000;
 /// lecture, nombre d'accès au minuteur.
 const EDGE_CHAIN_MAX: Duration = Duration::from_millis(1);
 const EDGE_CHAIN_ACCESSES: u32 = 16;
+/// Écart maximal entre deux lectures de 3DAh d'une même scrutation pour rendre une impulsion tombée entre elles :
+/// au-delà, le programme a calculé entre ses deux lectures, et un PC aurait pu la manquer aussi.
+const SKIP_GAP_MAX: Duration = Duration::from_millis(2);
 
 /// Front montant de l'impulsion verticale vu par le programme.
 struct Edge {
@@ -301,6 +304,8 @@ pub struct Vga {
     start: Instant,
     /// Bit 3 (synchronisation verticale) vu à la dernière lecture de 3DAh.
     last_vsync: bool,
+    /// Date de la dernière lecture de 3DAh (ns depuis `start`).
+    last_status: Option<u128>,
     /// Incrémenté à chaque changement de registre qui touche l'accès mémoire.
     pub epoch: u64,
     /// Chain4 au dernier changement de configuration (bascule du contenu).
@@ -339,6 +344,7 @@ impl Vga {
             cga_color: 0x30,
             start: Instant::now(),
             last_vsync: false,
+            last_status: None,
             epoch: 0,
             chain4_was: false,
             read_intent: false,
@@ -692,7 +698,25 @@ impl Vga {
         // scrutation (rien d'autre que l'état et le minuteur depuis la lecture précédente) :
         // le retard vient de l'hôte, le front est daté quand même.
         let polling = CHAIN.with_borrow_mut(|c| std::mem::replace(&mut c.unbroken, true));
-        if vsync && !self.last_vsync {
+        // Impulsion entière tombée entre deux lectures d'une même scrutation : sur un PC, une boucle qui scrute ne
+        // la manque jamais ; ici, le vCPU préempté ou une sortie lente (0,4 à 1 ms) l'enjambe. La lecture qui suit
+        // la rend, datée du vrai front. SPRINGFX arme le minuteur 0,5 ms avant le retour vertical et l'attend dans
+        // son gestionnaire : une impulsion manquée l'y fait attendre une image entière, et il ne se recale plus.
+        let frame = lines * LINE_NS;
+        let pulse = vsync_lines.start * LINE_NS;
+        let pos = t % frame;
+        let last_pulse = if pos >= pulse { Some(t - (pos - pulse)) } else { (t - pos).checked_sub(frame - pulse) };
+        let skipped = !vsync
+            && polling
+            && last_pulse.is_some_and(|p| {
+                self.last_status.is_some_and(|prev| prev < p && t - prev < SKIP_GAP_MAX.as_nanos()) && t - p < EDGE_CHAIN_MAX.as_nanos()
+            });
+        let vsync = vsync || skipped;
+        self.last_status = Some(t);
+        if skipped {
+            let since = t - last_pulse.unwrap_or(t);
+            CHAIN.with_borrow_mut(|c| c.edge = Some(Edge { at: now - Duration::from_nanos(since as u64), seen: now, accesses: 0 }));
+        } else if vsync && !self.last_vsync {
             let since = (line - vsync_lines.start) * LINE_NS + t % LINE_NS;
             let edge = (since < EDGE_PEG_MAX_NS || (polling && since < EDGE_CHAIN_MAX.as_nanos()))
                 .then(|| Edge { at: now - Duration::from_nanos(since as u64), seen: now, accesses: 0 });
@@ -701,7 +725,7 @@ impl Vga {
         self.last_vsync = vsync;
         let hblank = t % LINE_NS >= LINE_NS - HBLANK_NS;
         // Bit 0 : affichage inactif (blanc de ligne ou vertical) ; bit 3 : synchronisation verticale.
-        u8::from(vblank || hblank) | if vsync { 0x08 } else { 0 }
+        u8::from(vblank || hblank || skipped) | if vsync { 0x08 } else { 0 }
     }
 
     /// Écriture sur un port de l'interface VBE protégée : banque, ou début
@@ -1114,6 +1138,36 @@ mod tests {
         port_access(0x3C8);
         let now = Instant::now();
         assert_eq!(timer_now(now), now);
+    }
+
+    /// Impulsion verticale enjambée par une scrutation (vCPU préempté) : la lecture qui suit la rend, datée du
+    /// vrai front ; pas si un autre port a rompu la scrutation.
+    #[test]
+    fn polled_vsync_pulse_is_not_skipped() {
+        for broken in [false, true] {
+            let mut v = Vga::new().unwrap();
+            let frame = Duration::from_nanos((LINES * LINE_NS) as u64);
+            let first = v.start + Duration::from_nanos((VSYNC_LINES.start * LINE_NS) as u64);
+            let mut pulse = first;
+            while pulse < Instant::now() + Duration::from_millis(2) {
+                pulse += frame;
+            }
+            crate::timer::sleep_until(pulse - Duration::from_micros(150));
+            assert_eq!(v.status() & 8, 0);
+            if broken {
+                port_access(0x3C8);
+            }
+            crate::timer::sleep_until(pulse + Duration::from_micros(500));
+            let s = v.status();
+            if broken {
+                assert_eq!(s & 8, 0);
+                continue;
+            }
+            assert_eq!(s & 9, 9);
+            let edge = timer_now(Instant::now());
+            assert!(edge.max(pulse) - edge.min(pulse) < Duration::from_micros(40), "{:?}", edge.max(pulse) - edge.min(pulse));
+            assert_eq!(v.status() & 8, 0);
+        }
     }
 
     #[test]

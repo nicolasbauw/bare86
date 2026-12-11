@@ -151,6 +151,15 @@ const SPIN_REPROBE: Duration = Duration::from_micros(100);
 /// Nouvelle tentative d'injection après un passage au mode protégé inachevé (`Pc::cs_in_transition`).
 const CS_TRANSITION_RETRY: Duration = Duration::from_micros(20);
 const CS_TRANSITION_MAX: Duration = Duration::from_millis(1);
+/// Croissance de la mémoire résidente partagée (en pages de 4 Ko : 32 Mo) qui déclenche l'allègement du
+/// bus ouvert. WARP, qui balaie l'espace d'adresses, gagne 22 Mo/s.
+const TRIM_GROWTH: u64 = 8192;
+
+/// Pages résidentes partagées du processus (troisième champ de `/proc/self/statm`) : les pages du bus
+/// ouvert y comptent, une fois par mappage.
+fn shared_resident() -> Option<u64> {
+    std::fs::read_to_string("/proc/self/statm").ok()?.split_whitespace().nth(2)?.parse().ok()
+}
 const SPIN_RETRIES: u32 = 6;
 
 /// Écart maximal entre deux tours complets du haut de la boucle quand les
@@ -686,8 +695,10 @@ pub struct Pc<B: Backend = KvmVm> {
     last_render: Option<Instant>,
     /// Pas à pas en cours : pas d'interruption injectée entre deux pas.
     stepping: bool,
-    /// Dernier allègement des pages du bus ouvert (`Backend::trim_open_bus`).
+    /// Dernier coup d'œil à la mémoire résidente partagée, et sa valeur après le dernier allègement
+    /// des pages du bus ouvert (`Backend::trim_open_bus`).
     last_trim: Instant,
+    trim_shared: u64,
     interp: bool,
     /// Traducteur dynamique (`--jit`), créé au premier usage.
     jit: Option<crate::jit::Jit>,
@@ -973,6 +984,7 @@ impl<B: Backend> Pc<B> {
             until_text: None,
             stepping: false,
             last_trim: Instant::now(),
+            trim_shared: shared_resident().unwrap_or(0),
             stop_at_breakpoint: false,
             restart_wine_ddraw: false,
             trace_int: cfg.trace_int,
@@ -2152,7 +2164,14 @@ impl<B: Backend> Pc<B> {
     fn loop_top(&mut self) -> Result<()> {
         if self.last_trim.elapsed() >= Duration::from_secs(1) {
             self.last_trim = Instant::now();
-            self.vm.trim_open_bus();
+            // Seulement si la mémoire partagée a grossi : l'allègement arrête le vCPU 0,6 à 0,9 ms (KVM
+            // invalide ses tables de pages), assez pour qu'une IRQ 0 manque la synchronisation verticale
+            // de SPRINGFX, qui ne s'en remet pas.
+            let now = shared_resident();
+            if now.is_none_or(|n| n >= self.trim_shared + TRIM_GROWTH) {
+                self.vm.trim_open_bus();
+                self.trim_shared = shared_resident().unwrap_or(0);
+            }
         }
         if self.limit.is_some_and(|l| self.started.elapsed() >= l) {
             let cpu = self.vm.state()?;

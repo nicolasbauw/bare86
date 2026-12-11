@@ -1581,3 +1581,31 @@ Mesure par démo avec le compteur, puis instrumentation temporaire (IRQ levée e
   commandes Glide) : le rendu par l'hôte est synchrone et l'horloge n'avance pas pendant ce temps. Retard, pas de perte.
   Noté dans A-FAIRE (rendu Glide sur un autre fil).
 - crispy, inva, party, hyper : sous 1 % au-delà de 0,5 ms sur 30 s (les 45 s de la passe incluaient d'autres phases).
+
+## SPRINGFX : synchronisation au balayage perdue pour de bon (2026-12-11)
+
+Signalée par la non-régression (1 IRQ 0 en retard sur 6219, puis 2242 sur 6203). Ce n'est pas un recul : l'ancien binaire
+fait pareil quand la démo tourne seule. Le résultat varie d'un passage à l'autre.
+
+- **Mécanisme de la démo** : minuteur en deux phases calé sur le retour vertical. La phase A tombe 0,34 ms avant l'impulsion
+  (marge mesurée au démarrage : trame − 400 tics), attend le retour vertical dans son gestionnaire (IRQ 0 en service, IF=0),
+  puis arme 12 150 tics. La phase B arme 4 200 tics jusqu'à la phase A suivante. Si la phase A rate l'impulsion, elle attend
+  une image entière. Pendant ce temps, le PIT (mode 2, 4 200 tics) relève une IRQ, que la démo prend pour la phase B dès la
+  fin d'interruption. Cet état est stable : la démo ne se recale plus, et l'IRQ 0 arrive 7 à 12 ms en retard à chaque image.
+- **Causes du raté, toutes côté hôte** :
+  1. **L'allègement du bus ouvert** (`madvise` toutes les secondes, commit 09fee32 pour WARP) arrêtait le vCPU 0,6 à 0,9 ms,
+     le temps que KVM invalide ses tables de pages. Il n'a plus lieu que si la mémoire partagée a grossi de 32 Mo
+     (`/proc/self/statm`). WARP reste borné (165 Mo au plus en 150 s).
+  2. **Le vCPU préempté pendant la scrutation** : un `KVM_RUN` de 0,4 à 1 ms (`nivcsw`, même en temps réel, moins souvent)
+     enjambait toute l'impulsion de synchronisation (10 lignes, 318 µs). Un PC qui scrute ne la manque jamais. Désormais,
+     quand une scrutation ininterrompue (rien que 3DAh et le minuteur, lectures à moins de 2 ms d'écart) enjambe une
+     impulsion commencée il y a moins de 1 ms, la lecture suivante la rend, datée du vrai front (`timer_now`). Test
+     `vga::tests::polled_vsync_pulse_is_not_skipped`, qui échoue sans le correctif.
+- **Résultat** : en temps réel (le mode par défaut), 0 décrochage sur 20 passages de 20 s, contre 1 sur 14 passages de
+  10 s avant. Sans temps réel (balayage, tryitem), 1 sur 20, contre environ 1 sur 4.
+- **Reste, propre à la démo** : environ une fois sur dix, elle quitte d'elle-même vers 1,8 s (code 0). Sa routine
+  d'installation pose le vecteur INT 8 avant d'attendre le retour vertical et d'armer le PIT. Une IRQ de l'ancien
+  minuteur (18,2 Hz) tombée dans cette attente lance le nouveau gestionnaire, qui attend la même impulsion plus de
+  5 000 tics. Il lève alors le drapeau `[111CBE]`, que la boucle principale (`E4B8`) traite comme une touche. Un vrai PC
+  courrait le même risque.
+
