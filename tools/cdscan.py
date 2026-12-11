@@ -32,7 +32,7 @@ GOOD = ("exit", "ok")
 
 
 def cd_of(rel):
-    m = re.match(r"pcteam_cd(\d+)", rel)
+    m = re.match(r"(?:pcteam|sceneorg)_cd(\d+)", rel)
     return int(m.group(1)) if m else None
 
 
@@ -76,8 +76,14 @@ def under(rel, prefix):
 def scope(src, cd, rules):
     """(éléments du périmètre, tous les éléments du CD)."""
     inc, exc, _ = rules
-    base = os.path.join(src, f"pcteam_cd{cd}")
-    allitems = sorted(os.path.relpath(i, src) for i in survey.collect(base)) if os.path.isdir(base) else []
+    # Un CD peut porter, à côté des dossiers de PC Team, un miroir de scene.org (`sceneorg_cdNN`, rangé à part
+    # à l'extraction) ; les CD 51, 61 et 76 n'ont que lui.
+    allitems = sorted(
+        os.path.relpath(i, src)
+        for base in (os.path.join(src, f"{p}_cd{cd}") for p in ("pcteam", "sceneorg"))
+        if os.path.isdir(base)
+        for i in survey.collect(base)
+    )
     out = []
     for rel in allitems:
         parts = rel.split("/")
@@ -146,7 +152,18 @@ def compose(pc, cd, items, results, do_compose, do_todo, notes=None):
             continue
         pinned = [e for e in entries if e[0] == PINS.get(rid)]
         b = max(pinned, key=quality) if pinned else best_of(entries)
-        by_item[b[2].get("item")].append(b)
+        by_item[b[2].get("item")].append((b, bool(pinned)))
+    # Un même exécutable sous deux identifiants (« élément » des balayages ordinaires, « élément__exe » de ceux
+    # qui suivent une liste d'exécutables : non-régression, essais) : une seule ligne, le meilleur résultat (ou
+    # celui qu'épingle `scope-cd.txt`).
+    for item, bs in by_item.items():
+        per_exe = {}
+        for b, pin in bs:
+            k = str(b[2].get("exe") or b[2].get("only") or b[2].get("id")).lower()
+            cur = per_exe.get(k)
+            if cur is None or (pin, quality(b)) > (cur[1], quality(cur[0])):
+                per_exe[k] = (b, pin)
+        by_item[item] = [b for b, _ in per_exe.values()]
     rows, todo, kept_ids, weak_exes = [], [], [], []
     for rel in items:
         bests = by_item.get(rel, [])
