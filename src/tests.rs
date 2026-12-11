@@ -553,3 +553,18 @@ fn bios_and_dos_completion_services() {
 fn vbe_info_pointers_are_normalised() {
     assert_eq!(run(program!("vbeinfo")).0, 0, "n° du contrôle en échec (voir asm/tests/vbeinfo.S)");
 }
+
+#[test]
+fn user_vectors_are_null_and_24_only_hides_32_bit_modes() {
+    let cfg = Config { no_vbe32: true, ..Config::default() };
+    let (pc, _) = machine(&cfg, program!("hello"));
+    let mem = pc.vm.mem();
+    // Vecteurs 60h-66h nuls comme sur un vrai BIOS (dallas, kmonofnl) ; 67h reste l'EMS.
+    for n in 0x60..=0x66usize {
+        assert_eq!(mem.read_u32(n * 4), 0, "INT {n:02X}h");
+    }
+    assert_ne!(mem.read_u32(0x67 * 4), 0);
+    // Liste des modes en F000:EA00 : sans 120h-123h (32 bits), avec 112h (24 bits), terminée par FFFFh.
+    let list: Vec<u16> = (0..64).map(|i| mem.read_u16(0xF_EA00 + 2 * i)).take_while(|&m| m != 0xFFFF).collect();
+    assert!(list.contains(&0x112) && !list.iter().any(|m| (0x120..=0x123).contains(m)), "{list:X?}");
+}

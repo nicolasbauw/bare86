@@ -192,9 +192,10 @@ impl VbeMode {
     }
 }
 
-/// Mode VBE `mode` ; `truecolor32` : les modes 24 bits de VBE 1.2 (10Fh, 112h, 115h, 118h) en 32 bits (`--truecolor 32`).
-fn vbe_mode(mode: u16, truecolor32: bool) -> Option<VbeMode> {
-    VBE_MODE_LIST.iter().find(|m| m.0 == mode).map(|&(mode, width, height, bpp)| {
+/// Mode VBE `mode` ; `truecolor32` : les modes 24 bits de VBE 1.2 (10Fh, 112h, 115h, 118h) en 32 bits (`--truecolor 32`) ;
+/// `no32` : pas de mode 32 bits (`--truecolor 24-only`).
+fn vbe_mode(mode: u16, truecolor32: bool, no32: bool) -> Option<VbeMode> {
+    VBE_MODE_LIST.iter().find(|m| m.0 == mode && !(no32 && m.3 == 32)).map(|&(mode, width, height, bpp)| {
         let vbe12 = matches!(mode, 0x10F | 0x112 | 0x115 | 0x118);
         VbeMode { mode, width, height, bpp: if vbe12 && truecolor32 { 32 } else { bpp } }
     })
@@ -282,6 +283,11 @@ pub fn install_rom(mem: &GuestMem) {
     set(0x74, INT74);
     // Vecteur 1Eh : données (paramètres de disquette), pas du code.
     set(0x1E, DISKETTE_PARAMS);
+    // Vecteurs « utilisateur » 60h-66h nuls, comme sur un vrai BIOS : un programme qui lit un pointeur nul dans la
+    // table (dallas, kmonofnl : liste chaînée terminée par 0 en 18Ch) doit y trouver 0, pas F000:0630.
+    for n in 0x60..=0x66usize {
+        mem.write_u32(n * 4, 0);
+    }
 }
 
 pub struct Bios {
@@ -295,6 +301,8 @@ pub struct Bios {
     pub vbe2: bool,
     /// Modes 24 bits de VBE 1.2 en 32 bits (`--truecolor 32`).
     pub truecolor32: bool,
+    /// Aucun mode 32 bits (`--truecolor 24-only`).
+    pub no_vbe32: bool,
     vga: std::rc::Rc<std::cell::RefCell<crate::vga::Vga>>,
     /// Images de disquette et de disque dur (INT 13h).
     pub disks: crate::disk::Disks,
@@ -306,12 +314,19 @@ pub struct Bios {
 impl Bios {
     pub fn new(extended_kb: usize, vga: std::rc::Rc<std::cell::RefCell<crate::vga::Vga>>) -> Self {
         GFX_VGA.with(|g| *g.borrow_mut() = Some(vga.clone()));
-        Self { extended_kb, e0: false, warned_modes: BTreeSet::new(), mouse: crate::mouse::Mouse::new(), vbe2: true, truecolor32: false, vga, disks: Default::default(), host_memory: true }
+        Self { extended_kb, e0: false, warned_modes: BTreeSet::new(), mouse: crate::mouse::Mouse::new(), vbe2: true, truecolor32: false, no_vbe32: false, vga, disks: Default::default(), host_memory: true }
     }
 
     /// ROM, IVT, BDA, écran texte effacé.
     pub fn install(&mut self, mem: &GuestMem) {
         install_rom(mem);
+        if self.no_vbe32 {
+            let modes = ROM.start + usize::from(VBE_MODES);
+            let kept: Vec<u16> = VBE_MODE_LIST.iter().filter(|m| m.3 != 32).map(|m| m.0).chain([0xFFFF]).collect();
+            for (i, m) in kept.iter().enumerate() {
+                mem.write_u16(modes + 2 * i, *m);
+            }
+        }
         mem.fill(0x400, 0x100, 0);
         let floppies = u16::from(self.disks.floppy_count());
         let drives = if floppies > 0 { 1 | ((floppies - 1) << 6) } else { 0 };
@@ -773,7 +788,7 @@ impl Bios {
                 }
                 true
             }
-            0x01 => match vbe_mode(cpu.w(CX) & 0x1FF, self.truecolor32) {
+            0x01 => match vbe_mode(cpu.w(CX) & 0x1FF, self.truecolor32, self.no_vbe32) {
                 Some(m) => {
                     write_mode_info(mem, es_di, &m, self.vbe2);
                     true
@@ -788,7 +803,7 @@ impl Bios {
                     true
                 } else if bx & 0x4000 != 0 && !self.vbe2 {
                     false
-                } else if let Some(m) = vbe_mode(bx & 0x1FF, self.truecolor32) {
+                } else if let Some(m) = vbe_mode(bx & 0x1FF, self.truecolor32, self.no_vbe32) {
                     let _ = self.set_mode(mem, 0x13 | 0x80);
                     let v = crate::vga::Vbe {
                         mode: m.mode,
@@ -1494,11 +1509,13 @@ mod truecolor_tests {
     #[test]
     fn truecolor_32_changes_only_vbe12_true_colour_modes() {
         for mode in [0x10F, 0x112, 0x115, 0x118] {
-            assert_eq!(vbe_mode(mode, false).unwrap().bpp, 24);
-            let m = vbe_mode(mode, true).unwrap();
+            assert_eq!(vbe_mode(mode, false, false).unwrap().bpp, 24);
+            let m = vbe_mode(mode, true, false).unwrap();
             assert_eq!((m.bpp, m.bytes()), (32, 4));
+            assert_eq!(vbe_mode(mode, false, true).unwrap().bpp, 24);
         }
-        assert_eq!(vbe_mode(0x10E, true).unwrap().bpp, 16);
-        assert_eq!(vbe_mode(0x120, true).unwrap().bpp, 32);
+        assert_eq!(vbe_mode(0x10E, true, false).unwrap().bpp, 16);
+        assert_eq!(vbe_mode(0x120, true, false).unwrap().bpp, 32);
+        assert!(vbe_mode(0x121, false, true).is_none());
     }
 }
