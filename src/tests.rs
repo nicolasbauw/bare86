@@ -644,3 +644,12 @@ fn bios_delay_keeps_timer_running() {
     assert!((3..=6).contains(&ticks), "{ticks} tics pendant 200 ms");
     assert!(t >= std::time::Duration::from_millis(200), "{t:?}");
 }
+
+/// Erreur x87 démasquée en mode PC (CR0.NE = 0) : FERR# → IRQ 13 → INT 75h du BIOS (port F0h, INT 02h), et le
+/// calcul reprend ; sans quoi le #MF du processeur virtuel revient sans fin (mabinogi).
+#[test]
+fn x87_error_goes_through_ferr_and_irq13() {
+    let cfg = Config { limit: Some(std::time::Duration::from_secs(5)), ..Config::default() };
+    let (mut pc, _) = machine(&cfg, program!("ferr"));
+    assert_eq!(pc.run().expect("exécution sans fin : FERR# non émulé"), 0, "voir asm/tests/ferr.S");
+}

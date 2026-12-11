@@ -94,9 +94,10 @@ pub struct Pic {
 }
 
 impl Pic {
-    /// État laissé par le BIOS : vecteurs 08h et 70h, IRQ 0, 1 et 2 ouvertes.
+    /// État laissé par le BIOS : vecteurs 08h et 70h, IRQ 0, 1, 2 et 13 ouvertes (le POST d'un AT ouvre celle
+    /// du coprocesseur, FERR#, quand il en trouve un).
     pub fn new() -> Self {
-        Self { master: Chip::new(0x08, 0xF8), slave: Chip::new(0x70, 0xFF) }
+        Self { master: Chip::new(0x08, 0xF8), slave: Chip::new(0x70, 0xDF) }
     }
 
     /// Ouvre l'IRQ 0–15 (et la cascade pour une IRQ de l'esclave).

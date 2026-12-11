@@ -185,6 +185,11 @@ fn map_open_bus(vm: &VmFd, slot: u32, start: u64, end: u64) -> std::result::Resu
     }
 }
 
+/// CR0.NE : erreurs x87 par exception 10h (1) ou par FERR# et l'IRQ 13 (0, mode PC).
+const CR0_NE: u64 = 1 << 5;
+/// FSW.ES : résumé d'erreur, une exception démasquée est en attente.
+const FSW_ES: u16 = 1 << 7;
+
 impl KvmVm {
     /// `mem_size` octets de RAM, fenêtre graphique VGA non mappée.
     pub fn new(mem_size: usize) -> Result<Self> {
@@ -558,6 +563,20 @@ impl Backend for KvmVm {
         } else {
             Some((s.ldt.base as u32, s.ldt.limit))
         })
+    }
+
+    fn fpu_error_pending(&self) -> Result<bool> {
+        Ok(self.vcpu.get_sregs()?.cr0 & CR0_NE == 0 && self.vcpu.get_fpu()?.fsw & FSW_ES != 0)
+    }
+
+    fn fpu_ignore_error(&self) -> Result<()> {
+        let mut fpu = self.vcpu.get_fpu()?;
+        if fpu.fsw & FSW_ES != 0 {
+            // Exceptions (bits 0-5), faute de pile (6), résumé (7) et occupation (15).
+            fpu.fsw &= !0x80FF;
+            self.vcpu.set_fpu(&fpu)?;
+        }
+        Ok(())
     }
 
     fn state(&self) -> Result<Cpu> {

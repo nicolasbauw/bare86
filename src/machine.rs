@@ -153,6 +153,11 @@ const CS_TRANSITION_RETRY: Duration = Duration::from_micros(20);
 const CS_TRANSITION_MAX: Duration = Duration::from_millis(1);
 /// Croissance de la mémoire résidente partagée (en pages de 4 Ko : 32 Mo) qui déclenche l'allègement du
 /// bus ouvert. WARP, qui balaie l'espace d'adresses, gagne 22 Mo/s.
+/// IRQ du coprocesseur (FERR#) et port qui la reconnaît (IGNNE#), sur un AT.
+const FPU_IRQ: u8 = 13;
+const FPU_CLEAR_BUSY: u16 = 0xF0;
+/// Intervalle d'examen de FERR# : la boucle de #MF d'un programme figé ne fait aucune sortie.
+const FERR_CHECK: Duration = Duration::from_millis(2);
 const TRIM_GROWTH: u64 = 8192;
 
 /// Pages résidentes partagées du processus (troisième champ de `/proc/self/statm`) : les pages du bus
@@ -736,6 +741,10 @@ pub struct Pc<B: Backend = KvmVm> {
     cs_stale_kept: Option<(u16, u32)>,
     /// Échéance pour laquelle le réveil ponctuel est armé (`Heartbeat::wake_in`).
     wake_armed: Option<Instant>,
+    /// IRQ 13 demandée par FERR# (erreur x87 en mode PC, CR0.NE = 0), jusqu'à l'écriture du port F0h.
+    ferr: bool,
+    /// Dernier examen de FERR# (`FERR_CHECK`).
+    ferr_checked: Instant,
     /// La sortie précédente permet le chemin court (`resume`), et dernier
     /// tour complet du haut de la boucle.
     fast_next: bool,
@@ -1010,6 +1019,8 @@ impl<B: Backend> Pc<B> {
             cs_deferred_since: None,
             cs_stale_kept: None,
             wake_armed: None,
+            ferr: false,
+            ferr_checked: Instant::now(),
             fast_next: false,
             last_full: Instant::now(),
             watch: std::env::var("BARE86_WATCH").ok().and_then(|v| u32::from_str_radix(v.trim_start_matches("0x"), 16).ok()).map(|a| (a, None, String::new(), None)),
@@ -1345,6 +1356,14 @@ impl<B: Backend> Pc<B> {
         let masked = self.pic.borrow().irq0_masked();
         if pit.take_irq0(now, masked) {
             self.pic.borrow_mut().raise(0);
+        }
+        // FERR# : le processeur virtuel ne sort pas pendant la boucle de #MF ; l'erreur est vue au battement.
+        if !self.ferr && now.duration_since(self.ferr_checked) >= FERR_CHECK {
+            self.ferr_checked = now;
+            if self.vm.fpu_error_pending()? {
+                self.ferr = true;
+                self.pic.borrow_mut().raise(FPU_IRQ);
+            }
         }
         let mut rtc = self.rtc.borrow_mut();
         if rtc.take_irq(now) {
@@ -1817,6 +1836,7 @@ impl<B: Backend> Pc<B> {
             let mut glide_call = false;
             let mut opengl_call = false;
             let mut win32_notice = None;
+            let mut ignne = false;
             let mut mmio = false;
             // Sortie sur un port de périphérique très sollicité (carte réseau) :
             // les accès suivants sont servis en rafale par l'interpréteur.
@@ -1868,6 +1888,8 @@ impl<B: Backend> Pc<B> {
                 Exit::IoOut { port: crate::glide::proto::PORT, .. } => glide_call = true,
                 Exit::IoOut { port: crate::opengl::PORT, .. } => opengl_call = true,
                 Exit::IoOut { port: crate::dos::win32::NOTICE_PORT, data, .. } => win32_notice = data.first().copied(),
+                // Port F0h : fin de l'état occupé du coprocesseur et IGNNE# (gestionnaire INT 75h du BIOS).
+                Exit::IoOut { port: FPU_CLEAR_BUSY, .. } => ignne = true,
                 Exit::IoOut { port: HOST_KBD_PORT, data, .. } => {
                     let code = data[0];
                     self.bios.scancode(self.vm.mem(), code);
@@ -2111,6 +2133,10 @@ impl<B: Backend> Pc<B> {
                     self.restart_wine_ddraw = true;
                     return Ok(Event::Exit(0));
                 }
+            }
+            if ignne {
+                self.ferr = false;
+                self.vm.fpu_ignore_error()?;
             }
             if host_call {
                 if let Some((_, _, desc, _)) = &mut self.watch {

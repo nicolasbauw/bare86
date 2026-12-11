@@ -38,6 +38,20 @@ dbcs_table:
 case_map:
     retf
 
+    # INT 75h, IRQ 13 (FERR# du coprocesseur) : comme le BIOS d'un AT, port F0h (fin de l'état occupé,
+    # IGNNE# : le coprocesseur poursuit), fin d'interruption aux deux 8259, puis INT 02h.
+    .org 0xE720, 0xFF
+int75:
+    push ax
+    xor al, al
+    out 0xF0, al
+    mov al, 0x20
+    out 0xA0, al
+    out 0x20, al
+    pop ax
+    int 0x02
+    iret
+
     # IRQ sans gestionnaire : fin d'interruption au 8259 maître (IRQ 2–7)
     # ou aux deux (IRQ 8–15).
     .org 0xE820, 0xFF

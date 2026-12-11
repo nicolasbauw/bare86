@@ -228,7 +228,8 @@ fn main() -> ExitCode {
     let mut wav: Option<String> = None;
     let mut video: Option<String> = None;
     let mut stats = false;
-    let mut dpmi = false;
+    // `None` : HDPMI d'office pour un exécutable DJGPP sans CWSDPMI.EXE à côté (`is_djgpp`).
+    let mut dpmi: Option<bool> = None;
     let mut shot_every: Option<f64> = None;
     let mut font: Option<std::path::PathBuf> = None;
     let mut keys = None;
@@ -517,8 +518,8 @@ fn main() -> ExitCode {
                 fullscreen = true;
             }
             "--stats" => stats = true,
-            "--dpmi" => dpmi = true,
-            "--no-dpmi" => dpmi = false,
+            "--dpmi" => dpmi = Some(true),
+            "--no-dpmi" => dpmi = Some(false),
             "--glsl" => crate::opengl::set_glsl(true),
             "--no-glsl" => crate::opengl::set_glsl(false),
             "--ddraw" => match args.next().as_deref() {
@@ -684,8 +685,8 @@ struct RunOptions {
     program_args: Option<Vec<String>>,
     debug: bool,
     screen: bool,
-    /// Hôte DPMI de HX (HDPMI32) chargé en résident avant le programme.
-    dpmi: bool,
+    /// Hôte DPMI de HX (HDPMI32) chargé en résident avant le programme (`None` : selon `is_djgpp`).
+    dpmi: Option<bool>,
     shot: Option<String>,
     video: Option<String>,
     font: Option<std::path::PathBuf>,
@@ -750,8 +751,9 @@ fn launch(o: &RunOptions, host: Host) -> Result<u8, String> {
                 None => o.tail.clone(),
             };
             // Un exécutable DJGPP (stub « go32stub ») cherche un hôte DPMI et s'arrête sur « no DPMI - Get
-            // csdpmi*b.zip » sans lui : on en charge un d'office, comme `--dpmi`.
-            if o.dpmi || is_djgpp(path) {
+            // csdpmi*b.zip » sans lui : on en charge un d'office, comme `--dpmi`, sauf si CWSDPMI.EXE est à côté
+            // (le stub le charge lui-même : mabinogi, « cwsdpmi required », boucle sans fin sous HDPMI).
+            if o.dpmi.unwrap_or_else(|| is_djgpp(path) && !has_cwsdpmi(path)) {
                 pc.load_dpmi_host()?;
             }
             if dos.rsplit(|&b| b == b'.').next().is_some_and(|e| e.eq_ignore_ascii_case(b"BAT")) {
@@ -812,6 +814,14 @@ fn launch(o: &RunOptions, host: Host) -> Result<u8, String> {
 }
 
 /// Exécutable DJGPP : en-tête MZ et stub « go32stub » dans les premiers kilo-octets.
+/// CWSDPMI.EXE dans le dossier du programme, où le stub DJGPP le cherche en premier.
+fn has_cwsdpmi(path: &std::path::Path) -> bool {
+    let dir = path.parent().filter(|d| !d.as_os_str().is_empty()).unwrap_or(std::path::Path::new("."));
+    std::fs::read_dir(dir).is_ok_and(|mut it| {
+        it.any(|e| e.is_ok_and(|e| e.file_name().to_str().is_some_and(|n| n.eq_ignore_ascii_case("CWSDPMI.EXE"))))
+    })
+}
+
 fn is_djgpp(path: &std::path::Path) -> bool {
     use std::io::Read;
     let mut head = [0u8; 4096];

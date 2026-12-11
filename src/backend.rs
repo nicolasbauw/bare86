@@ -86,6 +86,17 @@ pub trait Backend {
     /// données, écriture)`.
     fn complete_pending(&mut self, mmio: &mut dyn FnMut(u64, &mut [u8], bool)) -> Result<()>;
     fn state(&self) -> Result<Cpu>;
+    /// Erreur x87 démasquée en attente (FSW.ES) alors que l'invité a laissé CR0.NE à 0 : sur un PC, la broche
+    /// FERR# du processeur demande alors l'IRQ 13. Le processeur virtuel, lui, tourne toujours avec NE à 1 et
+    /// livre un #MF (vecteur 10h) à chaque instruction x87 suivante.
+    fn fpu_error_pending(&self) -> Result<bool> {
+        Ok(false)
+    }
+    /// Écriture du port F0h (IGNNE# du chipset AT) : le coprocesseur poursuit malgré l'erreur. Faute de broche
+    /// IGNNE# sous KVM, les drapeaux d'exception sont effacés (comme FNCLEX), sans quoi le #MF reviendrait.
+    fn fpu_ignore_error(&self) -> Result<()> {
+        Ok(())
+    }
     /// Base linéaire et limite de la table de descripteurs que désigne un sélecteur : la GDT, ou la
     /// LDT si `ldt` (aucune si LDTR est nul : limite `None`).
     fn descriptor_table(&self, ldt: bool) -> Result<Option<(u32, u32)>>;

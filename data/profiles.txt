@@ -861,7 +861,7 @@
 202608 b639e40fe299f342 --mips 200 --gus # m.exe — miss.zip (fiasko99, sceneorg_cd51)
 246516 0eb6e88bcf4ce696 --mips 200 --gus # m3kkah.exe — 05mekka.zip (propellihatu, PC Team 69)
 64832 7309d710d3ab70f3 --mips 200 --gus # M_STREAM.EXE — M_STREAM (ASM97, PC Team 28)
-64216 4ec40328fa20b313 --mips 200 --gus --dpmi # mabinogi.exe — mabinogi.zip (fiasko00, sceneorg_cd61)
+64216 4ec40328fa20b313 --mips 200 --gus # mabinogi.exe — mabinogi.zip (fiasko00, sceneorg_cd61) ; essayée après préparation (cwsdpmi.exe à côté)
 382296 c4f2ab0387730eb3 --mips 200 --gus # macgyver.exe — RESNOW.ZIP (ASSEMB~1, PC Team 32)
 241835 e1a14e9d365f5dfc --mips 200 --gus # MACHINA.EXE — MACHINA (PC Team 34)
 139264 1d97c2c1128a42c7 --mips 200 # madeby.exe — efr-madeby.zip (Synthesis 2001, PC Team 67)

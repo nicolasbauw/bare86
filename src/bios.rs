@@ -91,6 +91,8 @@ const IRQ_SLAVE_DEFAULT: u16 = 0xE830;
 const INT70: u16 = 0xEBE0;
 /// INT 71h (IRQ 9) : redirige vers INT 0Ah, comme le BIOS d'un AT (asm/bios.S).
 const INT71: u16 = 0xEBF0;
+/// INT 75h (IRQ 13, erreur du coprocesseur) : port F0h, fins d'interruption, INT 02h (asm/bios.S).
+const INT75: u16 = 0xE720;
 const DUMMY_IRET: u16 = 0xE840;
 /// INT 09h (IRQ 1), à l'adresse de l'IBM AT.
 pub const INT09: u16 = 0xE987;
@@ -277,6 +279,7 @@ pub fn install_rom(mem: &GuestMem) {
         set(n, match n {
             0x70 => INT70,
             0x71 => INT71,
+            0x75 => INT75,
             _ => IRQ_SLAVE_DEFAULT,
         });
     }
