@@ -311,6 +311,7 @@ sound need the window (or `--shot` and `--wav`).
 | `--fullscreen` | Window, full screen from the start |
 | `--menu-key L` | Letter of the menu shortcut, Ctrl+Alt+L (default M) |
 | `--launcher [DIR]` | List the games of DIR (default: the current directory) and run the chosen one, see [Launcher](#launcher) |
+| `--install-runtime` | Download HX DOS Extender and the other Windows runtime files now (otherwise done at the first Win32 program), then print HX's directory |
 | `--binfmt` | Print the rules that let Linux run DOS and Win32 programs directly, see [Running programs directly](#running-programs-directly) |
 | `--font F.psf` | PSF font for text mode (default: the built-in Terminus 8×16) |
 | `--term` | Show the text screen live in the terminal |

@@ -177,6 +177,9 @@ usage: bare86 [options] [program [arguments…]]
                  Win32 programs directly (./GAME.EXE), and how to install
                  them; such a program gets its bare86.conf (next to it, or
                  a parent's profile that mounts it) and a window
+  --install-runtime  download HX DOS Extender and the other Windows
+                 runtime files now (normally done at the first Win32
+                 program), then print HX's directory
   --font F.psf   PSF font for text mode (default: built-in Terminus 8×16)
   --keys SCRIPT  scripted keyboard instead of the terminal, then end of session:
                  text, {enter} {esc} {tab} {f1} {up} {alt+f} {ctrl+c}…
@@ -567,6 +570,18 @@ fn main() -> ExitCode {
                 print!("{}", binfmt::rules(&exe));
                 eprintln!("{}", binfmt::HELP);
                 return ExitCode::SUCCESS;
+            }
+            "--install-runtime" => {
+                return match runtime::hx_dir_or_install() {
+                    Ok(d) => {
+                        println!("{}", d.display());
+                        ExitCode::SUCCESS
+                    }
+                    Err(e) => {
+                        eprintln!("--install-runtime: {e}");
+                        ExitCode::FAILURE
+                    }
+                };
             }
             _ if a.starts_with("--") => {
                 eprintln!("unknown option: {a}\n{USAGE}");
