@@ -3,11 +3,12 @@
 """Un dossier de résultats par CD (`scan-cdNN/`), composé à partir des meilleurs résultats déjà
 obtenus dans tous les `scan*/` : on ne relance que ce qui manque ou reste faible.
 
-  python3 -I tools/cdscan.py --pc "CD PC Team" --cds 27-41 [--compose] [--todo]
+  python3 -I tools/cdscan.py --pc "CD PC Team" --cds 27-41 [--compose] [--todo] [--prune]
 
 Sans option : affiche seulement le bilan par CD. `--compose` crée/rafraîchit `scan-cdNN/`
 (results.jsonl, shots/, sheets/, items-cdNN.txt, COMPARAISON.md) ; `--todo` écrit `todo-cdNN.txt`
-(éléments à lancer : jamais traités ou en échec) dans chaque dossier.
+(éléments à lancer : jamais traités ou en échec) dans chaque dossier ; `--compose` écarte aussi (`--prune` : seulement)
+les captures et planches qui ne correspondent plus à aucun résultat, vers `cdscan-orphelins/scan-cdNN/`.
 
 Périmètre d'un CD (démos et intros 64K) : dossiers de catégorie de `targets.py`, puis les
 corrections de `docs/scope-cd.txt` (« + chemin » inclut, « - chemin » exclut ; préfixes de
@@ -143,6 +144,30 @@ def weak(x):
     return ""
 
 
+def sheet_id(name):
+    """Identifiant d'une planche : `ID.png` ou `ID.N.png` (pages suivantes)."""
+    return re.sub(r"(\.\d+)?\.png$", "", name)
+
+
+def prune(pc, out):
+    """Déplace dans `cdscan-orphelins/scan-cdNN/` les captures et planches qui ne correspondent à aucun résultat de
+    `results.jsonl` (doublon `élément__exe`, élément sorti du périmètre ou renommé). Rend le nombre d'entrées déplacées."""
+    ids = {json.loads(l)["id"] for l in open(os.path.join(out, "results.jsonl"), encoding="utf-8") if l.strip()}
+    moved = 0
+    for sub in ("shots", "sheets"):
+        d = os.path.join(out, sub)
+        for n in sorted(os.listdir(d)) if os.path.isdir(d) else []:
+            if n in ids or (sub == "sheets" and (n[:-4] in ids or sheet_id(n) in ids)):
+                continue
+            t = os.path.join(pc, "cdscan-orphelins", os.path.basename(out), sub)
+            os.makedirs(t, exist_ok=True)
+            if os.path.exists(os.path.join(t, n)):
+                shutil.rmtree(os.path.join(t, n)) if os.path.isdir(os.path.join(t, n)) else os.remove(os.path.join(t, n))
+            shutil.move(os.path.join(d, n), os.path.join(t, n))
+            moved += 1
+    return moved
+
+
 def compose(pc, cd, items, results, do_compose, do_todo, notes=None):
     notes = notes or {}
     out = os.path.join(pc, f"scan-cd{cd}")
@@ -213,6 +238,7 @@ def compose(pc, cd, items, results, do_compose, do_todo, notes=None):
                     shutil.copy2(sh, t)
         with open(os.path.join(out, f"items-cd{cd}.txt"), "w", encoding="utf-8") as f:
             f.write("\n".join(items) + "\n")
+        prune(pc, out)
     if do_todo and os.path.isdir(out):
         with open(os.path.join(out, f"todo-cd{cd}.txt"), "w", encoding="utf-8") as f:
             f.write("\n".join(todo) + ("\n" if todo else ""))
@@ -245,12 +271,19 @@ def main():
     ap.add_argument("--cds", required=True, help="intervalle, ex. 27-41")
     ap.add_argument("--compose", action="store_true")
     ap.add_argument("--todo", action="store_true")
+    ap.add_argument("--prune", action="store_true", help="seulement écarter les captures et planches orphelines (sans recomposer)")
     ap.add_argument("--scope-file", default=os.path.join(HERE, "..", "docs", "scope-cd.txt"))
     args = ap.parse_args()
     pc = os.path.abspath(args.pc)
     src = os.path.join(pc, "dos-demos")
     lo, _, hi = args.cds.partition("-")  # « 54 » ou « 27-41 »
     lo, hi = int(lo), int(hi or lo)
+    if args.prune:
+        for cd in range(lo, hi + 1):
+            out = os.path.join(pc, f"scan-cd{cd}")
+            if os.path.exists(os.path.join(out, "results.jsonl")):
+                print(f"CD {cd}: {prune(pc, out)} entrée(s) écartée(s)")
+        return 0
     rules = load_scope_rules(args.scope_file)
     results = all_results(pc)
     for cd in range(lo, hi + 1):
