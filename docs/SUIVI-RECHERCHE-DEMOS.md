@@ -1594,3 +1594,13 @@ Signalé par l'utilisateur sur `scan-cd51` : à côté de `shots/ÉLÉMENT/`, de
 - **`unzip -t` sur les 3 010 .zip** : 11 en défaut. Code 9 (illisibles) : Risa, NN97 ×2 (connus), thd, PHOENKY,
   YOE-JOOK. CRC faux : kohtuu (réglée), n_airf (`hermes.dll`, mais la démo tourne : 59/79 captures), deux musiques
   `fastmusic` (hors périmètre), sources imbriquées de `f_-_by_painkillers` (sans effet).
+
+### Repasse des résultats DOS faibles après les correctifs IOCTL et PIT (2026-12-13)
+- 249 éléments à ≤ 5 captures dans les `scan-cdNN` (meilleur résultat de chaque élément), relancés 120 s :
+  `CD PC Team/scan-repasse-faibles-20261213`. 161 Windows (non lancés), 39 déjà bons dans une autre passe, 45 sans
+  changement, **4 gains** : ARKHAM (Volcanic 3, CD 23 : passe l'écran MIDAS, 4 → 126 captures), ONC (CD 29 et 33 :
+  intro courte jusqu'aux crédits, 10 captures), radiohuu (CD 61 : 20 captures puis triple faute ; le composé garde
+  l'ancien résultat `ok` à 1 capture, statut prioritaire). CD 23, 29, 33 recomposés.
+- Sans changement, entre autres : kml_strb, breeze, romeo (CD 57-58), korruptio et hei lopeta (triple faute),
+  CLEANER, correctifs Fiasko (archives sans données), et une vingtaine d'éléments du CD 61 (scene.org, pas encore
+  instruit : 104 éléments « à instruire » dans `cdscan`, comme le CD 76).
