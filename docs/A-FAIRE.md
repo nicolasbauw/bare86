@@ -8,6 +8,10 @@ nom de la démo ou le titre de section cité). Le détail reste dans la source ;
 Règles : un point repoussé s'ajoute ICI (plus dans une section du SUIVI) ; un point réglé est retiré d'ici et noté
 « RÉGLÉ » dans la source. Ne traiter ces points que sur demande.
 
+## 0. Release 1.0.0 en pause
+
+- **Essai sur le portable Intel puis publication** (2026-12-12) : tout est prêt, l'essai attend la fin des travaux. Liste des essais et des étapes : [handoff/release-1.0-essai-intel.md](handoff/release-1.0-essai-intel.md).
+
 ## 1. Correctifs repoussés (décidés « plus tard »)
 
 - **`--sb pro2` + WINMM de HX (chemin 8 bits)** : FUSED plante dans `winmm.dll+2161`. Piste lue dans la source, non
