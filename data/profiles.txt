@@ -73,7 +73,7 @@
 24058 281e104b04caff28 --mips 200 --gus | runit.bat # after.exe — after.zip (fiasko99, sceneorg_cd51)
 221177 054f63725e28deba --gus --mips 100 # AGENT.EXE — AGENTO (ASM97, PC Team 28)
 964096 e19b6fdd0ad90c08 --mips 200 --dpmi # ahcmc.exe — kwlahcmc.zip (lobotomia02, PC Team 82)
-216548 4a856025ce103faf --mips 200 --gus # ai-melon.exe — AI-MELON.ZIP (RAGE97, PC Team 29)
+216548 4a856025ce103faf --mips 200 --gus --gus-base 260 # ai-melon.exe — AI-MELON.ZIP (RAGE97, PC Team 29) ; aussi OUTSIDE.EXE (TG97, PC Team 24) : GUS en 260h comme son OUTSIDE.CFG
 1201253 3dadcd8194fa28be --mips 200 --gus # AI_MUTHA.EXE — AI_MUTHA (CAC96B, PC Team 21)
 80384 fc54d61d4074dd81 --mips 200 # airscape_final.exe — n_airf.zip (Thegathering2k, PC Team 58)
 63488 eb505703a9b5a400 --mips 200 --dpmi # airscape_fullscreen.exe — n_air.zip (Thegathering2k, PC Team 58)
