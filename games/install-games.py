@@ -4,6 +4,7 @@
 each in its own directory with a ready-made `bare86.conf`, for `bare86 --launcher DIR`.
 
   python3 install-games.py [DIR] [--archives DIR] [--bare86 PATH] [--only doom,quake,glquake,quake2]
+  python3 install-games.py --fetch-pack DIR   (only gathers the redistributable archives, for the release's game pack)
 
 DIR: where to install (default: ~/bare86-games). The original archives are taken from `--archives` (default:
 the `archives` directory next to this script, as in the release's game pack) when present, otherwise downloaded
@@ -39,6 +40,10 @@ ARCHIVES = {
     "q2-314-demo-x86.exe": ("7ace5a43983f10d6bdc9d9b6e17a1032ba6223118d389bd170df89b945a04a1e",
                             ["https://deponie.yamagi.org/quake2/idstuff/q2-314-demo-x86.exe"]),
 }
+
+# Archives whose terms allow redistribution, unmodified and free of charge: shipped in the release's game pack.
+# GLQuake's binary carries no such terms: always downloaded.
+REDISTRIBUTABLE = ("doom19s.zip", "quake106.zip", "q2-314-demo-x86.exe")
 
 # MD5 of the installed data files, as published for these versions.
 DOOM1_WAD_MD5 = "f0cefca49926d00903cf57551d901abe"
@@ -320,7 +325,12 @@ def main():
     ap.add_argument("--archives", default=os.path.join(HERE, "archives"))
     ap.add_argument("--bare86")
     ap.add_argument("--only", default="doom,quake,glquake,quake2")
+    ap.add_argument("--fetch-pack", metavar="DIR", help=argparse.SUPPRESS)
     a = ap.parse_args()
+    if a.fetch_pack:
+        for name in REDISTRIBUTABLE:
+            fetch(name, None, a.fetch_pack)
+        return 0
     bare86 = a.bare86 or next((p for p in (os.path.join(HERE, "bare86"), shutil.which("bare86")) if p and os.path.exists(p)), None)
     if not bare86:
         raise SystemExit("bare86 not found: put it next to this script, in the PATH, or give --bare86")

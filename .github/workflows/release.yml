@@ -64,11 +64,23 @@ jobs:
         run: |
           name="bare86-${GITHUB_REF_NAME}-linux-x86_64"
           mkdir "$name"
-          cp target/release/bare86 README.md LICENSE docs/THIRD-PARTY.md "$name/"
+          cp target/release/bare86 README.md LICENSE docs/THIRD-PARTY.md docs/GETTING-STARTED.md "$name/"
           strip "$name/bare86"
           tar czf "$name.tar.gz" "$name"
           sha256sum "$name.tar.gz" > "$name.tar.gz.sha256"
           echo "ARCHIVE=$name.tar.gz" >> "$GITHUB_ENV"
+
+      # Lot de jeux : l'installateur et les archives d'origine redistribuables (Doom, Quake, démo de Quake II),
+      # téléchargées et vérifiées (SHA-256) par l'installateur lui-même ; GLQuake est téléchargé chez l'utilisateur.
+      - name: Game pack
+        run: |
+          games="bare86-games-${GITHUB_REF_NAME}"
+          mkdir -p "$games/archives"
+          cp games/install-games.py docs/GETTING-STARTED.md LICENSE "$games/"
+          python3 -I games/install-games.py --fetch-pack "$games/archives"
+          tar czf "$games.tar.gz" "$games"
+          sha256sum "$games.tar.gz" > "$games.tar.gz.sha256"
+          echo "GAMES=$games.tar.gz" >> "$GITHUB_ENV"
 
       - name: Artifact
         uses: actions/upload-artifact@v4
@@ -81,6 +93,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" --draft --title "Bare86 $GITHUB_REF_NAME" \
-            --notes "Linux x86-64 binary. Needs KVM (/dev/kvm), libslirp and a recent glibc (2.35 or later). See README.md." \
-            "$ARCHIVE" "$ARCHIVE.sha256"
+          notes="docs/RELEASE-NOTES-${GITHUB_REF_NAME#v}.md"
+          [ -f "$notes" ] || { echo "Linux x86-64 binary. Needs KVM, libslirp and glibc 2.35 or later. See README.md." > notes.md; notes=notes.md; }
+          gh release create "$GITHUB_REF_NAME" --draft --title "Bare86 $GITHUB_REF_NAME" --notes-file "$notes" \
+            "$ARCHIVE" "$ARCHIVE.sha256" "$GAMES" "$GAMES.sha256"

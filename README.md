@@ -147,7 +147,7 @@ difference is under the hood, and shows with demanding late-90s games.
   mipmaps…; the polygon tessellator and NURBS are exported but do nothing).
 - **Video.** VGA text and graphics modes (mode 13h, mode X, 16-colour planar
   modes), SVGA through VESA VBE 2.0 with a linear framebuffer (or VBE 1.2 with
-  banked windows): 320×200 to 1024×768 in 8, 15, 16, 24 and 32 bits per pixel,
+  banked windows; `--vbe3` reports 3.0 for the programs that require it): 320×200 to 1024×768 in 8, 15, 16, 24 and 32 bits per pixel,
   plus 320×240 and 512×384. Text mode uses the built-in Terminus 8×16 font. The window
   keeps a 4:3 aspect ratio with sharp scaling.
 - **Sound.** Sound Blaster 16 (DSP 4.05, 8- and 16-bit DMA, mixer) at 220h,
@@ -248,6 +248,9 @@ prebuilt and committed; rebuilding them needs `clang` and `lld`
 Python).
 
 ## Quick start
+
+Using a release (program, game pack, FreeDOS image): see
+[docs/GETTING-STARTED.md](docs/GETTING-STARTED.md).
 
 ```sh
 bare86                                    # built-in DOS shell, current directory as C:
