@@ -1357,8 +1357,13 @@ impl<B: Backend> Pc<B> {
         let now = Instant::now();
         let mut pit = self.pit.borrow_mut();
         let masked = self.pic.borrow().irq0_masked();
-        if pit.take_irq0(now, masked) {
+        if let Some(due) = pit.next_irq0()
+            && pit.take_irq0(now, masked)
+        {
             self.pic.borrow_mut().raise(0);
+            if !masked {
+                crate::vga::irq0_taken(due, now);
+            }
         }
         // FERR# : le processeur virtuel ne sort pas pendant la boucle de #MF ; l'erreur est vue au battement.
         if !self.ferr && now.duration_since(self.ferr_checked) >= FERR_CHECK {

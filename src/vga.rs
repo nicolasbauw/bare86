@@ -224,6 +224,10 @@ struct Edge {
 #[derive(Default)]
 struct Chain {
     edge: Option<Edge>,
+    /// IRQ 0 prise par l'hôte : échéance, et accès au minuteur datés d'elle depuis (`timer_write_now`).
+    irq0: Option<Edge>,
+    /// Dernière date montrée au minuteur, pour qu'elle ne recule pas.
+    last: Option<Instant>,
     /// Aucun accès à un autre port que le minuteur et l'état VGA depuis la dernière lecture
     /// de l'état.
     unbroken: bool,
@@ -241,8 +245,42 @@ pub fn port_access(port: u16) {
         CHAIN.with_borrow_mut(|c| {
             c.edge = None;
             c.unbroken = false;
+            // L'acquittement (PIC) ne rompt pas la chaîne de l'IRQ 0 : le gestionnaire l'envoie avant de réarmer.
+            if !matches!(port, 0x20 | 0x21 | 0xA0 | 0xA1) {
+                c.irq0 = None;
+            }
         });
     }
+}
+
+/// IRQ 0 d'échéance `due` prise par l'hôte à `now` (non masquée). Le compte que réécrit aussitôt son
+/// gestionnaire (mode 0 : le décompte part de l'écriture) prend effet à l'échéance, plus tard que
+/// sur un PC où ce gestionnaire s'exécute en quelques microsecondes : prise de l'IRQ, sorties de
+/// VM et hôte chargé (`--video`) ajoutaient 0,1 à 0,5 ms. Le lecteur MIDAS (AI-MELON), qui arme
+/// le minuteur 0,5 ms avant le retour vertical et l'y attend, le manquait alors : une trame
+/// perdue, un top de musique en moins, la musique traînait.
+pub fn irq0_taken(due: Instant, now: Instant) {
+    CHAIN.with_borrow_mut(|c| {
+        let at = c.last.map_or(due, |l| l.max(due));
+        c.irq0 = (now.saturating_duration_since(at) < EDGE_CHAIN_MAX).then_some(Edge { at, seen: now, accesses: 0 });
+    });
+}
+
+/// Date d'une écriture au minuteur : comme `timer_now`, ou, à la suite de la prise de l'IRQ 0 sans
+/// autre port que le PIC entre elles (au plus `EDGE_CHAIN_ACCESSES`, dans `EDGE_CHAIN_MAX` après
+/// l'échéance), la date de son échéance (`irq0_taken`).
+pub fn timer_write_now(now: Instant) -> Instant {
+    let chained = CHAIN.with_borrow_mut(|c| match &mut c.irq0 {
+        Some(e) if c.edge.is_none() && now >= e.seen && now - e.at < EDGE_CHAIN_MAX && e.accesses < EDGE_CHAIN_ACCESSES => {
+            e.accesses += 1;
+            Some(e.at)
+        }
+        _ => {
+            c.irq0 = None;
+            None
+        }
+    });
+    chained.unwrap_or_else(|| timer_now(now))
 }
 
 /// Date que voit le minuteur 8254 à `now` : pour les accès qui suivent la lecture de 3DAh qui a vu
@@ -255,15 +293,21 @@ pub fn port_access(port: u16) {
 /// mesures égales à ± 1 µs ; une fenêtre fixe de 100 µs après le front ne couvrait pas ses trois
 /// écritures sur un hôte chargé (plein écran 4K) : « Unable to synchronize to display refresh ».
 pub fn timer_now(now: Instant) -> Instant {
-    CHAIN.with_borrow_mut(|c| match &mut c.edge {
-        Some(e) if now >= e.seen && now - e.seen < EDGE_CHAIN_MAX && e.accesses < EDGE_CHAIN_ACCESSES => {
-            e.accesses += 1;
-            e.at
-        }
-        _ => {
-            c.edge = None;
-            now
-        }
+    CHAIN.with_borrow_mut(|c| {
+        // Une lecture (programme qui mesure) voit l'heure vraie : la chaîne de l'IRQ 0 ne date que les écritures.
+        c.irq0 = None;
+        let t = match &mut c.edge {
+            Some(e) if now >= e.seen && now - e.seen < EDGE_CHAIN_MAX && e.accesses < EDGE_CHAIN_ACCESSES => {
+                e.accesses += 1;
+                e.at
+            }
+            _ => {
+                c.edge = None;
+                now
+            }
+        };
+        c.last = Some(t);
+        t
     })
 }
 
@@ -1138,6 +1182,43 @@ mod tests {
         port_access(0x3C8);
         let now = Instant::now();
         assert_eq!(timer_now(now), now);
+    }
+
+    /// Réarmement du minuteur par le gestionnaire de l'IRQ 0 (acquittement au PIC, puis 43h, 40h,
+    /// 40h) : daté de l'échéance malgré le retard de l'hôte ; une lecture du minuteur ou un autre
+    /// port rend l'heure vraie, et la date montrée ne recule jamais.
+    #[test]
+    fn timer_writes_peg_to_irq0_due() {
+        port_access(0x3C8);
+        let due = Instant::now();
+        let now = due + Duration::from_micros(300);
+        irq0_taken(due, now);
+        port_access(0x20);
+        port_access(0x43);
+        assert_eq!(timer_write_now(now + Duration::from_micros(10)), due);
+        port_access(0x40);
+        assert_eq!(timer_write_now(now + Duration::from_micros(20)), due);
+        port_access(0x3C8);
+        let later = now + Duration::from_micros(30);
+        assert_eq!(timer_write_now(later), later);
+        // Une lecture rompt la chaîne.
+        irq0_taken(due, now);
+        port_access(0x40);
+        assert_eq!(timer_now(now), now);
+        assert_eq!(timer_write_now(now), now);
+        // Prise trop tard (IRQ retenue au-delà de la fenêtre) : pas de recalage.
+        let old = now + Duration::from_millis(5);
+        let late = old + EDGE_CHAIN_MAX + Duration::from_micros(1);
+        irq0_taken(old, late);
+        assert_eq!(timer_write_now(late), late);
+        // Lecture postérieure à l'échéance : la date ne recule pas en deçà.
+        let due = late + Duration::from_millis(5);
+        let read = due + Duration::from_micros(200);
+        port_access(0x40);
+        assert_eq!(timer_now(read), read);
+        irq0_taken(due, read + Duration::from_micros(100));
+        port_access(0x43);
+        assert_eq!(timer_write_now(read + Duration::from_micros(150)), read);
     }
 
     /// Impulsion verticale enjambée par une scrutation (vCPU préempté) : la lecture qui suit la rend, datée du

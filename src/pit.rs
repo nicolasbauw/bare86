@@ -405,7 +405,7 @@ impl IoDevice for PitPorts {
     }
 
     fn write(&mut self, port: u16, _: u8, value: u32) {
-        let now = crate::vga::timer_now(Instant::now());
+        let now = crate::vga::timer_write_now(Instant::now());
         let mut p = self.0.borrow_mut();
         let v = value as u8;
         match port {

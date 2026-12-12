@@ -163,13 +163,17 @@ Règles : un point repoussé s'ajoute ICI (plus dans une section du SUIVI) ; un 
   - **Cause 1, corrigée** : la file de 8 images vers ffmpeg bloquait le vCPU quand x264 prenait du retard (vers 111-119 s :
     jusqu'à +140 ms). L'envoi ne bloque plus (`try_send`) : l'image en souffrance part avec la suivante et la vidéo répète
     des images ; bilan « encoder behind » en fin de session.
-  - **Cause 2, ouverte** : il reste +60 à +150 ms par endroits (vers 92 s et après 118 s) ; 130 s avec vidéo = 8 IRQ de
-    moins que sans (14 869 contre 14 877, le lecteur MIDAS est rythmé par l'IRQ 0 à ≈ 114 Hz) et 28 IRQ 0 servies à plus
-    de 0,5 ms (contre 1). Écartés par instrumentation : manque de CPU (24 cœurs, charge ≈ 0,5, ffmpeg ≈ 30 %), rendu
-    `frame()` (< 2 ms), IRQ 0 en retard de plus d'une période ou perdue au PIC (aucune). Piste : le gestionnaire de
-    MIDAS attend le retour de trame (`in al,dx / test al,8` sur 3DAh) et recale le minuteur ; le rendu de l'image vidéo,
-    fait juste avant le blanc (`render_now`), décale ce qu'il voit. Essai à faire : copier la mémoire vidéo et rendre
-    dans le thread de l'encodeur.
+  - **Cause 2, corrigée le 2026-12-12** (ne tenait pas à la vidéo : une session sans vidéo sur cinq perdait aussi
+    jusqu'à 150 tops, sans bridage jusqu'à 350, toujours vers 90 s et 110-130 s). MIDAS rythme chaque trame par deux
+    comptes en mode 0 (30h) : au front de trame, ≈ 4,9 ms ; au top de musique suivant, le reste (≈ 8,9 ms) pour
+    revenir 0,5 ms avant l'impulsion, qu'il attend sur 3DAh. Le second compte partait de l'écriture, faite 0,06 ms
+    (sans vidéo) à 0,4 ms (vidéo, hôte chargé) après l'échéance de l'IRQ : prise par l'hôte + sorties de VM, quelques
+    µs sur un PC. Au-delà de la marge, l'IRQ tombait dans l'impulsion (lignes 412-416), le gestionnaire attendait la
+    suivante : une trame et un top perdus. Correctif : les écritures au PIT qui suivent aussitôt la prise de l'IRQ 0
+    (seul le PIC entre elles, ≤ 16 accès, dans la milliseconde de l'échéance) sont datées de l'échéance
+    (`vga::irq0_taken` / `timer_write_now`, comme la chaîne du front de `timer_now`) ; une lecture du PIT rend l'heure
+    vraie. Mesure, 130 s : 14 872 / 14 877 / 14 877 IRQ avec vidéo, 14 870 / 14 869 sans bridage (référence 14 877),
+    son calé à 10 ms près du début à la fin.
   - Ampleur : ≈ 1 % de tempo sur quelques secondes, à la limite de l'audible. Le module ralentit aussi de lui-même
     (vitesse 3 → 6 → 7 à 92-94 s de musique, ≈ 1 min 33 dans la vidéo) : c'est voulu. L'utilisateur réécoutera
     `CD PC Team/ai-melon-final.mkv` (avant) et `ai-melon-final-v2.mkv` (cause 1 corrigée) et donnera les moments entendus.
