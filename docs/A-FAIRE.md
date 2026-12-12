@@ -194,12 +194,9 @@ Règles : un point repoussé s'ajoute ICI (plus dans une section du SUIVI) ; un 
 ## 5. Démos à reprendre (recherche de la démo aux cochons)
 
 Ne s'y mettre que si la démo aux cochons reste introuvable (décision du 2026-11-25).
-- **CD 51, démos DOS restantes** (examen du 2026-12-12 : 8 réglées par profil ou par SUBST, 7 défauts d'archive notés `!`) :
-  - `gravity99/demo/uraz.rar` (« traumatik », PMODE/W + IMS) : « [PMODE/W]: Abort: 00 » à la 8e étape du chargement, à toute vitesse (13 s à 200 MIPS ; à 20 MIPS le chargement n'y est pas encore au bout de 300 s) ; faute sur `fsub st,[esi]` avec ESI = FFFFFFFFh (EIP 1456B8h).
-  - `slach99/demo/japanesemenace-scarface.zip` : après « Reading CameraMotion », boucle sans fin sur une liste chaînée dont le maillon vaut FFFFFFFFh (tas corrompu ? EIP 11509Ah).
-  - `summerencounter99/demo/tequila_.zip` (PMODE/W) : interroge les modes VESA 101h et 10Eh puis rend la main sans message ; avec `-m` : « Sorry, no image for you who haven't 640x480 » sans aucun appel VESA ; `-s` : menu de son.
-  - `gravity99/demo/chaotic.rar` : menu MIDAS, une image de bruit puis sortie (code 3).
-  - `antiq99/in64/ponies.zip` : semble conforme (histoire lente, texte et personnages), à confirmer jusqu'au bout.
+- **CD 51, démos DOS restantes** (examen du 2026-12-12 : 11 réglées par profil, SUBST ou correctif, 7 défauts d'archive notés `!`) :
+  - `gravity99/demo/uraz.rar` (« traumatik », PMODE/W + IMS) : passe sur SB depuis INT 04h → IRET du DOS (même lecture de pointeur nul que Japanese Menace) ; **reste : sur GUS, image figée** après le chargement, boucle sur `lseek(tell)` (AX=4201h, poignée d'ANIME.DLL à 474C62h) sans plus lire ; profil `--no-gus` en attendant.
+  - `summerencounter99/demo/tequila_.zip` (PMODE/W, MIDAS 1.1.2) : sort au bout de 8 s. Analyse : la démo lance le module à la position 16 (la dernière), attend que `songLoopCount` passe à 1, change de mode, puis teste « position ≤ 1 » pour la partie suivante ; or MIDAS ne met à jour la position publiée qu'à chaque ligne (~120 ms) : elle vaut encore 16, et toutes les parties sont sautées. Un délai de 2 × 15 ms aux changements de mode (essayé, retiré) ne suffit pas ; un vrai BIOS ISA serait plus lent. Le témoin DOSBox n'a pas pu être lu (commande non lancée). Non résolu : comparer sur un vrai PC ou avec une capture de référence.
 - Plan CD par CD : CD 27 à 36 vérifiés le 2026-12-05 (captures présentes ; 27 à 35 aussi vérifiés à la main) ; restent
   37, 38, 39, 40 (SUIVI, « PLAN DE REPRISE », en retard sur cet état) ; cas notés `!`
   dans `docs/scope-cd.txt` (5 entrées « à confirmer ») ; `scan-cdNN/todo-cdNN.txt`.
