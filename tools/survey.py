@@ -312,7 +312,7 @@ def bat_args(exe):
 # première ligne d'un .BAT est un programme à lancer.
 BAT_INTERNAL = {"echo", "rem", "set", "path", "cls", "cd", "chdir", "md", "mkdir", "rd", "rmdir", "del", "erase", "ren", "rename",
                 "type", "dir", "pause", "goto", "call", "shift", "if", "for", "lh", "loadhigh", "break", "verify", "prompt",
-                "mode", "ctty", "exit", "ver"}
+                "mode", "ctty", "exit", "ver", "subst"}
 # Commandes externes ou internes que le shell intégré ne sait pas faire : le .BAT n'est pas lancé tel quel.
 BAT_UNSUPPORTED = {"choice", "xcopy", "deltree", "mem", "edit", "format", "fdisk", "scandisk", "attrib", "mkdir", "label", "date", "time"}
 

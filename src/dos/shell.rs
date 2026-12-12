@@ -311,6 +311,35 @@ impl Dos {
                 }
                 _ => out(b"Syntax error\r\n"),
             },
+            // SUBST X: CHEMIN, SUBST X: /D, SUBST (liste).
+            _ if eq(cmd, "SUBST") => {
+                let words: Vec<&[u8]> = arg.split(|&c| c == b' ' || c == b'\t').filter(|w| !w.is_empty()).collect();
+                let drive = |w: &[u8]| match w {
+                    [d, b':'] if d.is_ascii_alphabetic() => Some(d.to_ascii_uppercase() - b'A'),
+                    _ => None,
+                };
+                match words[..] {
+                    [] => {
+                        let list: Vec<(u8, Vec<u8>)> = self.drives.substs().map(|(d, p)| (d, p.to_vec())).collect();
+                        for (d, p) in list {
+                            out(&[b'A' + d, b':', b'\\', b':', b' ', b'=', b'>', b' ']);
+                            out(&p);
+                            out(b"\r\n");
+                        }
+                    }
+                    [w, opt] if opt.eq_ignore_ascii_case(b"/D") && drive(w).is_some() => {
+                        if self.drives.unsubst(drive(w).unwrap_or(0)).is_err() {
+                            out(b"Invalid parameter\r\n");
+                        }
+                    }
+                    [w, path] if drive(w).is_some() => {
+                        if self.drives.subst(drive(w).unwrap_or(0), path).is_err() {
+                            out(b"Invalid parameter\r\n");
+                        }
+                    }
+                    _ => out(b"Invalid parameter\r\n"),
+                }
+            }
             _ if eq(cmd, "CD") || eq(cmd, "CHDIR") => {
                 if arg.is_empty() {
                     let d = self.drives.current;

@@ -254,12 +254,11 @@ pub fn open(p: &Path, a: Access) -> io::Result<VFile> {
         let (iso, e) = iso_entry(p).ok_or_else(not_found)?;
         return Ok(VFile::Iso { iso, entry: e, pos: 0 });
     }
+    // Ouvert aussi en lecture-écriture, comme un vrai fichier (le chargeur « starlight » de SL-2001, Compusphere 99, ouvre
+    // DOS4GW.EXE en mode 2 avant de le lancer) ; seule l'écriture échoue.
     if !a.create
         && let Some(data) = builtin(p)
     {
-        if a.write {
-            return Err(read_only());
-        }
         return Ok(VFile::Builtin { data, pos: 0 });
     }
     let mut o = fs::OpenOptions::new();
@@ -411,7 +410,9 @@ mod builtin_tests {
         let mut head = [0u8; 2];
         f.read_exact(&mut head).unwrap();
         assert_eq!(&head, b"MZ");
-        assert!(open(&p, Access { read: true, write: true, create: false }).is_err());
+        // Lecture-écriture : ouvert (SL-2001), l'écriture seule échoue.
+        let mut f = open(&p, Access { read: true, write: true, create: false }).unwrap();
+        assert!(f.write(b"x").is_err());
         assert!(!exists(&dir.join("absent").join("glide2x.dll")));
         assert!(read_dir(&dir).unwrap().is_empty());
         fs::write(dir.join("glide2x.dll"), b"x").unwrap();

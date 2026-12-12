@@ -227,11 +227,13 @@ pub struct Drives {
     pub current: u8,
     /// Pilote EMS présent (périphérique « EMMXXXX0 »).
     pub ems: bool,
+    /// Lecteurs créés par SUBST, avec le chemin DOS qu'ils désignent.
+    substs: [Option<Vec<u8>>; 26],
 }
 
 impl Drives {
     pub fn new() -> Self {
-        Self { roots: Default::default(), cwd: Default::default(), current: 2, ems: false }
+        Self { roots: Default::default(), cwd: Default::default(), current: 2, ems: false, substs: Default::default() }
     }
 
     /// Racine hôte d'un lecteur monté.
@@ -242,6 +244,37 @@ impl Drives {
     pub fn mount(&mut self, drive: u8, root: PathBuf) {
         self.roots[usize::from(drive)] = Some(root);
         self.cwd[usize::from(drive)].clear();
+    }
+
+    /// SUBST X: CHEMIN : le lecteur X désigne un répertoire existant d'un autre lecteur (X.BAT de X-Side, Slach Party 99 :
+    /// « subst v: dfinal », chemins « v:\final\… » écrits en dur). Refusé si X est déjà un lecteur.
+    pub fn subst(&mut self, drive: u8, path: &[u8]) -> Result<(), u16> {
+        if usize::from(drive) >= self.roots.len() || self.is_mounted(drive) {
+            return Err(ERR_INVALID_DRIVE);
+        }
+        let (from, comps) = self.split(path)?;
+        let host = self.host_dir(from, &comps)?;
+        self.mount(drive, host);
+        self.substs[usize::from(drive)] = Some(canonical(from, &comps));
+        Ok(())
+    }
+
+    /// SUBST X: /D : seulement un lecteur créé par SUBST.
+    pub fn unsubst(&mut self, drive: u8) -> Result<(), u16> {
+        if self.substs.get(usize::from(drive)).is_none_or(Option::is_none) {
+            return Err(ERR_INVALID_DRIVE);
+        }
+        self.substs[usize::from(drive)] = None;
+        self.roots[usize::from(drive)] = None;
+        if self.current == drive {
+            self.current = 2;
+        }
+        Ok(())
+    }
+
+    /// Lecteurs créés par SUBST : (lecteur, chemin DOS désigné).
+    pub fn substs(&self) -> impl Iterator<Item = (u8, &[u8])> {
+        self.substs.iter().enumerate().filter_map(|(d, p)| Some((d as u8, p.as_deref()?)))
     }
 
     /// Chemin DOS d'un fichier hôte situé sous un lecteur monté.
@@ -646,6 +679,29 @@ mod tests {
         assert!(matches!(d.resolve(b"c:\\nul.txt").unwrap(), Target::Device(Device::Nul)));
         assert_eq!(d.resolve(b"D:\\X").err(), Some(ERR_INVALID_DRIVE));
         assert_eq!(d.resolve(b"\\NOPE\\X").err(), Some(ERR_PATH_NOT_FOUND));
+        fs::remove_dir_all(&dir).unwrap();
+    }
+
+    /// SUBST V: DFINAL (X-Side) : V:\FINAL\X désigne C:\DFINAL\FINAL\X ; refusé sur un lecteur existant, /D seulement sur un SUBST.
+    #[test]
+    fn subst_drive() {
+        let dir = std::env::temp_dir().join(format!("bare86-subst-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(dir.join("dfinal").join("final")).unwrap();
+        fs::write(dir.join("dfinal").join("final").join("logo.tga"), b"x").unwrap();
+        let mut d = Drives::new();
+        d.mount(2, dir.clone());
+        assert_eq!(d.subst(2, b"dfinal").err(), Some(ERR_INVALID_DRIVE));
+        assert_eq!(d.subst(21, b"nope").err(), Some(ERR_PATH_NOT_FOUND));
+        d.subst(21, b"dfinal").unwrap();
+        let Target::Path { host, exists, dos } = d.resolve(b"v:\\final\\logo.tga").unwrap() else { panic!() };
+        assert!(exists);
+        assert_eq!(host, dir.join("dfinal").join("final").join("logo.tga"));
+        assert_eq!(dos, b"V:\\FINAL\\LOGO.TGA");
+        assert_eq!(d.substs().collect::<Vec<_>>(), [(21, &b"C:\\DFINAL"[..])]);
+        assert_eq!(d.unsubst(2).err(), Some(ERR_INVALID_DRIVE));
+        d.unsubst(21).unwrap();
+        assert_eq!(d.resolve(b"V:\\FINAL").err(), Some(ERR_INVALID_DRIVE));
         fs::remove_dir_all(&dir).unwrap();
     }
 

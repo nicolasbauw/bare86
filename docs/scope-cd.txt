@@ -300,6 +300,13 @@
 # réglé 2026-12-11 : dallas.zip — profil --dpmi --truecolor 24-only (LFB projeté sur 1 Mo en dur ; vecteurs 60h-66h nuls) ; « Protected mode stub and extender v1.0 » (Watcom LE + UPX) : réclame un hôte DPMI (--dpmi, ou cwsdpmi.exe à côté) ; mode 4121h (640×480×32, LFB) puis faute de page en écrivant 1 Mo après le début du LFB projeté (même chose sous HDPMI32 et CWSDPMI) : la projection ne couvre qu'1 Mo pour une image de 1,2 Mo ; TotalMemory (16 Mo) n'y est pour rien (essai à 8 Mo) (2026-12-10)
 # réglé 2026-12-11 : kmonofnl.zip — cwsdpmi.exe copié à côté (étape prep) ; sous HDPMI tas corrompu, cause non trouvée
 ! sceneorg_cd51/gravity99/in64/contrast.zip | défaut de l'archive : contrast.exe seul, « File Not Found : AION.DAT » (2026-12-10)
+! sceneorg_cd51/gravity99/in64/contrast.rar | même défaut que contrast.zip : CONTRAST.EXE seul, « File Not Found : AION.DAT » (2026-12-12)
+! sceneorg_cd51/fiasko99/demo/dreamfix.zip | correctif de « Dream » (Fiasko 99) : DREAM_HI/DREAM_LO.EXE seuls, « MIDAS error: File does not exist » (udba.xm…) ; la démo complète n'est pas sur le CD (2026-12-12)
+! sceneorg_cd51/fiasko99/demo/dreamfix.rar | idem dreamfix.zip
+! sceneorg_cd51/fiasko99/demo/dream_hi_fix.zip | idem dreamfix.zip (DREAM_HI.EXE seul)
+! sceneorg_cd51/fiasko99/demo/dream_hi_fix.rar | idem dreamfix.zip (DREAM_HI.EXE seul)
+! sceneorg_cd51/fiasko99/demo/fiaskfix.zip | correctif de fiasko.zip (FIASKOHI/FIASKOLO.EXE seuls, « MIDAS error: File does not exist ») ; fiasko.zip passe (2026-12-12)
+! sceneorg_cd51/dialogos99/demo/renz303.zip | défaut de l'archive : renz303.exe (11 520 octets) n'est que l'amorce PMODE/W, le programme LE annoncé à 3370h manque ; saut dans la table des vecteurs (INT 06h en boucle) dès le départ (2026-12-12)
 # réglé 2026-12-11 : mabinogi.zip — erreur x87 démasquée (0/0) : FERR#/IRQ 13 et IGNNE# émulés (CR0.NE = 0) ; cwsdpmi.exe copié à côté (étape prep, « cwsdpmi required » du NFO : sous HDPMI l'IRQ 13 devient l'exception 10h)
 = pcteam_cd28_ASM97_IN64_M_MELONI | scan-64k-a | « Sound (y/n)? » : y ; avec Entrée (= non), l'intro sautait à un « THE END – USE A SOUNDCARD STUPID!! » animé, plus long que la vraie intro (2026-12-10)
 = pcteam_cd32_ASSEMB_1_64K_M_MELONI.ZIP | scan-64k-b | idem
