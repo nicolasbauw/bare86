@@ -52,6 +52,8 @@ const SDA_PSP: u16 = SDA_OFF + 0x10;
 const SDA_SIZE: u16 = 0x18;
 const LOL_OFF: u16 = 0x0080;
 const NUL_DEVICE_OFF: u16 = LOL_OFF + 0x22;
+/// IRET des vecteurs 01h, 03h et 04h, juste avant la List of Lists.
+const INTRET_OFF: u16 = 0x007C;
 
 /// Environnement maître du shell racine.
 const MASTER_ENV_SB16: &[u8] = b"COMSPEC=C:\\COMMAND.COM\0PATH=C:\\\0PROMPT=$P$G\0BLASTER=A220 I5 D1 H5 P330 T6\0";
@@ -293,6 +295,16 @@ impl Dos {
         mem.write_u32(nul, 0xFFFF_FFFF);
         mem.write_u16(nul + 4, 0x8004);
         mem.write(nul + 10, b"NUL     ");
+        // Comme IO.SYS de MS-DOS (MSINIT.ASM : INTRET), INT 01h, 03h et 04h pointent sur un IRET du segment
+        // du DOS : un vecteur « bas », positif en tant qu'entier signé. Japanese Menace (Scarface, Slach '99)
+        // lit par mégarde la clé d'un maillon nul, c'est-à-dire le dword en 10h (INT 04h), et ne sort de sa
+        // boucle d'insertion triée que s'il dépasse le numéro d'image ; avec F000:xxxx (négatif), elle tournait
+        // sans fin après « Reading CameraMotion ».
+        mem.write_u8(lin(DOS_SEG, INTRET_OFF), 0xCF);
+        for v in [0x01, 0x03, 0x04] {
+            mem.write_u16(v * 4, INTRET_OFF);
+            mem.write_u16(v * 4 + 2, DOS_SEG);
+        }
 
         let root = memory::alloc(mem, 0x10, 0xFFFF, 0).expect("shell PSP");
         memory::set_owner(mem, root, root);
