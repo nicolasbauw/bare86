@@ -1,5 +1,10 @@
 # Démo aux cochons : pistes
 
+**TROUVÉE le 2026-12-12 : AI-MELON (Rage 97, CD 29, `pcteam_cd29/RAGE97/DEMOS/AI-MELON.ZIP`, `ai-melon.exe`).**
+Retrouvée par l'utilisateur en parcourant les résultats. Il avait déjà vu les captures ; c'est la musique qui l'a certifiée à 100 %.
+Bare86 la fait tourner en entier : `scan-cd29`, 84 captures, 339 s, profil `--mips 200 --gus`. La recherche est close ; la suite de ce document est l'historique.
+Idée pour plus tard : une sélection de démos, faite par l'utilisateur, sur une image ou téléchargée depuis scene.org par un script.
+
 ## Ce qu'on cherche (souvenirs de l'utilisateur, ~30 ans)
 - Démo DOS, pas française, petite (pas une 64k), VGA, pixel art.
 - Cochons stylisés ; « don't smoke » écrit sur une image.
