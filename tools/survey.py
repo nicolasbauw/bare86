@@ -681,6 +681,16 @@ def status_exit(res):
     return res.get("status") in ("exit", "error")
 
 
+def nocase(root, rel):
+    """Chemin relatif à `root` retrouvé sans tenir compte de la casse (unzip garde celle de l'archive : KUVAT/ ou kuvat/) ;
+    un composant absent est gardé tel quel."""
+    path = root
+    for part in rel.replace("\\", "/").split("/"):
+        names = os.listdir(path) if os.path.isdir(path) else []
+        path = os.path.join(path, next((n for n in names if n.lower() == part.lower()), part))
+    return path
+
+
 def run_prep(prep, root, args):
     """Étapes de préparation d'un profil (`prep`), dans le dossier de travail : `remove` (fichiers
     à supprimer), `sub` (substitutions dans un fichier de config), `run` (programme DOS à lancer dans Bare86 avec `keys`, `limit` secondes ; par
@@ -691,8 +701,11 @@ def run_prep(prep, root, args):
                 for f in files:
                     if f.lower() == name.lower():
                         os.remove(os.path.join(dirpath, f))
-        for c in step.get("copy", []):  # {"from": chemin absolu, "to": nom} : fichier de l'hôte copié dans le dossier de travail (ex. le vrai DOS4GW.EXE)
-            shutil.copy(c["from"], os.path.join(root, c["to"]))
+        for c in step.get("copy", []):  # {"from": chemin, "to": nom} : fichier de l'hôte (chemin absolu, ex. le vrai DOS4GW.EXE) ou du dossier
+            # de travail (chemin relatif : m3lka, image absente de l'archive remplacée par sa voisine) copié dans le dossier de travail
+            src = c["from"] if os.path.isabs(c["from"]) else nocase(root, c["from"])
+            dst = os.path.join(os.path.dirname(nocase(root, c["to"])), os.path.basename(c["to"]))
+            shutil.copy(src, dst)
         for c in step.get("copy_into", []):  # {"match": motif, "to": sous-dossier} : copie les fichiers du dossier de travail (sans casse) dans un sous-dossier
             # créé au besoin : archive « à plat » dont la démo attend des dossiers (ex. coffee : pics\\, music\\, 3d\\)
             os.makedirs(os.path.join(root, c["to"]), exist_ok=True)

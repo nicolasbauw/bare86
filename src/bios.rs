@@ -204,7 +204,7 @@ fn vbe_mode(mode: u16, truecolor32: bool, no32: bool) -> Option<VbeMode> {
 }
 
 /// Bloc d'information d'un mode (INT 10h AX=4F01h), 256 octets.
-fn write_mode_info(mem: &GuestMem, at: usize, m: &VbeMode, lfb: bool) {
+fn write_mode_info(mem: &GuestMem, at: usize, m: &VbeMode, lfb: bool, vbe3: bool) {
     let pitch = m.width * m.bytes();
     mem.fill(at, 256, 0);
     // Supporté, informations étendues, couleur, graphique, sans télétype, LFB.
@@ -233,6 +233,14 @@ fn write_mode_info(mem: &GuestMem, at: usize, m: &VbeMode, lfb: bool) {
     mem.write(at + 0x1F, &masks);
     if lfb {
         mem.write_u32(at + 0x28, crate::kvm::LFB_ADDR as u32);
+    }
+    if vbe3 {
+        // VBE 3.0 : pas d'une ligne et pages en mode linéaire, puis ses masques (mêmes qu'en fenêtres) ; horloge pixel maximale.
+        mem.write_u16(at + 0x32, pitch as u16);
+        mem.write_u8(at + 0x34, pages as u8);
+        mem.write_u8(at + 0x35, pages as u8);
+        mem.write(at + 0x36, &masks);
+        mem.write_u32(at + 0x3E, 135_000_000);
     }
 }
 pub const WAIT16: u16 = 0xE850;
@@ -305,6 +313,8 @@ pub struct Bios {
     pub mouse: crate::mouse::Mouse,
     /// VBE 2.0 avec framebuffer linéaire ; sinon VBE 1.2, banques seules (`--vbe1`).
     pub vbe2: bool,
+    /// VBE 3.0 annoncé (`--vbe3`) ; champs VBE 3.0 du bloc d'information des modes remplis.
+    pub vbe3: bool,
     /// Modes 24 bits de VBE 1.2 en 32 bits (`--truecolor 32`).
     pub truecolor32: bool,
     /// Aucun mode 32 bits (`--truecolor 24-only`).
@@ -322,7 +332,7 @@ pub struct Bios {
 impl Bios {
     pub fn new(extended_kb: usize, vga: std::rc::Rc<std::cell::RefCell<crate::vga::Vga>>) -> Self {
         GFX_VGA.with(|g| *g.borrow_mut() = Some(vga.clone()));
-        Self { extended_kb, e0: false, warned_modes: BTreeSet::new(), mouse: crate::mouse::Mouse::new(), vbe2: true, truecolor32: false, no_vbe32: false, vga, disks: Default::default(), host_memory: true, delay_until: None }
+        Self { extended_kb, e0: false, warned_modes: BTreeSet::new(), mouse: crate::mouse::Mouse::new(), vbe2: true, vbe3: false, truecolor32: false, no_vbe32: false, vga, disks: Default::default(), host_memory: true, delay_until: None }
     }
 
     /// ROM, IVT, BDA, écran texte effacé.
@@ -782,7 +792,7 @@ impl Bios {
                 // (Proxima, « prx_life ») n'allouent que 256 octets pour ce bloc : 512 écraseraient l'en-tête du bloc mémoire suivant.
                 mem.fill(es_di, 256, 0);
                 mem.write(es_di, b"VESA");
-                mem.write_u16(es_di + 4, if self.vbe2 { 0x0200 } else { 0x0102 });
+                mem.write_u16(es_di + 4, if self.vbe3 { 0x0300 } else if self.vbe2 { 0x0200 } else { 0x0102 });
                 mem.write_u32(es_di + 6, rom(VBE_OEM));
                 // Capacités : bit 0, DAC commutable en 8 bits (4F08h).
                 mem.write_u32(es_di + 10, u32::from(self.vbe2));
@@ -798,7 +808,7 @@ impl Bios {
             }
             0x01 => match vbe_mode(cpu.w(CX) & 0x1FF, self.truecolor32, self.no_vbe32) {
                 Some(m) => {
-                    write_mode_info(mem, es_di, &m, self.vbe2);
+                    write_mode_info(mem, es_di, &m, self.vbe2, self.vbe3);
                     true
                 }
                 None => false,
@@ -879,14 +889,29 @@ impl Bios {
                     Some(v) => {
                         let bytes = v.bpp.div_ceil(8);
                         match cpu.lo(BX) {
-                            0x00 | 0x80 => v.start = usize::from(cpu.w(DX)) * v.pitch + usize::from(cpu.w(CX)) * bytes,
+                            0x00 | 0x80 => {
+                                v.start = usize::from(cpu.w(DX)) * v.pitch + usize::from(cpu.w(CX)) * bytes;
+                                true
+                            }
+                            // VBE 3.0 : début d'affichage programmé, en octets (ECX) ; stéréo (03h/83h, ECX image gauche) montrée
+                            // en mono. Le changement est immédiat : l'état (04h) dit toujours « fait ».
+                            0x02 | 0x82 | 0x03 | 0x83 if self.vbe3 => {
+                                v.start = cpu.gpr[CX] as usize;
+                                true
+                            }
+                            0x04 if self.vbe3 => {
+                                cpu.set_w(CX, 1);
+                                true
+                            }
+                            0x05 | 0x06 if self.vbe3 => true,
+                            // 01h : lecture (toute autre valeur aussi, comme avant VBE 3.0).
                             _ => {
                                 cpu.set_hi(BX, 0);
                                 cpu.set_w(CX, ((v.start % v.pitch.max(1)) / bytes) as u16);
                                 cpu.set_w(DX, (v.start / v.pitch.max(1)) as u16);
+                                true
                             }
                         }
-                        true
                     }
                     None => false,
                 }
@@ -936,6 +961,8 @@ impl Bios {
                 cpu.set_w(CX, VBE_PM_LEN);
                 true
             }
+            // VBE 3.0, horloge pixel (BL=0, ECX demandée en Hz, DX mode) : toute horloge est acceptée telle quelle.
+            0x0B if self.vbe3 && cpu.lo(BX) == 0 => true,
             // Sauvegarde d'état (04h) : absente.
             _ => false,
         };

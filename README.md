@@ -290,6 +290,7 @@ sound need the window (or `--shot` and `--wav`).
 | `--shot-every S` | With `--shot F.png`: also `F-SSSS.png` every S seconds (seconds since the start), rendered at the same safe moments as `--video`; for unattended surveys (`tools/survey.py`) |
 | `--mips N` | Throttle to N million instructions per second (default, and 0: full speed; many period programs, demos especially, need a limit, 200 being a good start); needs `kernel.perf_event_paranoid` at 1 or less, see [Requirements](#requirements) |
 | `--vbe1` | VESA 1.2 card: banked windows only, no linear framebuffer |
+| `--vbe3` | VESA 3.0 card (default 2.0), for programs that require it |
 | `--set NAME=VALUE` | Environment variable for the built-in DOS (repeatable; in a profile, one `set = NAME=VALUE` line each), e.g. `DPMILDR=16` for Heretic II under HX |
 | `--sb 16\|pro2\|pro1\|ess` | Sound card: Sound Blaster 16 (default), Sound Blaster Pro 2 (`pro` too: DSP 3.02, OPL3), Pro 1 (two OPL2 chips), or ESS AudioDrive ES1688 (Sound Blaster Pro compatible, ESS identification, ESFM FM: the aggressive, saturated FM sound of many cheap mid-90s PCs); the Creative Pro models filter their output like the real cards |
 | `--gus` | Gravis UltraSound (GF1) at 240h, DMA 3, IRQ 7, instead of the Sound Blaster (no `BLASTER`, no DSP/FM ports); `gus = on` in a profile |

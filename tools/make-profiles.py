@@ -91,7 +91,8 @@ def command(r, shared_bats=()):
     args = r.get("args") or []
     if not args:
         return None
-    if os.path.splitext(args[0].lower())[0] in EXTENDERS:
+    # Extendeur en tête, ou commande imposée par le profil (`cmd`) qui nomme déjà le programme.
+    if os.path.splitext(args[0].lower())[0] in EXTENDERS or args[0].lower() == os.path.basename(r["exe"]).lower():
         return list(args)
     return [os.path.basename(r["exe"])] + list(args)
 
@@ -106,7 +107,9 @@ def name_of(item, exe, profile):
     party = parts[1] if len(parts) > 2 else ""
     label = f"{os.path.basename(exe)} — {parts[-1]} ({party + ', ' if party else ''}{cd})"
     if profile.get("prep"):
-        label += " ; essayée après préparation (SETUP, fichiers)"
+        copies = [c.get("to", "").lower() for step in profile["prep"] for c in step.get("copy", [])]
+        only_cws = copies == ["cwsdpmi.exe"] and all(set(step) == {"copy"} for step in profile["prep"])
+        label += " ; essayée après préparation (" + ("cwsdpmi.exe à côté" if only_cws else "SETUP, fichiers") + ")"
     return label.replace("#", "")
 
 

@@ -303,3 +303,5 @@
 # réglé 2026-12-11 : mabinogi.zip — erreur x87 démasquée (0/0) : FERR#/IRQ 13 et IGNNE# émulés (CR0.NE = 0) ; cwsdpmi.exe copié à côté (étape prep, « cwsdpmi required » du NFO : sous HDPMI l'IRQ 13 devient l'exception 10h)
 = pcteam_cd28_ASM97_IN64_M_MELONI | scan-64k-a | « Sound (y/n)? » : y ; avec Entrée (= non), l'intro sautait à un « THE END – USE A SOUNDCARD STUPID!! » animé, plus long que la vraie intro (2026-12-10)
 = pcteam_cd32_ASSEMB_1_64K_M_MELONI.ZIP | scan-64k-b | idem
+! sceneorg_cd71/fiasko01/in64/pikchsel.zip | conforme : « pixel uprostred obrazovky s blbou hudbou » (FILE_ID.DIZ) : un pixel rouge au centre et de la musique AdLib ; une touche quitte (2026-12-12)
+! sceneorg_cd82/assembly02/in64/return_by_karva.zip | Windows OpenGL dans une enveloppe DOS (pris pour DOS par dx-audit) : wglUseFontOutlinesA absent de notre opengl32, puis exception 0 ; chantier Windows (2026-12-12)

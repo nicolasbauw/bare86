@@ -663,6 +663,14 @@ fn no_irq_injected_after_burst_cleared_if() {
     assert_eq!(pc.run().expect("exécution"), 0, "voir asm/tests/cliburst.S");
 }
 
+/// `--vbe3` : version 3.0, champs VBE 3.0 du bloc de mode, début d'affichage programmé (4F07h BL=02h/04h), horloge pixel.
+#[test]
+fn vbe3_reports_version_and_scheduled_display_start() {
+    let cfg = Config { vbe3: true, limit: Some(std::time::Duration::from_secs(10)), ..Config::default() };
+    let (mut pc, _) = machine(&cfg, program!("vbe3"));
+    assert_eq!(pc.run().expect("exécution"), 0, "voir asm/tests/vbe3.S");
+}
+
 /// Une rafale de l'interpréteur ne s'arrête pas entre `mov ss` et l'instruction suivante : une IRQ injectée là
 /// empilerait sur la nouvelle pile avec l'ancien SP.
 #[test]

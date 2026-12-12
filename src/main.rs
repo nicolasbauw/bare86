@@ -144,6 +144,7 @@ usage: bare86 [options] [program [arguments…]]
   --fullscreen   window, full screen from the start
   --stats        machine counters at the end (exits, emulated VRAM…)
   --vbe1         VESA 1.2 card: banked windows only, no linear framebuffer
+  --vbe3         VESA 3.0 card (default 2.0), for programs that require it
   --truecolor 24|32|24-only   bits per pixel of the VESA 1.2 true-colour
                  modes 10Fh, 112h, 115h and 118h: 24 (packed, default) or 32
                  (as on S3 and Matrox PCI cards); 24-only: no 32-bit mode at
@@ -492,6 +493,7 @@ fn main() -> ExitCode {
             "--realtime" => cfg.realtime = true,
             "--no-realtime" => cfg.realtime = false,
             "--vbe1" => cfg.vbe2 = false,
+            "--vbe3" => cfg.vbe3 = true,
             "--truecolor" => match args.next().as_deref() {
                 Some("24") => (cfg.truecolor32, cfg.no_vbe32) = (false, false),
                 Some("32") => (cfg.truecolor32, cfg.no_vbe32) = (true, false),
