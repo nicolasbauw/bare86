@@ -1788,6 +1788,12 @@ impl<B: Backend> Pc<B> {
                 let cpu = self.vm.state()?;
                 // Adresse physique retenue à la première traduction : relue aussi pendant le mode réel et juste
                 // après le retour de l'invité, pour distinguer une écriture de l'invité (par un autre alias) de l'hôte.
+                // Mode protégé sans pagination (PMODE/W, DOS/32A…) : adresse linéaire = physique.
+                if ph.is_none() && cpu.cr0 & 0x8000_0001 == 1 {
+                    *ph = Some(*lin as usize);
+                    *last = Some(self.vm.mem().read_u32(*lin as usize));
+                    eprintln!("[watch] phys {lin:08X} (sans pagination) : {:08X}", last.unwrap());
+                }
                 if ph.is_none() && cpu.cr0 & 0x8000_0000 != 0 {
                     *ph = crate::debug::phys(&cpu, self.vm.mem(), *lin).map(|p| p as usize);
                     if let Some(p) = *ph {
@@ -1799,6 +1805,9 @@ impl<B: Backend> Pc<B> {
                     let v = self.vm.mem().read_u32(p);
                     if v != l {
                         eprintln!("[watch] phys {p:08X}: {l:08X} -> {v:08X} during HOST handling of {} (EIP={:08X})", desc.rsplit(" | ").nth(1).unwrap_or(""), cpu.ip);
+                        if cpu.cr0 & 0x8000_0000 == 0 {
+                            *last = Some(v);
+                        }
                     }
                 }
                 // Sans pagination (mode réel de l'hôte DPMI), l'adresse désigne une autre mémoire : pas de lecture.
