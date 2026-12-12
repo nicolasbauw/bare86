@@ -845,7 +845,12 @@ impl Dos {
                     Kind::File(_) => u16::from(current),
                 };
                 match al {
-                    0x00 => cpu.set_w(DX, info),
+                    // MS-DOS rend aussi le mot d'information dans AX : l'`isatty` de la libc DJGPP de 1998 lit AX
+                    // (« Interpolation forever », CD 57 : sinon sortie standard non vidée, menu invisible).
+                    0x00 => {
+                        cpu.set_w(DX, info);
+                        cpu.set_w(AX, info);
+                    }
                     0x01 => {}
                     0x06 => {
                         let ready = match &mut e.kind {
