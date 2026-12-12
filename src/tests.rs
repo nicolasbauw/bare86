@@ -319,7 +319,8 @@ fn key_status_loop_sleeps() {
 /// Attente d'Échap par lecture du port 60h en boucle : endormie (elle tenait un cœur), et la touche arrive quand même.
 #[test]
 fn keyboard_port_loop_sleeps() {
-    let cfg = Config { extended_kb: 15 * 1024, ..Config::default() };
+    // Limite : un blocage rare de la suite complète (docs/A-FAIRE.md, « Test bloqué ») échoue au lieu de figer.
+    let cfg = Config { extended_kb: 15 * 1024, limit: Some(std::time::Duration::from_secs(30)), ..Config::default() };
     let (mut pc, _) = machine_with_input(&cfg, program!("idle60"), &[InputEvent::Wait(1500), InputEvent::Key(0x01), InputEvent::Key(0x81)]);
     let (cpu0, t0) = (thread_cpu_seconds(), std::time::Instant::now());
     let code = pc.run().expect("exécution");
@@ -443,7 +444,8 @@ fn timer_interrupts() {
 #[test]
 fn keyboard_irq_hooked() {
     let keys = [InputEvent::Text(b'q'), InputEvent::Key(0x1E), InputEvent::Key(0x9E), InputEvent::Text(b'z'), InputEvent::Key(0x39)];
-    let (mut pc, _) = machine_with_input(&Config::default(), program!("int9"), &keys);
+    let cfg = Config { limit: Some(std::time::Duration::from_secs(30)), ..Config::default() };
+    let (mut pc, _) = machine_with_input(&cfg, program!("int9"), &keys);
     assert_eq!(pc.run().unwrap(), 0x39);
 }
 
