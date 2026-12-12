@@ -13,7 +13,7 @@
 
 use std::io::Write;
 use std::process::{Child, Command, Stdio};
-use std::sync::mpsc::{Receiver, SyncSender, sync_channel};
+use std::sync::mpsc::{Receiver, SyncSender, TrySendError, sync_channel};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
@@ -30,6 +30,10 @@ pub struct VideoOut {
     writer: Option<JoinHandle<()>>,
     start: Instant,
     frames: u64,
+    /// Images pas encore remises à l'encodeur (file pleine) : envoyées avec les suivantes.
+    pending: Option<Job>,
+    /// Images écrites en double parce que l'encodeur était en retard.
+    dropped: u64,
 }
 
 impl VideoOut {
@@ -42,11 +46,12 @@ impl VideoOut {
             .stdin(Stdio::piped())
             .spawn()
             .map_err(|e| format!("--video: ffmpeg: {e}"))?;
-        // File courte : si l'encodage prend du retard, le vCPU attend plutôt
-        // que d'accumuler des images.
+        // File courte. Si l'encodage prend du retard, le vCPU n'attend PAS : il garde la dernière image en souffrance
+        // et l'envoie plus tard avec son nombre de répétitions (la vidéo répète des images). Attendre retardait les IRQ du
+        // minuteur et ralentissait la musique des démos dans les scènes lentes à encoder (AI-MELON, CD 29, 2026-12-12).
         let (tx, rx) = sync_channel(8);
         let writer = std::thread::Builder::new().name("video".into()).spawn(move || write_frames(child, rx)).map_err(|e| format!("--video: {e}"))?;
-        Ok(Self { tx: Some(tx), writer: Some(writer), start: Instant::now(), frames: 0 })
+        Ok(Self { tx: Some(tx), writer: Some(writer), start: Instant::now(), frames: 0, pending: None, dropped: 0 })
     }
 
     fn time_of(&self, n: u64) -> Instant {
@@ -74,12 +79,24 @@ impl VideoOut {
         if n == 0 {
             return;
         }
-        let job = (frame.map(|(w, h, px)| (w, h, px.to_vec())), n);
-        if let Some(tx) = &self.tx
-            && tx.send(job).is_err()
-        {
-            eprintln!("--video: encoder stopped");
-            self.tx = None;
+        let mut job = (frame.map(|(w, h, px)| (w, h, px.to_vec())), n);
+        if let Some((old, m)) = self.pending.take() {
+            // L'image en souffrance n'a jamais été écrite : elle reste la bonne si rien n'a changé depuis.
+            if job.0.is_none() {
+                job.0 = old;
+            } else {
+                self.dropped += m;
+            }
+            job.1 += m;
+        }
+        let Some(tx) = &self.tx else { return };
+        match tx.try_send(job) {
+            Ok(()) => {}
+            Err(TrySendError::Full(job)) => self.pending = Some(job),
+            Err(TrySendError::Disconnected(_)) => {
+                eprintln!("--video: encoder stopped");
+                self.tx = None;
+            }
         }
     }
 }
@@ -114,6 +131,12 @@ fn write_frames(mut child: Child, rx: Receiver<Job>) {
 
 impl Drop for VideoOut {
     fn drop(&mut self) {
+        if let (Some(tx), Some(job)) = (&self.tx, self.pending.take()) {
+            let _ = tx.send(job);
+        }
+        if self.dropped > 0 {
+            eprintln!("--video: encoder behind, {} frame(s) of {} replaced by the next one", self.dropped, self.frames);
+        }
         drop(self.tx.take());
         if let Some(w) = self.writer.take() {
             let _ = w.join();

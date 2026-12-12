@@ -157,6 +157,23 @@ Règles : un point repoussé s'ajoute ICI (plus dans une section du SUIVI) ; un 
 
 ## 4. Outils et balayages
 
+- **`--video` : musique qui traîne pendant l'enregistrement** (AI-MELON, CD 29, signalé le 2026-12-12). Mesure : son de la
+  vidéo calé, fenêtre de 2 s par fenêtre de 2 s, sur un enregistrement `--wav` sans vidéo ; deux enregistrements sans vidéo
+  sont identiques à 10 ms près (corrélation 0,96), ce qui sert de référence.
+  - **Cause 1, corrigée** : la file de 8 images vers ffmpeg bloquait le vCPU quand x264 prenait du retard (vers 111-119 s :
+    jusqu'à +140 ms). L'envoi ne bloque plus (`try_send`) : l'image en souffrance part avec la suivante et la vidéo répète
+    des images ; bilan « encoder behind » en fin de session.
+  - **Cause 2, ouverte** : il reste +60 à +150 ms par endroits (vers 92 s et après 118 s) ; 130 s avec vidéo = 8 IRQ de
+    moins que sans (14 869 contre 14 877, le lecteur MIDAS est rythmé par l'IRQ 0 à ≈ 114 Hz) et 28 IRQ 0 servies à plus
+    de 0,5 ms (contre 1). Écartés par instrumentation : manque de CPU (24 cœurs, charge ≈ 0,5, ffmpeg ≈ 30 %), rendu
+    `frame()` (< 2 ms), IRQ 0 en retard de plus d'une période ou perdue au PIC (aucune). Piste : le gestionnaire de
+    MIDAS attend le retour de trame (`in al,dx / test al,8` sur 3DAh) et recale le minuteur ; le rendu de l'image vidéo,
+    fait juste avant le blanc (`render_now`), décale ce qu'il voit. Essai à faire : copier la mémoire vidéo et rendre
+    dans le thread de l'encodeur.
+  - Ampleur : ≈ 1 % de tempo sur quelques secondes, à la limite de l'audible. Le module ralentit aussi de lui-même
+    (vitesse 3 → 6 → 7 à 92-94 s de musique, ≈ 1 min 33 dans la vidéo) : c'est voulu. L'utilisateur réécoutera
+    `CD PC Team/ai-melon-final.mkv` (avant) et `ai-melon-final-v2.mkv` (cause 1 corrigée) et donnera les moments entendus.
+
 - **Autres CD : 16 exécutables faibles signalés par `cdscan` : réglés le 2026-12-05** par des règles `~` (publicités ACE BBS, `vnt.exe` = message texte, `insomnia.exe` = écran ANSI, pilote VBE S3, `rtm.exe` Borland, 4 parties de WEG.ZIP). Les dossiers `scan-cd28` à `scan-cd38` déjà composés gardent ces éléments tant qu'on ne les recompose pas (ne pas le faire sans besoin : vérifiés à la main).
 - **Audit des démos cachées** (demandé le 2026-12-05) : `tools/nested-audit.py` (lecture seule ; dépaquette sans limite de profondeur ; liste les exécutables sans résultat). Fait avec `--all` (toutes les archives, périmètre ou non) sur les CD 24 à 83 : rapports dans `CD PC Team/audit/nested-*.tsv`. CD 27–40 (909 archives) : seul le CD 36 cachait de vraies démos (réglées) ; le reste = extenders, visionneuses, publicités de BBS (règles `~`), diskmags (`MAGS`, hors sujet), intro 4K. CD 41–83 (1 191 archives) : 27 archives avec exécutables sans résultat, tous des démos WINDOWS des CD 53 à 82 (à traiter par la complétion Win32, qui n'a pas dépassé le CD 36) ou hors périmètre (tutoriels Hugi, intros 4K/8K) : → relancer `nested-audit.py --cds 53-83` APRÈS la complétion Win32 pour vérifier qu'il n'en reste pas. Pour chaque doublon trouvé : règle `~` dans `docs/scope-cd.txt`.
 - **CD 44 à 83 centralisés** (2026-12-06) : `cdscan.py --cds 44-83 --compose --todo` a créé `scan-cd46` … `scan-cd83` à partir des scans dispersés (meilleur résultat par élément) ; CD 44, 45, 51, 61, 68, 76, 80, 81 absents de `dos-demos` (voir SUIVI). Reste **108 éléments à instruire** (`todo-cdNN.txt` de chaque dossier) : 63 « ok » à peu de scènes, 32 « exit » à peu de scènes, 9 sans exécutable, 3 en erreur, 1 archive défectueuse. Traiter CD par CD (profils, `--dpmi`, vrai DOS/4GW, `copy_into`, GUS dans les menus BWSB, cf. CD 42-43), puis relancer `--compose`.
