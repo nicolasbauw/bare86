@@ -147,10 +147,18 @@ def unzip_cp1252(path, dest):
                     continue  # chemin qui sort du dossier : ignoré
                 if i.is_dir():
                     os.makedirs(target, exist_ok=True)
-                else:
-                    os.makedirs(os.path.dirname(target), exist_ok=True)
+                    continue
+                # Déjà sorti par unzip (`-LL` : en minuscules) : ne pas l'écraser. Un membre au CRC faux est extrait
+                # en entier par unzip, alors que zipfile s'arrête à l'erreur et le laissait tronqué (kohtuu, CD 61).
+                low = os.path.normpath(os.path.join(dest, name.lower()))
+                if os.path.exists(target) or os.path.exists(low):
+                    continue
+                os.makedirs(os.path.dirname(target), exist_ok=True)
+                try:
                     with z.open(i) as src, open(target, "wb") as out:
                         shutil.copyfileobj(src, out)
+                except (zipfile.BadZipFile, OSError, NotImplementedError):
+                    continue  # membre illisible : les suivants restent à extraire
     except (zipfile.BadZipFile, OSError, NotImplementedError):
         pass
 

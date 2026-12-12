@@ -1579,3 +1579,18 @@ Les 7 faibles du balayage `scan-sceneorg-dos-71-83`, repassées avec leur profil
 
 ## Captures orphelines dans les dossiers par CD (2026-12-12)
 Signalé par l'utilisateur sur `scan-cd51` : à côté de `shots/ÉLÉMENT/`, des dossiers `shots/ÉLÉMENT__exe/` d'une seule capture, en double. Cause : la première composition des CD 51, 61, 76 (avant la déduplication par exécutable) avait copié les captures des deux identifiants ; les compositions suivantes ne retiraient jamais ce qui ne correspondait plus à `results.jsonl`. Même reste, en moindre nombre, dans presque tous les CD : éléments sortis du périmètre (fastintros, invitations), renommés. **`cdscan.py`** : la composition écarte désormais les captures et planches sans résultat retenu, `--prune` le fait seul ; elles sont **déplacées** dans `CD PC Team/cdscan-orphelins/scan-cdNN/` (1 Go, 1 315 entrées sur 35 CD), pas supprimées. Vérifié : 0 orphelin, aucun résultat retenu sans ses captures.
+
+### Après le correctif IOCTL 4400h : autres programmes DJGPP, archives au CRC faux (2026-12-12)
+- **Recensement** : 266 résultats faibles (≤ 5 captures) dans les `scan-cdNN` ; 6 seulement ont un exécutable DJGPP
+  (chaînes du chargeur go32 / CWSDPMI). Aucun autre menu caché derrière la sortie standard que `if` (CD 57) : les
+  5 correctifs Fiasko 99 (CD 51 : `dream_hi_fix`, `dreamfix`, `fiaskfix`) ne contiennent que l'exécutable, sans les
+  données (« MIDAS error: File does not exist ») ; défaut des archives.
+- **kohtuu (CD 61, Assembly 2000) réglée** : son texte de démarrage s'affiche désormais (correctif IOCTL), mais la vraie
+  cause était ailleurs. `data/podso2.it` a un CRC faux dans l'archive : `unzip` le sort en entier (8 310 391 octets) et
+  rend le code 2 ; `survey.extract` passait alors au repli `unzip_cp1252` (zipfile), qui réécrivait le fichier et
+  s'arrêtait à l'erreur de CRC : module tronqué à 7C0000h, MIDAS « Unexpected end of file » (erreur 29), module NULL,
+  SIGSEGV en `[ebp+38h]`. Le repli ne touche plus un fichier déjà extrait et passe au membre suivant sur erreur.
+  Profil : Entrée sur l'écran MIDAS ; 55 captures, 165 s jusqu'à la fin.
+- **`unzip -t` sur les 3 010 .zip** : 11 en défaut. Code 9 (illisibles) : Risa, NN97 ×2 (connus), thd, PHOENKY,
+  YOE-JOOK. CRC faux : kohtuu (réglée), n_airf (`hermes.dll`, mais la démo tourne : 59/79 captures), deux musiques
+  `fastmusic` (hors périmètre), sources imbriquées de `f_-_by_painkillers` (sans effet).
