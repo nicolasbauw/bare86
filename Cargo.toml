@@ -21,6 +21,7 @@ include = [
     "/c/**",
     "/guest/**",
     "/fonts/**",
+    "/data/**",
     "/third_party/**",
     "/tools/*.py",
     "/tools/*.sh",
