@@ -306,6 +306,7 @@
 ! sceneorg_cd51/fiasko99/demo/dream_hi_fix.zip | idem dreamfix.zip (DREAM_HI.EXE seul)
 ! sceneorg_cd51/fiasko99/demo/dream_hi_fix.rar | idem dreamfix.zip (DREAM_HI.EXE seul)
 ! sceneorg_cd51/fiasko99/demo/fiaskfix.zip | correctif de fiasko.zip (FIASKOHI/FIASKOLO.EXE seuls, « MIDAS error: File does not exist ») ; fiasko.zip passe (2026-12-12)
+# gardé 2026-12-12 : sceneorg_cd51/paradox99/demo/trx-sexy.zip — images érotiques sans caractère vulgaire (décision de l'utilisateur), contrairement aux deux exclues
 ! sceneorg_cd51/dialogos99/demo/renz303.zip | défaut de l'archive : renz303.exe (11 520 octets) n'est que l'amorce PMODE/W, le programme LE annoncé à 3370h manque ; saut dans la table des vecteurs (INT 06h en boucle) dès le départ (2026-12-12)
 # réglé 2026-12-11 : mabinogi.zip — erreur x87 démasquée (0/0) : FERR#/IRQ 13 et IGNNE# émulés (CR0.NE = 0) ; cwsdpmi.exe copié à côté (étape prep, « cwsdpmi required » du NFO : sous HDPMI l'IRQ 13 devient l'exception 10h)
 = pcteam_cd28_ASM97_IN64_M_MELONI | scan-64k-a | « Sound (y/n)? » : y ; avec Entrée (= non), l'intro sautait à un « THE END – USE A SOUNDCARD STUPID!! » animé, plus long que la vraie intro (2026-12-10)

@@ -21,6 +21,7 @@ difference is under the hood, and shows with demanding late-90s games.
 - [Running programs directly](#running-programs-directly)
 - [Launcher](#launcher)
 - [The built-in DOS](#the-built-in-dos)
+- [DOS extenders](#dos-extenders)
 - [Booting a real DOS](#booting-a-real-dos)
 - [CD-ROM](#cd-rom)
 - [Network](#network)
@@ -64,7 +65,7 @@ difference is under the hood, and shows with demanding late-90s games.
 - **A built-in DOS, nothing to install.** Bare86 provides its own DOS (it
   reports version 5.00): a host directory becomes drive C:, `.COM` and `.EXE`
   programs start at once. XMS 3.0, EMS 4.0 (LIM) and the DOS extenders used by
-  games work: DOS/4GW, DOS/32A, PMODE/W, CWSDPMI (DJGPP). Long file names are
+  games work: DOS/4GW, DOS/32A, PMODE/W, CWSDPMI (DJGPP) (see DOS extenders). Long file names are
   supported (the Windows 95 API, INT 21h AX=71xxh): a host file keeps its name,
   and DOS programs that only know 8.3 names see a short alias (`LONGFI~1.TXT`).
 - **Or a real DOS.** Boot FreeDOS (tested with 1.3, JEMMEX included) or another
@@ -523,17 +524,41 @@ driver, EMS in a page frame at E000h. The environment holds
 `BLASTER=A220 I5 D1 H5 P330 T6` (`A220 I5 D1 T4` with a Sound Blaster Pro), so that
 games find the Sound Blaster and the MPU-401.
 
-Programs bound to the DOS/4GW stub that do not ship `DOS4GW.EXE` (it was
-expected in the user's `PATH`, and is not freely redistributable) get
-[DOS/32A](https://sourceforge.net/projects/dos32a/), a compatible extender,
-under that name: Bare86 downloads it from the FreeDOS 1.3 package repository
-the first time it is needed (fixed version, checked SHA-256) into
-`~/.local/share/bare86/DOS32A`.
+Protected-mode programs and their DOS extenders: see the next section.
 
 Programs built with Turbo Pascal 7 or Borland Pascal 7 and its CRT unit stop
 with "Runtime error 200" on any modern processor: the `Delay` calibration
 overflows. The built-in DOS fixes it in memory when such a program starts, as
 the TPPATCH tool did on disk. Tested with Second Reality (Future Crew, 1993).
+
+## DOS extenders
+
+Most games and demos of the 1990s run in 32-bit protected mode through a DOS
+extender, bound to the program or expected next to it. The built-in DOS
+provides what each kind of program needs:
+
+| Program | What it gets |
+|---|---|
+| Bound to the DOS/4GW stub, without `DOS4GW.EXE` (it was expected in the user's `PATH`, and is not freely redistributable) | [DOS/32A](https://sourceforge.net/projects/dos32a/), a compatible extender, under the name `DOS4GW.EXE`: downloaded from the FreeDOS 1.3 package repository the first time it is needed (fixed version, checked SHA-256) into `~/.local/share/bare86/DOS32A` |
+| With its own extender (`DOS4GW.EXE` in its directory, or bound in: PMODE/W, DOS/32A, Tran's PMODE…) | Its own extender, unchanged |
+| DJGPP (needs a DPMI host) | HDPMI32, from HX DOS Extender, loaded automatically; `cwsdpmi.exe` in the program's directory takes precedence |
+| Windows (PE) | HX DOS Extender (see Features) |
+
+When a program fails under the extender it was given:
+
+- **"DOS/32A run-time (6004) extended memory blocks have been corrupted"**, or
+  a failure that only happens under DOS/32A: DOS/32A checks what DOS/4GW
+  tolerated (small overruns of allocated blocks). Put the real `DOS4GW.EXE`
+  (1.97, from the game's own files or an old installation) in the program's
+  directory: Bare86 then leaves it to it.
+- **A DJGPP program crashes under HDPMI**, or relies on x87 errors reaching
+  IRQ 13: put `cwsdpmi.exe` (CWSDPMI r7) in its directory.
+- **"No DPMI host" or "DPMI not found"** from a program that brings no
+  extender: `--dpmi` (`dpmi = on` in a `bare86.conf` or profile) loads HDPMI32
+  resident before it; `--no-dpmi` undoes it.
+- A program whose `.BAT` file starts it through an extender
+  (`DOS4GW PROG.EXE`) is run the same way: name the `.BAT` file, or set
+  `program = DOS4GW.EXE` and `args = PROG.EXE` in `bare86.conf`.
 
 ## Booting a real DOS
 
@@ -1010,9 +1035,8 @@ among what does not, yet:
 - VESA is 2.0 by default. `--vbe3` reports 3.0 for the programs that require
   it, with the 3.0 mode-information fields and the scheduled display start,
   but without the protected-mode entry point (PMID) or refresh-rate control.
-- DJGPP programs get the HDPMI DPMI host automatically. A few need CWSDPMI
-  instead (some crash under HDPMI, or count on x87 errors reaching IRQ 13):
-  put `cwsdpmi.exe` next to the program and Bare86 leaves it to it.
+- DOS/4GW is replaced by DOS/32A, and DJGPP's DPMI host by HDPMI: a few
+  programs need the original (see DOS extenders).
 - No IPX network for multiplayer games yet.
 - Under FreeDOS, a CD changed while running is not seen by the UDVD2 and
   SHSUCDX drivers (the built-in DOS sees it).
