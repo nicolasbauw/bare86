@@ -94,6 +94,8 @@ const INT71: u16 = 0xEBF0;
 /// INT 75h (IRQ 13, erreur du coprocesseur) : port F0h, fins d'interruption, INT 02h (asm/bios.S).
 const INT75: u16 = 0xE720;
 const DUMMY_IRET: u16 = 0xE840;
+/// INT 00h : renvoi au stub du vecteur 0 (asm/bios.S), pour que 0000:0000 ne soit pas nul.
+const INT00: u16 = 0xFF53;
 /// INT 09h (IRQ 1), à l'adresse de l'IBM AT.
 pub const INT09: u16 = 0xE987;
 /// Reprises après HLT d'un appel qui attend une touche (asm/bios.S).
@@ -273,6 +275,7 @@ pub fn install_rom(mem: &GuestMem) {
     for n in 0..256u16 {
         set(n, n * 16);
     }
+    set(0x00, INT00);
     set(0x08, INT08);
     set(0x09, INT09);
     set(0x33, INT33);

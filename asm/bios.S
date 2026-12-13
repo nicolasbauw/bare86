@@ -421,6 +421,15 @@ int08:
     pop ds
     iret
 
+    # INT 00h (division) : renvoi au stub du vecteur 0, à l'adresse de l'IRET
+    # factice de l'IBM AT. Le vecteur 0 ne vaut ainsi pas F000:0000 : sur un
+    # vrai PC (DOS l'a détourné) le premier octet de la mémoire est rarement
+    # nul. Les démos de Wamma (moteur usmp) lisent une chaîne par un pointeur
+    # nul : un 00h en 0000:0000 y vaut le mot-clé « EOF » et vide leur pile.
+    .org 0xFF53, 0xFF
+int00:
+    jmp 0xF000:0x0000
+
     # Point d'entrée après réinitialisation (F000:FFF0) : pas de POST.
     # Un saut ici (redémarrage à chaud) devient un INT 19h servi par l'hôte.
     .org 0xFFF0, 0xFF
