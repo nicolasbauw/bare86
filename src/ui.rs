@@ -51,6 +51,10 @@ const FOLDED: &[&str] = &["--gus", "--also-sb"];
 fn presets(opt: &Opt) -> Option<&'static [&'static str]> {
     match opt.name {
         "--gus-base" => Some(&["210", "220", "230", "240", "250", "260"]),
+        "--mem" => Some(&["16", "32", "48", "64", "96", "128", "192", "256", "512", "1024"]),
+        "--ems" => Some(&["0", "1", "2", "4", "8", "16", "32"]),
+        "--shot-every" => Some(&["0.5", "1", "2", "5", "10", "30", "60"]),
+        "--limit" => Some(&["5", "10", "30", "60", "120", "300", "600"]),
         _ => None,
     }
 }
@@ -226,7 +230,7 @@ impl Ui {
                 let sel = list.iter().position(|c| *c == it.first()).map_or(0, |i| i + 1);
                 Editor::Cycle { choices, sel }
             }
-            Kind::Hex { .. } if presets(opt).is_some() => {
+            Kind::Hex { .. } | Kind::Number { .. } if presets(opt).is_some() => {
                 let mut choices = vec![default_text.clone()];
                 choices.extend(presets(opt).unwrap_or_default().iter().map(|s| s.to_string()));
                 // Une valeur hors liste (posée dans le fichier) reste visible et choisissable.
@@ -348,7 +352,7 @@ impl Ui {
                 (2, Some(_)) => Val::Off,
                 _ => Val::Default,
             },
-            (Editor::Cycle { choices, sel }, Kind::Choice(_) | Kind::Hex { .. }) if *sel > 0 => Val::Values(vec![choices[*sel].clone()]),
+            (Editor::Cycle { choices, sel }, Kind::Choice(_) | Kind::Hex { .. } | Kind::Number { .. }) if *sel > 0 => Val::Values(vec![choices[*sel].clone()]),
             (Editor::Text { value, .. } | Editor::Path { value, .. }, _) if !value.trim().is_empty() => {
                 if opt.repeat {
                     Val::Values(value.split(LIST_SEP.trim()).map(|x| x.trim().to_string()).filter(|x| !x.is_empty()).collect())
@@ -875,20 +879,19 @@ mod tests {
     fn typed_values_are_checked() {
         let mut ui = ui_with(&[], &[], &["GAME.EXE"], "bare86.conf");
         let st = plain();
-        go_to(&mut ui, &st, "Machine");
-        go_to_row(&mut ui, &st, "mem");
+        go_to(&mut ui, &st, "Sound");
+        go_to_row(&mut ui, &st, "midi-bank");
         ui.key(Key::Enter, &st);
-        ui.key(Key::Char('1'), &st);
-        ui.key(Key::Enter, &st);
-        // Refusé : toujours en saisie, message d'erreur dans l'aide.
-        assert!(text(&mut ui, &st).contains("between 2 and 4000"));
-        ui.key(Key::Backspace, &st);
-        for c in "48".chars() {
+        for c in "1234".chars() {
             ui.key(Key::Char(c), &st);
         }
         ui.key(Key::Enter, &st);
+        // Refusé : toujours en saisie, message d'erreur dans l'aide.
+        assert!(text(&mut ui, &st).contains("between 0 and 999"));
+        ui.key(Key::Backspace, &st);
+        ui.key(Key::Enter, &st);
         let t = text(&mut ui, &st);
-        assert!(t.contains("48") && t.contains("1 to apply"), "{t}");
+        assert!(t.contains("123") && t.contains("1 to apply"), "{t}");
     }
 
     #[test]
@@ -918,11 +921,9 @@ mod tests {
         assert_eq!(ui.ctx.settings.pending(), 0);
         go_to(&mut ui, &st100, "Machine");
         go_to_row(&mut ui, &st100, "mem");
-        ui.key(Key::Enter, &st100);
-        for c in "48".chars() {
-            ui.key(Key::Char(c), &st100);
+        for _ in 0..3 {
+            ui.key(Key::Right, &st100); // 16, 32, 48
         }
-        ui.key(Key::Enter, &st100);
         ui.key(Key::Char('a'), &st100);
         assert_eq!(ui.key(Key::Enter, &st100), Action::Relaunch(v(&["--mips", "100", "--mem", "48", "GAME.EXE"])));
     }
@@ -955,9 +956,9 @@ mod tests {
         assert!(text(&mut ui, &st).contains("No change to save"));
         go_to(&mut ui, &st, "Machine");
         go_to_row(&mut ui, &st, "ems");
-        ui.key(Key::Enter, &st);
-        ui.key(Key::Char('8'), &st);
-        ui.key(Key::Enter, &st);
+        for _ in 0..5 {
+            ui.key(Key::Right, &st); // 0, 1, 2, 4, 8
+        }
         ui.key(Key::Char('s'), &st);
         assert!(text(&mut ui, &st).contains("Saved 1 setting to"));
         assert_eq!(std::fs::read_to_string(&conf).unwrap(), "# Doom\nmips = 50 ; rapide\nvbe1 = true\nems = 8\n");
