@@ -90,6 +90,10 @@ enum RowKind {
     Speed,
     Fullscreen,
     Screenshot,
+    /// Enregistrement vidéo : démarre ou s'arrête tout de suite.
+    Record,
+    /// Enregistrement du prochain programme lancé depuis l'onglet Launch.
+    RecordNext,
     /// Carte son : Sound Blaster, GUS seule (elle remplace la Sound Blaster), ou les deux.
     Card,
 }
@@ -165,6 +169,8 @@ pub struct Ui {
     notice: Option<String>,
     launch: Library,
     profile: Option<ProfileEdit>,
+    /// Le prochain programme lancé depuis l'onglet Launch est enregistré en vidéo (une seule fois).
+    record_next: bool,
 }
 
 fn path_text(p: Option<&Path>) -> String {
@@ -203,7 +209,7 @@ impl Ui {
         // Ouverte par `--launcher` : sur la liste. Sinon sur Media (changer de disquette ou de CD).
         tabs.select(if ctx.open_launch { 0 } else { 1 });
         let launch = Library { root: PathBuf::new(), entries: Vec::new(), list: List::new(Vec::new()), stale: true };
-        let mut ui = Self { tabs, pages, overlay: None, ctx, notice: None, launch, profile: None };
+        let mut ui = Self { tabs, pages, overlay: None, ctx, notice: None, launch, profile: None, record_next: false };
         if let Some(note) = ui.ctx.note.take() {
             // Le programme lancé depuis la liste s'est arrêté sur une erreur : la dire, comme le faisait l'ancien lanceur.
             let lines: Vec<String> = note.chars().collect::<Vec<_>>().chunks(58).map(|c| c.iter().collect()).collect();
@@ -411,7 +417,7 @@ impl Ui {
                 Tab::Media if live_rows => vec![RowKind::Floppy, RowKind::Cd],
                 Tab::Machine if live_rows => vec![RowKind::Speed],
                 Tab::Video if live_rows => vec![RowKind::Fullscreen],
-                Tab::Capture if live_rows => vec![RowKind::Screenshot],
+                Tab::Capture if live_rows => vec![RowKind::Screenshot, RowKind::Record, RowKind::RecordNext],
                 Tab::Sound => vec![RowKind::Card],
                 _ => Vec::new(),
             };
@@ -432,6 +438,11 @@ impl Ui {
                     RowKind::Speed => Row::new("Speed", "←→ change the emulated CPU speed (also Ctrl+Alt+− and +)", stepper(&speed)),
                     RowKind::Fullscreen => Row::new("Full screen", "Space or ←→ toggle (Alt+Enter anywhere)", Editor::cycle(["no", "yes"], usize::from(st.fullscreen))),
                     RowKind::Screenshot => Row::new("Screenshot", "Enter: save bare86_NNN.png here (also Ctrl+Alt+S)", Editor::cycle(["press Enter", "press Enter"], 0)),
+                    RowKind::Record => match st.recording.as_deref() {
+                        Some(f) => Row::new("Record video", &format!("Recording to {f}: Enter stops (also Ctrl+Alt+R)"), Editor::cycle(["recording", "recording"], 0)),
+                        None => Row::new("Record video", "Enter: start (also Ctrl+Alt+R); the video options below set size and quality", Editor::cycle(["press Enter", "press Enter"], 0)),
+                    },
+                    RowKind::RecordNext => Row::new("Record next launch", "Space or ←→: the next program started from the Launch tab is recorded", Editor::cycle(["no", "yes"], usize::from(self.record_next))),
                     RowKind::Card => self.card_row(),
                     RowKind::Opt(o) => self.option_row(o),
                 })
@@ -554,6 +565,12 @@ impl Ui {
                 // Entrée valide sans changer : le réglage s'applique dès les flèches.
                 (RowKind::Speed, Key::Enter | Key::Char(' ')) => return Action::None,
                 (RowKind::Screenshot, Key::Enter | Key::Char(' ')) => return Action::Screenshot,
+                (RowKind::Record, Key::Enter | Key::Char(' ')) => return self.record_action(st.recording.is_some()),
+                (RowKind::Record, Key::Left | Key::Right) => return Action::None,
+                (RowKind::RecordNext, Key::Left | Key::Right | Key::Char(' ')) => {
+                    self.record_next = !self.record_next;
+                    return Action::None;
+                }
                 _ => {}
             }
         }
@@ -699,10 +716,24 @@ impl Ui {
         }
     }
 
+    /// Réglages d'enregistrement vidéo d'après les options de l'onglet Capture, vers `path`.
+    pub fn video_settings(&self, path: &str) -> crate::video::Settings {
+        let s = &self.ctx.settings;
+        crate::video::Settings::from_values(path, &s.get("--video-profile").first(), &s.get("--video-fps").first(), &s.get("--video-scale").first())
+    }
+
+    /// Démarrer ou arrêter l'enregistrement vidéo (Entrée sur la ligne, ou Ctrl+Alt+R).
+    pub fn record_action(&self, recording: bool) -> Action {
+        Action::Record((!recording).then(|| self.video_settings(&crate::video::Settings::free_name())))
+    }
+
     /// Lance ce programme à la place de la session (la liste revient quand il se termine) ; une session ouverte
     /// par `--launcher` n'a rien à perdre, une autre demande d'abord.
     fn launch(&mut self, mut args: Vec<String>) -> Action {
         args.splice(0..0, ["--back-to".to_string(), self.launch.root.to_string_lossy().into_owned()]);
+        if std::mem::take(&mut self.record_next) {
+            args.splice(2..2, self.video_settings(&crate::video::Settings::free_name()).args());
+        }
         if self.session().open_launch {
             return Action::Relaunch(args);
         }
@@ -803,6 +834,9 @@ impl Ui {
             Err(why) => self.info("Cannot run with these settings", &why),
             Ok(mut args) => {
                 args.splice(0..0, ["--back-to".to_string(), root]);
+                if std::mem::take(&mut self.record_next) {
+                    args.splice(2..2, self.video_settings(&crate::video::Settings::free_name()).args());
+                }
                 let (lines, buttons, then): (Vec<String>, &[&str], Then) = if new {
                     (vec![format!("{name} is new: its profile is saved first.")], &["Save+run", "Cancel"], Then::SaveRun(args))
                 } else if self.ctx.settings.modified().count() > 0 {
@@ -978,10 +1012,11 @@ impl Ui {
 
     fn draw_help(&self, g: &mut Grid, st: &State) {
         let menu = format!("Ctrl+Alt+{}", st.menu_letter);
-        let lines: [(&str, &str); 8] = [
+        let lines: [(&str, &str); 9] = [
             (menu.as_str(), "this window"),
             ("Alt+Enter, Ctrl+Alt+F", "full screen"),
             ("Ctrl+Alt+S  /  Ctrl+Alt+D", "screenshot  /  next floppy in A:"),
+            ("Ctrl+Alt+R", "start / stop recording a video"),
             ("Ctrl+Alt+G, middle button", "release the mouse"),
             ("Ctrl+Alt+−  /  Ctrl+Alt++", "slower / faster"),
             ("Tab, Ctrl+PgUp/PgDn, 1-9, 0", "change tab"),
@@ -1049,7 +1084,8 @@ mod tests {
             }
             ui.key(Key::Down, st);
         }
-        panic!("no row {label}");
+        let p = &ui.pages[ui.page_index()];
+        panic!("no row {label} on {}: {:?}", p.title, p.form.rows.iter().map(|r| r.label.clone()).collect::<Vec<_>>());
     }
 
     #[test]
@@ -1094,6 +1130,56 @@ mod tests {
         assert_eq!(ui.key(Key::Enter, &st), Action::None);
         let t = text(&mut ui, &st);
         assert!(t.contains("(no drive: start with --cdrom)") && !t.contains("CD image"), "{t}");
+    }
+
+    #[test]
+    fn video_recording_starts_and_stops_from_the_capture_tab() {
+        let mut ui = Ui::default();
+        let st = st();
+        go_to(&mut ui, &st, "Capture");
+        go_to_row(&mut ui, &st, "Record video");
+        let Action::Record(Some(s)) = ui.key(Key::Enter, &st) else { panic!("expected a start") };
+        assert!(s.path.starts_with("bare86_") && s.path.ends_with(".mkv"), "{}", s.path);
+        assert_eq!((s.profile, s.fps, s.smooth), (crate::video::Profile::Debug, 70, false));
+        // Enregistrement en cours : la ligne le dit et Entrée l'arrête.
+        let st = State { recording: Some(s.path.clone()), ..st };
+        let t = text(&mut ui, &st);
+        assert!(t.contains("recording") && t.contains(&s.path), "{t}");
+        assert_eq!(ui.key(Key::Enter, &st), Action::Record(None));
+    }
+
+    #[test]
+    fn video_options_reach_the_recording_settings() {
+        let ctx = Context { settings: Settings::from_layers(&[], &[], &["--video-profile".into(), "youtube-4k".into(), "--video-fps".into(), "60".into(), "--video-scale".into(), "smooth".into()]), ..Context::default() };
+        let mut ui = Ui::new(ctx);
+        let st = st();
+        go_to(&mut ui, &st, "Capture");
+        go_to_row(&mut ui, &st, "Record video");
+        let Action::Record(Some(s)) = ui.key(Key::Enter, &st) else { panic!("expected a start") };
+        assert_eq!((s.profile, s.fps, s.smooth), (crate::video::Profile::Youtube4k, 60, true));
+    }
+
+    #[test]
+    fn recording_the_next_launch_adds_the_video_options_once() {
+        let dir = std::env::temp_dir().join(format!("bare86-ui-rec-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("tool.exe"), b"MZ").unwrap();
+        let ctx = Context { open_launch: true, settings: Settings::from_layers(&[], &[], &["--launch-dir".into(), dir.to_string_lossy().into_owned(), "--video-profile".into(), "standard".into()]), ..Context::default() };
+        let mut ui = Ui::new(ctx);
+        let st = st();
+        go_to(&mut ui, &st, "Capture");
+        go_to_row(&mut ui, &st, "Record next launch");
+        assert_eq!(ui.key(Key::Char(' '), &st), Action::None);
+        assert!(text(&mut ui, &st).lines().any(|l| l.contains("Record next launch") && l.contains("◄ yes ►")));
+        go_to(&mut ui, &st, "Launch");
+        let Action::Relaunch(args) = ui.key(Key::Enter, &st) else { panic!("expected a launch") };
+        let i = args.iter().position(|a| a == "--video").expect("--video");
+        assert!(args[i + 1].ends_with(".mkv") && args.windows(2).any(|w| w == ["--video-profile", "standard"]), "{args:?}");
+        // Une seule fois : le flag est retombé.
+        go_to(&mut ui, &st, "Capture");
+        let t = text(&mut ui, &st);
+        assert!(t.lines().any(|l| l.contains("Record next launch") && l.contains("◄ no ►")), "{t}");
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]

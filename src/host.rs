@@ -44,6 +44,8 @@ pub enum InputEvent {
     InsertFloppy(std::path::PathBuf),
     /// CD choisi, ou éjection (menu).
     InsertCd(Option<std::path::PathBuf>),
+    /// Enregistrement vidéo démarré (réglages) ou arrêté (`None`) en cours de session.
+    Record(Option<crate::video::Settings>),
     /// Script : l'entrée suivante attend que l'écran texte affiche ce texte.
     Until(String),
     /// Joystick : manches branchés (0, 1 ou 2), axe (n°, valeur SDL), bouton.

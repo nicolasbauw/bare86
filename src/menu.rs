@@ -11,6 +11,8 @@ pub enum Action {
     Speed(Option<f64>),
     Fullscreen,
     Screenshot,
+    /// Démarrer l'enregistrement vidéo (réglages) ou l'arrêter.
+    Record(Option<crate::video::Settings>),
     Floppy(PathBuf),
     /// Nouveau disque (ou éjection).
     Cd(Option<PathBuf>),
@@ -28,6 +30,8 @@ pub struct State {
     pub cd: Option<PathBuf>,
     pub speed: Option<f64>,
     pub fullscreen: bool,
+    /// Fichier de l'enregistrement vidéo en cours.
+    pub recording: Option<String>,
     /// Images de A: données au lancement (`--fda` répété, Ctrl+Alt+D).
     pub floppies: Vec<PathBuf>,
     /// Lettre du raccourci du menu (Ctrl+Alt+lettre).

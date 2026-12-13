@@ -109,12 +109,44 @@ impl Profile {
     }
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct Settings {
     pub path: String,
     pub profile: Profile,
     pub fps: u32,
     pub smooth: bool,
+}
+
+impl Settings {
+    /// Réglages d'après les valeurs textuelles des options (`--video-profile`, `--video-fps`, `--video-scale` ; vide : le défaut).
+    pub fn from_values(path: &str, profile: &str, fps: &str, scale: &str) -> Self {
+        Self {
+            path: path.to_string(),
+            profile: Profile::parse(profile).unwrap_or(Profile::Debug),
+            fps: fps.parse().ok().filter(|f: &u32| FPS_CHOICES.contains(&f.to_string().as_str())).unwrap_or(70),
+            smooth: scale == "smooth",
+        }
+    }
+
+    /// Premier `bare86_NNN.mkv` libre du dossier courant.
+    pub fn free_name() -> String {
+        (1..10_000).map(|n| format!("bare86_{n:03}.mkv")).find(|p| !std::path::Path::new(p).exists()).unwrap_or_else(|| "bare86.mkv".into())
+    }
+
+    /// Les trois options qui décrivent ces réglages, pour la ligne de commande d'une relance.
+    pub fn args(&self) -> Vec<String> {
+        let name = PROFILE_NAMES[[Profile::Debug, Profile::Standard, Profile::Youtube1080, Profile::Youtube1440, Profile::Youtube4k, Profile::Lossless].iter().position(|p| *p == self.profile).unwrap_or(0)];
+        vec![
+            "--video".into(),
+            self.path.clone(),
+            "--video-profile".into(),
+            name.into(),
+            "--video-fps".into(),
+            self.fps.to_string(),
+            "--video-scale".into(),
+            if self.smooth { "smooth" } else { "sharp" }.into(),
+        ]
+    }
 }
 
 /// Image de la machine (largeur, hauteur, pixels 0x00RRGGBB), ou `None` si

@@ -362,10 +362,12 @@ where
     if fullscreen {
         let _ = canvas.window_mut().set_fullscreen(true);
     }
+    let recording = std::cell::Cell::new(false);
     let set_title = |canvas: &mut sdl3::render::Canvas<sdl3::video::Window>, captured: bool, speed: Option<f64>| {
+        let rec = if recording.get() { "● REC — " } else { "" };
         let hint = if captured { "middle button or Ctrl+Alt+G releases the mouse" } else { "click to capture the mouse" };
         let mips = speed.map_or("full speed".to_string(), |m| format!("{m} MIPS"));
-        let _ = canvas.window_mut().set_title(&format!("{title} — {mips} — {hint} — Ctrl+Alt+{menu_letter} menu"));
+        let _ = canvas.window_mut().set_title(&format!("{rec}{title} — {mips} — {hint} — Ctrl+Alt+{menu_letter} menu"));
     };
     let set_capture = |canvas: &mut sdl3::render::Canvas<sdl3::video::Window>, on: bool, captured: &mut bool, speed: Option<f64>| {
         *captured = on;
@@ -409,6 +411,27 @@ where
                             let _ = canvas.window_mut().set_fullscreen(fullscreen);
                         }
                         crate::menu::Action::Screenshot => screenshot(&frame),
+                        crate::menu::Action::Record(Some(s)) => {
+                            if std::process::Command::new("ffmpeg").arg("-version").stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null()).status().is_ok_and(|s| s.success()) {
+                                let _ = tx.send(InputEvent::Record(Some(s.clone())));
+                                eprintln!("recording: {}", s.path);
+                                menu_state.message = Some(format!("recording {}", s.path));
+                                menu_state.recording = Some(s.path);
+                                recording.set(true);
+                            } else {
+                                menu_state.message = Some("cannot record: ffmpeg not found".into());
+                            }
+                            set_title(&mut canvas, captured, speed);
+                        }
+                        crate::menu::Action::Record(None) => {
+                            let _ = tx.send(InputEvent::Record(None));
+                            if let Some(f) = menu_state.recording.take() {
+                                eprintln!("recording stopped: {f}");
+                                menu_state.message = Some(format!("saved {f}"));
+                            }
+                            recording.set(false);
+                            set_title(&mut canvas, captured, speed);
+                        }
                         crate::menu::Action::Floppy(p) => match crate::disk::Disk::open(&p, true) {
                             Ok(_) => {
                                 let _ = tx.send(InputEvent::InsertFloppy(p.clone()));
@@ -485,6 +508,15 @@ where
                         }
                         Some(Shortcut::ReleaseMouse) => set_capture(&mut canvas, false, &mut captured, speed),
                         Some(Shortcut::Screenshot) if !repeat => screenshot(&frame),
+                        Some(Shortcut::Record) if !repeat => {
+                            // Réglages de la page Capture (ceux que l'interface montre, ouverte ou non).
+                            let action = match ui.as_ref().or(ui_saved.as_ref()) {
+                                Some(u) => u.record_action(menu_state.recording.is_some()),
+                                None => crate::ui::Ui::new(ui_ctx.clone()).record_action(menu_state.recording.is_some()),
+                            };
+                            apply_action!(action);
+                            redraw = true;
+                        }
                         Some(Shortcut::Fullscreen) if !repeat => {
                             fullscreen = !fullscreen;
                             let _ = canvas.window_mut().set_fullscreen(fullscreen);
@@ -672,6 +704,7 @@ enum Shortcut {
     Fullscreen,
     ReleaseMouse,
     Screenshot,
+    Record,
     NextDisk,
     Slower,
     Faster,
@@ -713,6 +746,7 @@ fn host_shortcut(sc: Scancode, m: sdl3::keyboard::Mod, menu: Scancode) -> Option
         Scancode::F => Shortcut::Fullscreen,
         Scancode::G => Shortcut::ReleaseMouse,
         Scancode::S => Shortcut::Screenshot,
+        Scancode::R => Shortcut::Record,
         Scancode::D => Shortcut::NextDisk,
         Scancode::Minus | Scancode::KpMinus => Shortcut::Slower,
         Scancode::Equals | Scancode::KpPlus => Shortcut::Faster,

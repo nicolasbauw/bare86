@@ -13,6 +13,7 @@ releases it. Bare86's own shortcuts all use Ctrl+Alt, so the function keys stay 
 | Ctrl+Alt+M | The interface |
 | Alt+Enter or Ctrl+Alt+F | Full screen |
 | Ctrl+Alt+S | Screenshot (`bare86_NNN.png` in the current directory) |
+| Ctrl+Alt+R | Start or stop recording a video (`bare86_NNN.mkv`, with the profile of the Capture tab); the window title shows ● REC |
 | Ctrl+Alt+G | Release the mouse |
 | Ctrl+Alt+D | Next floppy in A: (when `--fda` was repeated) |
 | Ctrl+Alt+− / Ctrl+Alt++ | Slower / faster (3 to 400 MIPS, then full speed) |
@@ -30,7 +31,7 @@ Switch with **Tab** / **Shift+Tab**, **Ctrl+PgUp** / **Ctrl+PgDn**, or the digit
 | **Video** | Full screen (at once), VESA, true colour, DirectDraw, shaders, font |
 | **Input** | Keyboard script and menu key |
 | **Network** | NE2000 card and port forwarding |
-| **Capture** | Screenshot (at once), screenshot series, video and sound recordings |
+| **Capture** | Screenshot and video recording (at once), recording of the next program started from Launch, video size and quality, sound recording; see [Recording a video](#recording-a-video) |
 | **Advanced** | Traces, debugger, time limit |
 | **Help** | The shortcuts, the version, and the address of this wiki |
 
@@ -84,3 +85,27 @@ bare86 --mips 50 --ui-script "tab:Sound row:gus-base right right expect:220 a en
 
 `@FILE` instead of the script reads it from a file. `Quit` and `Relaunch` end the script; the restart
 is never carried out.
+## Recording a video
+
+The **Capture** tab starts and stops a recording while the program runs: select **Record video** and press
+Enter (or Ctrl+Alt+R anywhere). The file is `bare86_NNN.mkv` in the current directory, with the sound of the
+session; the window title shows ● REC until it stops. **Record next launch** (Space) does the same for the next
+program started from the Launch tab, from its first image, once.
+
+The rows below set the look of the file (they are restart settings, applied to the next recording or launch
+with **A**):
+
+| `--video-profile` | Image | Codec | For |
+|---|---|---|---|
+| `debug` | 640×480 | x264, the fastest | comparisons with a reference (`tools/compare.py`) |
+| `standard` | 1440×1080 | x264 `fast`, AAC | sharing |
+| `youtube-1080` | 1440×1080 | x264 `slow`, AAC | publishing |
+| `youtube-1440` | 1920×1440 | x264 `medium`, AAC | publishing |
+| `youtube-4k` | 2880×2160 | x264 `fast`, AAC | publishing (YouTube sorts it as 2160p) |
+| `lossless` | 640×480 | FFV1, FLAC | archiving |
+
+The image is always 4:3, as on the monitors of the time. The container is Matroska (`.mkv`), which YouTube accepts.
+`--video-fps` is 70 (the speed of the VGA 320×200 modes), 60 or 30; `--video-scale` is `sharp` (whole pixels) or
+`smooth` (bicubic). The recording follows real time: if the encoder cannot keep up (4K on a slow machine), the
+missing frames repeat the previous one, and Bare86 says how many at the end.
+

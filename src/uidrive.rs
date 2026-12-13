@@ -53,6 +53,8 @@ fn effect(action: &Action, st: &mut State) -> bool {
         Action::Floppy(p) => st.floppy = Some(p.clone()),
         Action::Cd(p) => st.cd = p.clone(),
         Action::Quit | Action::Relaunch(_) => return true,
+        Action::Record(Some(s)) => st.recording = Some(s.path.clone()),
+        Action::Record(None) => st.recording = None,
         Action::None | Action::Close | Action::Screenshot => {}
     }
     false

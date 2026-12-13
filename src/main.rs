@@ -205,7 +205,8 @@ usage: bare86 [options] [program [arguments…]]
                  {wait:MS} pause, {speed:MIPS} or {speed:max} speed change,
                  {disk} next floppy in A:, {fda:IMG} {cd:IMG} {cd:} change
                  floppy or CD (empty: eject), {until:TEXT} wait for TEXT on
-                 the text screen, {mouse:DX,DY,BUTTONS} mouse motion
+                 the text screen, {mouse:DX,DY,BUTTONS} mouse motion,
+                 {record:F.mkv} {record-stop} start or stop a video recording
   --bench | --throttle | --remap   step 0 measurement benches";
 
 fn main() -> ExitCode {
@@ -685,6 +686,7 @@ fn main() -> ExitCode {
         fullscreen,
         menu_letter,
         message: None,
+        recording: None,
     };
     // « Enregistrer » écrit dans le fichier lu, sinon dans le dossier du programme (ou le dossier courant).
     let conf_path = conf_path.unwrap_or_else(|| {

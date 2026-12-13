@@ -20,6 +20,7 @@ The `--keys` script types its text as is, and understands:
 | `{disk}`, `{fda:IMG}` | Next floppy in A:, or a given image |
 | `{cd:IMG}`, `{cd:}` | Change the CD, or eject it |
 | `{mouse:DX,DY,BUTTONS}` | Mouse motion and buttons |
+| `{record:F.mkv}`, `{record-stop}` | Start a video recording (profile `debug`) and stop it; see `--video` |
 | `{{` | A literal `{` |
 
 The session ends once the script is typed and the program is waiting for a

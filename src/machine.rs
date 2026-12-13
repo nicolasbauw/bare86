@@ -1057,6 +1057,14 @@ impl<B: Backend> Pc<B> {
                     eprintln!("[disk] {e}");
                 }
             }
+            InputEvent::Record(settings) => {
+                self.video = None;
+                if let Some(s) = settings
+                    && let Err(e) = self.record_video(&s)
+                {
+                    eprintln!("{e}");
+                }
+            }
             InputEvent::InsertCd(path) => {
                 if let Err(e) = self.change_cd(path.as_deref()) {
                     eprintln!("[cd] {e}");
@@ -1517,7 +1525,7 @@ impl<B: Backend> Pc<B> {
                     Err(e) => eprintln!("{}", crate::throttle::explain(&e)),
                 },
                 Some(InputEvent::NextDisk) => self.bios.disks.next_floppy(),
-                Some(e @ (InputEvent::InsertFloppy(_) | InputEvent::InsertCd(_))) => self.media_event(e),
+                Some(e @ (InputEvent::InsertFloppy(_) | InputEvent::InsertCd(_) | InputEvent::Record(_))) => self.media_event(e),
                 Some(InputEvent::Until(text)) => {
                     self.until_text = Some((text, Instant::now() - Duration::from_secs(1)));
                     break;

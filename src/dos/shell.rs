@@ -71,7 +71,7 @@ impl Dos {
                     return None;
                 }
                 // Disque changé à l'invite : appliqué par la machine avant la commande.
-                e @ (InputEvent::InsertFloppy(_) | InputEvent::InsertCd(_)) => {
+                e @ (InputEvent::InsertFloppy(_) | InputEvent::InsertCd(_) | InputEvent::Record(_)) => {
                     self.pending_media.push(e);
                     None
                 }

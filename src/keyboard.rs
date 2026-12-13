@@ -176,6 +176,15 @@ pub fn parse_script(spec: &str) -> Result<Vec<crate::host::InputEvent>, String> 
             out.push(crate::host::InputEvent::InsertCd((!path.is_empty()).then(|| path.into())));
             continue;
         }
+        // Enregistrement vidéo en cours de session, avec les réglages par défaut (profil debug) : `{record:F.mkv}`, `{record-stop}`.
+        if name.starts_with("record:") && raw.len() > "record:".len() {
+            out.push(crate::host::InputEvent::Record(Some(crate::video::Settings::from_values(&raw["record:".len()..], "", "", ""))));
+            continue;
+        }
+        if name == "record-stop" {
+            out.push(crate::host::InputEvent::Record(None));
+            continue;
+        }
         if let Some(v) = name.strip_prefix("speed:") {
             let mips = if v == "max" { None } else { Some(v.parse().map_err(|_| format!("invalid speed: {v}"))?) };
             out.push(crate::host::InputEvent::Speed(mips));
