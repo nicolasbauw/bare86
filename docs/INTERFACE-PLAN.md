@@ -26,7 +26,7 @@ Suite de `docs/INTERFACE-CAHIER-DES-CHARGES.md` (décisions : TUI maison étendu
 - **Test de cohérence** : toute option du texte d'aide de `main.rs` est dans la table, et inversement (sauf `--bench`, `--throttle`, `--remap`) ; chaque option de la table est acceptée par l'analyseur d'arguments.
 - Pas encore de changement de comportement. Livrable : le module et son test.
 
-### Étape 2 — Réglages effectifs (`src/settings.rs`) · ~1 séance
+### Étape 2 — Réglages effectifs (`src/settings.rs`) · ~1 séance — **FAIT (2026-12-13)**
 - `Settings` : valeur de chaque option avec sa **source** (défaut, profil du programme, `bare86.conf`, ligne de commande) et un drapeau « modifié dans l'interface ».
 - Construit à partir de ce que `main` sait déjà (`config::load`, `profiles`, arguments). Point délicat : un profil reconnu à l'empreinte s'applique **avant** le `.conf` et la ligne de commande ; l'interface doit montrer la valeur réellement en vigueur et son origine.
 - Sorties : (a) les **arguments de relance** (`Vec<String>`), (b) l'édition du `bare86.conf` via `config::Document` (qui conserve commentaires et ordre ; seules les options modifiées sont écrites).
