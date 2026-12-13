@@ -122,6 +122,8 @@ pub struct Cpu {
     pub stack32: bool,
     pub idt_base: u32,
     pub cr0: u32,
+    /// Adresse du dernier défaut de page (CR2) : conservée après la fin du programme.
+    pub cr2: u32,
     /// Répertoire de pages (CR3) et CR4 (PSE : pages de 4 Mo).
     pub cr3: u32,
     pub cr4: u32,
@@ -192,6 +194,7 @@ impl Cpu {
             stack32: s.ss.db != 0,
             idt_base: s.idt.base as u32,
             cr0: s.cr0 as u32,
+            cr2: s.cr2 as u32,
             cr3: s.cr3 as u32,
             cr4: s.cr4 as u32,
             tr_base: s.tr.base as u32,
@@ -205,7 +208,7 @@ impl Cpu {
         let mut gpr = [0; 8];
         gpr[4] = sp.into();
         let s = Seg::real(seg);
-        Self { gpr, ip: ip.into(), flags: 0x202, seg: [s; 6], stack32: false, idt_base: 0, cr0: 0, cr3: 0, cr4: 0, tr_base: 0, tr_limit: 0, seg_dirty: true }
+        Self { gpr, ip: ip.into(), flags: 0x202, seg: [s; 6], stack32: false, idt_base: 0, cr0: 0, cr2: 0, cr3: 0, cr4: 0, tr_base: 0, tr_limit: 0, seg_dirty: true }
     }
 
     /// Mode protégé (CR0.PE).
@@ -586,6 +589,7 @@ mod spin_tests {
             stack32: false,
             idt_base: 0,
             cr0: 0,
+            cr2: 0,
             cr3: 0,
             cr4: 0,
             tr_base: 0,

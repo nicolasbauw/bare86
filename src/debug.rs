@@ -240,7 +240,7 @@ pub fn repl<B: Backend>(pc: &mut Pc<B>) -> Result<Option<u8>> {
         println!("{}", format_regs(&cpu));
         if cpu.cr0 & 1 != 0 && cpu.flags & (1 << 17) == 0 {
             // Mode protégé : désassemblage à l'adresse linéaire de CS:EIP.
-            println!("CR0={:08X} CR3={:08X} CR4={:08X}", cpu.cr0, cpu.cr3, cpu.cr4);
+            println!("CR0={:08X} CR2={:08X} CR3={:08X} CR4={:08X}", cpu.cr0, cpu.cr2, cpu.cr3, cpu.cr4);
             let bitness = if cpu.seg[1].db { 32 } else { 16 };
             for l in disassemble_linear(&cpu, pc.vm.mem(), cpu.linear(1, cpu.ip), bitness, 1) {
                 println!("{l}");
@@ -343,7 +343,7 @@ pub fn repl<B: Backend>(pc: &mut Pc<B>) -> Result<Option<u8>> {
                 };
                 let mut cpu = pc.vm.state()?;
                 cpu.cr0 |= 1 << 31;
-                println!("CR3={:08X} CR4={:08X}", cpu.cr3, cpu.cr4);
+                println!("CR2={:08X} CR3={:08X} CR4={:08X}", cpu.cr2, cpu.cr3, cpu.cr4);
                 match c {
                     "dv" => hexdump(lin, &read_linear(&cpu, pc.vm.mem(), lin, num(2, 128))),
                     _ => {
