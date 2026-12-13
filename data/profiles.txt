@@ -719,6 +719,7 @@
 28553 8dddbb6c9d9695ad --mips 200 --gus # internet.com — INTERNET.ZIP (DH97, PC Team 31)
 135168 168b66ece0c851e0 --mips 200 # intershoelace.exe — intershoelace.zip (Woest, PC Team 78)
 2583865 a14056b95f26f623 --mips 200 # intraday.exe — intraday.zip (Bestof Demo 2001, PC Team 77)
+16 ee4fd8fba2c86b15 --mips 200 --gus | intro.bat # intro.bat — 7min.zip (flag00, sceneorg_cd61)
 1183 ac16dc66acd79a0e --mips 200 --gus # intro.com — INTRO.ZIP (ASTROS~1, PC Team 32)
 5909 ad8f6f5fbece750a --mips 200 --gus --dpmi # intro.com — intro_of.zip (assembly00, sceneorg_cd61)
 59392 ae0c0cf7380e64ee --mips 200 --dpmi # intro.exe — barbaday.zip (dreamhack99, PC Team 53)
