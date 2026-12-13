@@ -140,7 +140,8 @@ impl Ui {
         // Lignes à part : la vitesse se règle par cran, la capture par Entrée.
         match (tab, key) {
             (MACHINE, Key::Left | Key::Right) => return Action::Speed(crate::sdl::step_speed(st.speed, key == Key::Right)),
-            (MACHINE, Key::Enter | Key::Char(' ')) => return Action::Speed(crate::sdl::step_speed(st.speed, true)),
+            // Entrée valide sans changer : le réglage s'applique dès les flèches.
+            (MACHINE, Key::Enter | Key::Char(' ')) => return Action::None,
             (CAPTURE, Key::Enter | Key::Char(' ')) => return Action::Screenshot,
             _ => {}
         }
@@ -290,6 +291,9 @@ mod tests {
         assert!(t.contains("◄ 50 MIPS ►"), "{t}");
         assert_eq!(ui.key(Key::Right, &st), Action::Speed(Some(100.0)));
         assert_eq!(ui.key(Key::Left, &st), Action::Speed(Some(crate::sdl::step_speed(Some(50.0), false).unwrap())));
+        // Entrée et Espace ne changent rien : la vitesse reste là où les flèches l'ont mise.
+        assert_eq!(ui.key(Key::Enter, &st), Action::None);
+        assert_eq!(ui.key(Key::Char(' '), &st), Action::None);
         ui.key(Key::Tab, &st);
         assert!(text(&mut ui, &st).contains("◄ no ►"));
         assert_eq!(ui.key(Key::Char(' '), &st), Action::Fullscreen);
