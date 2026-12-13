@@ -368,9 +368,11 @@ where
                 }
                 // Raccourcis de Bare86 : Ctrl+Alt+lettre (comme QEMU ; les
                 // Ctrl+Fn sont pris par les bureaux, KDE notamment).
-                Event::KeyDown { scancode: Some(sc), keymod, repeat, .. } if host_shortcut(sc, keymod, menu_hotkey).is_some() => {
+                Event::KeyDown { scancode: Some(sc), keycode, keymod, repeat, .. }
+                    if host_shortcut(layout_scancode(sc, keycode), keymod, menu_hotkey).is_some() =>
+                {
                     swallowed.push(sc);
-                    match host_shortcut(sc, keymod, menu_hotkey) {
+                    match host_shortcut(layout_scancode(sc, keycode), keymod, menu_hotkey) {
                         Some(Shortcut::Menu) if !repeat => {
                             menu = match menu {
                                 Some(_) => None,
@@ -671,6 +673,28 @@ enum Shortcut {
     Faster,
 }
 
+/// Touche désignée par son **étiquette** et non par sa position : sur un
+/// clavier AZERTY, la touche marquée M est en position QWERTY de « ; », et
+/// le raccourci Ctrl+Alt+M ne se déclenchait pas. Les lettres, − et = sont
+/// donc lues par leur code de touche (`keycode`, qui suit la disposition) ;
+/// le reste garde le code de position.
+fn layout_scancode(sc: Scancode, keycode: Option<sdl3::keyboard::Keycode>) -> Scancode {
+    use sdl3::keyboard::Keycode;
+    let Some(k) = keycode else { return sc };
+    match k {
+        Keycode::Minus => Scancode::Minus,
+        Keycode::Equals | Keycode::Plus => Scancode::Equals,
+        _ => {
+            let v = k as u32;
+            if (0x61..=0x7A).contains(&v) {
+                Scancode::from_name(&((v as u8 - 32) as char).to_string()).unwrap_or(sc)
+            } else {
+                sc
+            }
+        }
+    }
+}
+
 /// Raccourci désigné par une touche : Ctrl+Alt (Alt Gr compris) + la
 /// lettre du menu, F, G, S, D, − ou + (rangée du haut ou pavé numérique).
 fn host_shortcut(sc: Scancode, m: sdl3::keyboard::Mod, menu: Scancode) -> Option<Shortcut> {
@@ -738,8 +762,20 @@ fn draw_menu(
 
 #[cfg(test)]
 mod tests {
-    use super::{Shortcut, host_shortcut, step_speed};
+    use super::{Shortcut, host_shortcut, layout_scancode, step_speed};
     use sdl3::keyboard::{Mod, Scancode};
+
+    #[test]
+    fn shortcuts_follow_the_key_label() {
+        use sdl3::keyboard::Keycode;
+        // AZERTY : la touche marquée M est en position QWERTY de « ; ».
+        assert_eq!(layout_scancode(Scancode::Semicolon, Some(Keycode::M)), Scancode::M);
+        // Le « - » AZERTY est sur la touche du 6.
+        assert_eq!(layout_scancode(Scancode::_6, Some(Keycode::Minus)), Scancode::Minus);
+        // Touches sans lettre ni signe : position inchangée ; sans keycode aussi.
+        assert_eq!(layout_scancode(Scancode::F1, Some(Keycode::F1)), Scancode::F1);
+        assert_eq!(layout_scancode(Scancode::M, None), Scancode::M);
+    }
 
     #[test]
     fn shortcuts() {
