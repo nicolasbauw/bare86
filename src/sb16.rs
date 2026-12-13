@@ -218,6 +218,9 @@ impl Sb16 {
     }
 
     fn start(&mut self, bits: Bits, mode: u8, auto_init: bool, units: u32) {
+        if std::env::var_os("BARE86_TRACE_SB").is_some() {
+            eprintln!("[sb] start bits={} mode={mode:02X} auto={auto_init} units={units} rate={}", if bits == Bits::Sixteen { 16 } else { 8 }, self.rate);
+        }
         if !auto_init && units <= SHORT_TRANSFER {
             let now = Instant::now();
             let close = self.last_short.is_some_and(|t| now.duration_since(t) < SHORT_GAP);

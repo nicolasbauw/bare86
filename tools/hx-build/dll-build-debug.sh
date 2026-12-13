@@ -27,6 +27,8 @@ done
 cd ../out
 OBJS=$(for m in $MODS; do echo -n "${m#.}.obj,"; done)
 cp ../src/$n.rsp .
+# DLL whose imports have no library in HXDEV (DSOUND -> WINMM): the fork lists them as JWlink directives
+EXTRA=; [ -f "$HOME/Dev/HX/build-linux/imports-$n.txt" ] && EXTRA="@$HOME/Dev/HX/build-linux/imports-$n.txt"
 LIBLIST=$(for l in $LIBS; do echo -n "$l "; done)
-$LK format win pe dll file ${OBJS}$n.obj,dbgstub.obj name $N.DLL libpath $W/hxdev/LIB lib $(echo $LIBS | sed 's/ /,/g') op q, map=$N, implib=$N @$n.rsp 2>&1 | tail -3
+$LK format win pe dll file ${OBJS}$n.obj,dbgstub.obj name $N.DLL libpath $W/hxdev/LIB lib $(echo $LIBS | sed 's/ /,/g') op q, map=$N, implib=$N @$n.rsp $EXTRA 2>&1 | tail -3
 ls -l $N.DLL
