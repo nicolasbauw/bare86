@@ -179,12 +179,12 @@ usage: bare86 [options] [program [arguments…]]
                  no window and no machine: keys (up enter a ...), tab:NAME,
                  row:LABEL, text:abc, dump, png:FILE, expect:TEXT; see
                  src/uidrive.rs. For tests and automation
-  --launcher [DIR]  window opened on the Games tab, listing DIR (default:
+  --launcher [DIR]  window opened on the Launch tab, listing DIR (default:
                  the current directory): game profiles (subfolders with a
                  bare86.conf), zipped demos, programs; Enter runs one
-  --games DIR    folder the Games tab lists (also set in the window)
-  --back-to DIR  when the program ends by itself, reopen the Games tab of DIR
-                 (set by the Games tab)
+  --launch-dir DIR    folder the Launch tab lists (also set in the window)
+  --back-to DIR  when the program ends by itself, reopen the Launch tab of DIR
+                 (set by the Launch tab)
   --binfmt       print the binfmt_misc rules that let Linux run DOS and
                  Win32 programs directly (./GAME.EXE), and how to install
                  them; such a program gets its bare86.conf (next to it, or
@@ -262,15 +262,15 @@ fn main() -> ExitCode {
         }
         cli.splice(0..0, options);
     }
-    // `--launcher [DIR]` : fenêtre ouverte sur l'onglet Games, qui liste DIR.
-    let mut open_games = false;
+    // `--launcher [DIR]` : fenêtre ouverte sur l'onglet Launch, qui liste DIR.
+    let mut open_launch = false;
     if let Some(i) = cli.iter().position(|a| a == "--launcher") {
         let dir = cli.get(i + 1).filter(|n| !n.starts_with("--")).cloned();
         cli.drain(i..i + 1 + usize::from(dir.is_some()));
         cli.push("--window".to_string());
-        open_games = true;
+        open_launch = true;
         if let Some(d) = dir {
-            cli.extend(["--games".to_string(), d]);
+            cli.extend(["--launch-dir".to_string(), d]);
         }
     }
     let conf = match config::load(&cli) {
@@ -533,7 +533,7 @@ fn main() -> ExitCode {
                     return ExitCode::from(2);
                 }
             },
-            "--games" => {
+            "--launch-dir" => {
                 args.next();
             }
             "--back-to" => back_to = args.next(),
@@ -652,7 +652,7 @@ fn main() -> ExitCode {
         let dir = opts.program.as_deref().and_then(|p| std::path::Path::new(p).parent()).filter(|d| !d.as_os_str().is_empty());
         dir.unwrap_or(std::path::Path::new("")).join(library::PROFILE)
     });
-    let ui_ctx = ui::Context { settings, cli: cli.clone(), conf_path, open_games };
+    let ui_ctx = ui::Context { settings, cli: cli.clone(), conf_path, open_launch };
     // Interface pilotée par script : ni fenêtre ni machine.
     if let Some(script) = ui_script {
         let mut out = String::new();
@@ -688,7 +688,7 @@ fn main() -> ExitCode {
         }
         launch(&opts, host)
     };
-    // Lancé depuis l'onglet Games : le programme a fini de lui-même (la fenêtre n'a pas été fermée), retour à la liste.
+    // Lancé depuis l'onglet Launch : le programme a fini de lui-même (la fenêtre n'a pas été fermée), retour à la liste.
     if let Some(dir) = back_to.filter(|_| window && !sdl::user_quit()) {
         use std::os::unix::process::CommandExt;
         if let Ok(exe) = std::env::current_exe() {
@@ -696,7 +696,7 @@ fn main() -> ExitCode {
                 eprintln!("error: {e}");
             }
             let e = std::process::Command::new(exe).args(["--launcher", &dir]).exec();
-            eprintln!("cannot reopen the Games tab: {e}");
+            eprintln!("cannot reopen the Launch tab: {e}");
         }
     }
     match result {

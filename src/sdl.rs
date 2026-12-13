@@ -349,8 +349,8 @@ where
     // Interface (Ctrl+Alt+M) : ouverte ou non ; les touches enfoncées côté invité voient leur
     // relâchement transmis même interface ouverte.
     let menu_font = crate::font::Font::builtin();
-    // Ouverte d'emblée par `--launcher` (onglet Games) ; sinon par Ctrl+Alt+M.
-    let mut ui: Option<crate::ui::Ui> = ui_ctx.open_games.then(|| crate::ui::Ui::new(ui_ctx.clone()));
+    // Ouverte d'emblée par `--launcher` (onglet Launch) ; sinon par Ctrl+Alt+M.
+    let mut ui: Option<crate::ui::Ui> = ui_ctx.open_launch.then(|| crate::ui::Ui::new(ui_ctx.clone()));
     // Interface fermée : ses réglages en attente se gardent pour la prochaine ouverture.
     let mut ui_saved: Option<crate::ui::Ui> = None;
     let text_input = video.text_input();

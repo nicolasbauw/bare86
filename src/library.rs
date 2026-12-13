@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Bibliothèque de l'onglet Games : ce qu'un dossier offre à lancer. Trois sortes d'entrées :
+//! Bibliothèque de l'onglet Launch : ce qu'un dossier offre à lancer. Trois sortes d'entrées :
 //!
 //! - un **jeu** : un sous-dossier qui a un `bare86.conf` (son profil, chemins relatifs à ce dossier) ;
 //! - une **archive** `.zip` (une démo téléchargée, par exemple) : décompressée une fois dans le cache, puis le

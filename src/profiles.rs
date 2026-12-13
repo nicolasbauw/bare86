@@ -110,7 +110,7 @@ pub fn lookup(program: &Path) -> Option<Profile> {
 /// d'analyser les options. Tenu à jour avec l'aide (`USAGE`) : un test le vérifie.
 pub const VALUE_OPTIONS: &[&str] = &[
     "--config", "--mount", "--fda", "--fdb", "--hda", "--cdrom", "--net-fwd", "--sb", "--opl", "--midi", "--midi-bank",
-    "--midi-out", "--set", "--ddraw", "--mips", "--mem", "--ems", "--shot", "--shot-every", "--wav", "--video", "--limit", "--ui-script", "--games", "--back-to",
+    "--midi-out", "--set", "--ddraw", "--mips", "--mem", "--ems", "--shot", "--shot-every", "--wav", "--video", "--limit", "--ui-script", "--launch-dir", "--back-to",
     "--menu-key", "--font", "--keys", "--gus-base", "--truecolor",
 ];
 

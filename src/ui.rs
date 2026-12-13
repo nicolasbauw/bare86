@@ -34,13 +34,13 @@ pub struct Context {
     pub cli: Vec<String>,
     /// `bare86.conf` où « enregistrer » écrit.
     pub conf_path: PathBuf,
-    /// Ouverte au démarrage sur l'onglet Games (`--launcher`) : rien de précieux ne tourne encore.
-    pub open_games: bool,
+    /// Ouverte au démarrage sur l'onglet Launch (`--launcher`) : rien de précieux ne tourne encore.
+    pub open_launch: bool,
 }
 
 impl Default for Context {
     fn default() -> Self {
-        Self { settings: Settings::new(), cli: Vec::new(), conf_path: PathBuf::from("bare86.conf"), open_games: false }
+        Self { settings: Settings::new(), cli: Vec::new(), conf_path: PathBuf::from("bare86.conf"), open_launch: false }
     }
 }
 
@@ -92,14 +92,14 @@ enum RowKind {
 struct Page {
     title: &'static str,
     tab: Option<Tab>,
-    /// L'onglet Games (liste des jeux, archives et programmes du dossier).
-    games: bool,
+    /// L'onglet Launch (liste des jeux, archives et programmes du dossier).
+    launch: bool,
     form: Form,
     kinds: Vec<RowKind>,
 }
 
-/// L'onglet Games : le dossier listé et ce qu'il offre.
-struct Games {
+/// L'onglet Launch : le dossier listé et ce qu'il offre.
+struct Library {
     root: PathBuf,
     entries: Vec<Entry>,
     list: List,
@@ -128,8 +128,8 @@ enum Pick {
     Cd,
     /// Ligne `row` de la page `page` (une option à chemin).
     Option(usize, usize),
-    /// Dossier de l'onglet Games.
-    GamesFolder,
+    /// Dossier de l'onglet Launch.
+    LaunchFolder,
     /// Programme d'un nouveau jeu.
     NewGame,
 }
@@ -143,7 +143,7 @@ enum Then {
     Create,
     /// Simple information.
     Info,
-    /// Lancer une entrée de l'onglet Games (arguments complets).
+    /// Lancer une entrée de l'onglet Launch (arguments complets).
     Launch(Vec<String>),
     /// Enregistrer le nouveau profil, puis le lancer.
     SaveRun(Vec<String>),
@@ -158,7 +158,7 @@ pub struct Ui {
     ctx: Context,
     /// Dernier résultat d'une action de l'interface (enregistré, rien à faire…), jusqu'à la touche suivante.
     notice: Option<String>,
-    games: Games,
+    launch: Library,
     profile: Option<ProfileEdit>,
 }
 
@@ -190,20 +190,20 @@ impl Default for Ui {
 
 impl Ui {
     pub fn new(ctx: Context) -> Self {
-        let page = |title, tab, games| Page { title, tab, games, form: Form::new(Vec::new()), kinds: Vec::new() };
-        let mut pages = vec![page("Games", None, true)];
+        let page = |title, tab, launch| Page { title, tab, launch, form: Form::new(Vec::new()), kinds: Vec::new() };
+        let mut pages = vec![page("Launch", None, true)];
         pages.extend(Tab::ALL.iter().map(|&t| page(t.title(), Some(t), false)));
         pages.push(page("Help", None, false));
         let mut tabs = Tabs::new(pages.iter().map(|p| p.title));
         // Ouverte par `--launcher` : sur la liste. Sinon sur Media (changer de disquette ou de CD).
-        tabs.select(if ctx.open_games { 0 } else { 1 });
-        let games = Games { root: PathBuf::new(), entries: Vec::new(), list: List::new(Vec::new()), stale: true };
-        Self { tabs, pages, overlay: None, ctx, notice: None, games, profile: None }
+        tabs.select(if ctx.open_launch { 0 } else { 1 });
+        let launch = Library { root: PathBuf::new(), entries: Vec::new(), list: List::new(Vec::new()), stale: true };
+        Self { tabs, pages, overlay: None, ctx, notice: None, launch, profile: None }
     }
 
     /// Ouverture suivante : l'état des réglages se garde, pas ce qui était ouvert par-dessus.
     pub fn reopen(&mut self) {
-        self.games.stale = true;
+        self.launch.stale = true;
         self.overlay = None;
         self.notice = None;
     }
@@ -390,7 +390,7 @@ impl Ui {
         if self.profile.is_none() {
             self.sync_live(st);
         }
-        self.refresh_games();
+        self.refresh_launch();
         let speed = st.speed.map_or("unthrottled".to_string(), |m| format!("{m} MIPS"));
         for i in 0..self.pages.len() {
             let Some(tab) = self.pages[i].tab else { continue };
@@ -494,9 +494,9 @@ impl Ui {
                             self.commit(page, row);
                             Action::None
                         }
-                        Pick::GamesFolder => {
-                            self.session_mut().settings.set("--games", Val::Values(vec![path.to_string_lossy().into_owned()]));
-                            self.games.stale = true;
+                        Pick::LaunchFolder => {
+                            self.session_mut().settings.set("--launch-dir", Val::Values(vec![path.to_string_lossy().into_owned()]));
+                            self.launch.stale = true;
                             Action::None
                         }
                         Pick::NewGame => self.new_game(&path),
@@ -510,8 +510,8 @@ impl Ui {
         if self.pages[page].form.is_editing() {
             return self.form_event(page, key, st);
         }
-        if self.pages[page].games
-            && let Some(action) = self.games_key(key)
+        if self.pages[page].launch
+            && let Some(action) = self.launch_key(key)
         {
             return action;
         }
@@ -578,7 +578,7 @@ impl Ui {
             (RowKind::Fullscreen, FormEvent::Changed(_)) => Action::Fullscreen,
             (RowKind::Opt(opt), FormEvent::Browse(_)) => {
                 let (kind, exts): (PathKind, &[&str]) = match opt.name {
-                    "--mount" | "--games" => (PathKind::Dir, &[]),
+                    "--mount" | "--launch-dir" => (PathKind::Dir, &[]),
                     "--hda" => (PathKind::File, HDD_EXTS),
                     "--fdb" => (PathKind::File, FLOPPY_EXTS),
                     "--font" => (PathKind::File, FONT_EXTS),
@@ -603,7 +603,7 @@ impl Ui {
         }
     }
 
-    // ── Onglet Games, profils de jeux ──
+    // ── Onglet Launch, profils de jeux ──
 
     /// Réglages de la session (ceux du profil en cours de modification sont à part).
     fn session(&self) -> &Context {
@@ -617,51 +617,51 @@ impl Ui {
         }
     }
 
-    /// Dossier listé : `--games`, le dossier courant sinon.
-    fn games_root(&self) -> PathBuf {
-        let text = self.session().settings.get("--games").first();
+    /// Dossier listé : `--launch-dir`, le dossier courant sinon.
+    fn launch_root(&self) -> PathBuf {
+        let text = self.session().settings.get("--launch-dir").first();
         let root = PathBuf::from(if text.is_empty() { ".".to_string() } else { text });
         root.canonicalize().unwrap_or(root)
     }
 
     /// Relit le dossier s'il a changé ou si la liste est périmée ; garde la même entrée choisie si elle existe encore.
-    fn refresh_games(&mut self) {
-        let root = self.games_root();
-        if !self.games.stale && self.games.root == root {
+    fn refresh_launch(&mut self) {
+        let root = self.launch_root();
+        if !self.launch.stale && self.launch.root == root {
             return;
         }
-        let keep = self.games.entries.get(self.games.list.sel()).map(|e| e.path.clone());
-        self.games.entries = library::scan(&root);
-        self.games.root = root;
-        self.games.stale = false;
-        self.games.list = List::new(self.games.entries.iter().map(|e| e.name.clone()).collect());
-        if let Some(i) = keep.and_then(|k| self.games.entries.iter().position(|e| e.path == k)) {
-            self.games.list.select(i);
+        let keep = self.launch.entries.get(self.launch.list.sel()).map(|e| e.path.clone());
+        self.launch.entries = library::scan(&root);
+        self.launch.root = root;
+        self.launch.stale = false;
+        self.launch.list = List::new(self.launch.entries.iter().map(|e| e.name.clone()).collect());
+        if let Some(i) = keep.and_then(|k| self.launch.entries.iter().position(|e| e.path == k)) {
+            self.launch.list.select(i);
         }
     }
 
     /// Touches propres à la liste ; `None` : pas pour elle.
-    fn games_key(&mut self, key: Key) -> Option<Action> {
+    fn launch_key(&mut self, key: Key) -> Option<Action> {
         match key {
             Key::Char('f' | 'F') => {
-                let root = self.games.root.clone();
-                self.overlay = Some(Overlay::Picker(FilePicker::open("Folder of games and demos", PathKind::Dir, &[], Some(&root.join("x"))), Pick::GamesFolder));
+                let root = self.launch.root.clone();
+                self.overlay = Some(Overlay::Picker(FilePicker::open("Folder of games and demos", PathKind::Dir, &[], Some(&root.join("x"))), Pick::LaunchFolder));
                 Some(Action::None)
             }
             Key::Char('n' | 'N') => {
-                let root = self.games.root.clone();
+                let root = self.launch.root.clone();
                 self.overlay = Some(Overlay::Picker(FilePicker::open("Program of the new game", PathKind::File, PROGRAM_EXTS, Some(&root.join("x"))), Pick::NewGame));
                 Some(Action::None)
             }
             Key::Char('e' | 'E') => {
-                let entry = self.games.entries.get(self.games.list.sel()).cloned();
+                let entry = self.launch.entries.get(self.launch.list.sel()).cloned();
                 Some(match entry {
                     Some(e) if e.kind == library::Kind::Game => self.edit_profile(e.path, e.name, None),
                     Some(_) => self.say("Only a game folder has a profile to edit (N makes one for a program)".into()),
                     None => Action::None,
                 })
             }
-            Key::Up | Key::Down | Key::PageUp | Key::PageDown | Key::Home | Key::End | Key::Enter => Some(match self.games.list.key(key) {
+            Key::Up | Key::Down | Key::PageUp | Key::PageDown | Key::Home | Key::End | Key::Enter => Some(match self.launch.list.key(key) {
                 ListEvent::Chosen(i) => self.launch_entry(i),
                 ListEvent::None => Action::None,
             }),
@@ -670,7 +670,7 @@ impl Ui {
     }
 
     fn launch_entry(&mut self, i: usize) -> Action {
-        let Some(entry) = self.games.entries.get(i).cloned() else { return Action::None };
+        let Some(entry) = self.launch.entries.get(i).cloned() else { return Action::None };
         match library::plan(&entry, &library::cache_dir()) {
             Err(e) => self.info("Cannot run it", &[e]),
             Ok(Plan::Run(args)) => self.launch(args),
@@ -685,8 +685,8 @@ impl Ui {
     /// Lance ce programme à la place de la session (la liste revient quand il se termine) ; une session ouverte
     /// par `--launcher` n'a rien à perdre, une autre demande d'abord.
     fn launch(&mut self, mut args: Vec<String>) -> Action {
-        args.splice(0..0, ["--back-to".to_string(), self.games.root.to_string_lossy().into_owned()]);
-        if self.session().open_games {
+        args.splice(0..0, ["--back-to".to_string(), self.launch.root.to_string_lossy().into_owned()]);
+        if self.session().open_launch {
             return Action::Relaunch(args);
         }
         self.overlay = Some(Overlay::Dialog(Dialog::new("Run it", &["The program running now will be lost."], &["Run", "Cancel"]), Then::Launch(args)));
@@ -695,7 +695,7 @@ impl Ui {
 
     /// Nouveau jeu : son dossier est le sous-dossier du dossier des jeux qui contient le programme choisi.
     fn new_game(&mut self, program: &Path) -> Action {
-        let root = self.games.root.clone();
+        let root = self.launch.root.clone();
         let dir = match program.strip_prefix(&root).ok().and_then(|r| r.components().next()) {
             Some(first) if program.parent() != Some(root.as_path()) => root.join(first),
             _ => program.parent().map_or_else(|| root.clone(), Path::to_path_buf),
@@ -720,7 +720,7 @@ impl Ui {
         };
         let cli = vec!["--config".to_string(), conf.to_string_lossy().into_owned(), "--window".to_string()];
         let settings = Settings::from_layers(&[], &options, &[]);
-        let saved = std::mem::replace(&mut self.ctx, Context { settings, cli, conf_path: conf, open_games: false });
+        let saved = std::mem::replace(&mut self.ctx, Context { settings, cli, conf_path: conf, open_launch: false });
         self.profile = Some(ProfileEdit { name, saved, program });
         self.tabs.select(2);
         self.notice = Some("Profile: the tabs edit it. S saves, A runs it, X leaves".into());
@@ -735,7 +735,7 @@ impl Ui {
         }
         if let Some(p) = self.profile.take() {
             self.ctx = p.saved;
-            self.games.stale = true;
+            self.launch.stale = true;
             self.tabs.select(0);
         }
         Action::None
@@ -778,7 +778,7 @@ impl Ui {
 
     /// Lance le profil en cours de modification, avec ses réglages actuels.
     fn run_profile(&mut self) -> Action {
-        let root = self.games.root.to_string_lossy().into_owned();
+        let root = self.launch.root.to_string_lossy().into_owned();
         let Some(p) = &self.profile else { return Action::None };
         let name = p.name.clone();
         let new = p.program.is_some();
@@ -844,7 +844,7 @@ impl Ui {
         if let Some(p) = &mut self.profile {
             p.program = None;
             self.ctx.settings.mark_saved();
-            self.games.stale = true;
+            self.launch.stale = true;
         }
         Ok(n)
     }
@@ -895,7 +895,7 @@ impl Ui {
         self.tabs.draw(&mut g, tui::TABS_ROW);
         let page = self.page_index();
         let (mut help, mut help_attr) = (String::new(), attr::TEXT);
-        let games_page = self.pages[page].games;
+        let launch_page = self.pages[page].launch;
         match (&self.overlay, self.pages[page].tab) {
             (Some(Overlay::Picker(p, _)), _) => {
                 p.draw(&mut g);
@@ -907,7 +907,7 @@ impl Ui {
                 list.draw(&mut g, 2, n, "");
                 help = "Enter run   Esc back".into();
             }
-            _ if games_page => (help, help_attr) = self.draw_games(&mut g),
+            _ if launch_page => (help, help_attr) = self.draw_launch(&mut g),
             (_, None) => self.draw_help(&mut g, st),
             _ => {
                 let form = &self.pages[page].form;
@@ -923,7 +923,7 @@ impl Ui {
         }
         tui::help(&mut g, &help, help_attr);
         let wide = g.cols >= tui::COLS;
-        let keys = match (&self.profile, games_page, wide) {
+        let keys = match (&self.profile, launch_page, wide) {
             (Some(_), _, true) => "↑↓←→   Tab tabs   A run   S save   R revert   X leave profile   Esc close",
             (Some(_), _, false) => "↑↓←→  A run  S save  X leave  Esc",
             (None, true, true) => "↑↓ Enter run   F folder   E edit profile   N new game   Tab tabs   Q quit   Esc close",
@@ -938,18 +938,18 @@ impl Ui {
         g
     }
 
-    /// La liste de l'onglet Games ; rend la ligne d'aide.
-    fn draw_games(&mut self, g: &mut Grid) -> (String, u8) {
-        let root = self.games.root.to_string_lossy().into_owned();
+    /// La liste de l'onglet Launch ; rend la ligne d'aide.
+    fn draw_launch(&mut self, g: &mut Grid) -> (String, u8) {
+        let root = self.launch.root.to_string_lossy().into_owned();
         let room = g.cols.saturating_sub(12);
         let shown = if root.chars().count() > room { format!("...{}", root.chars().rev().take(room.saturating_sub(3)).collect::<Vec<_>>().into_iter().rev().collect::<String>()) } else { root };
         g.text(tui::BODY_TOP, 3, "Folder:", attr::DIM);
         g.field(tui::BODY_TOP, 11, g.cols.saturating_sub(13), &shown, attr::VALUE);
-        self.games.list.items = self.games.entries.iter().map(|e| e.line(g.cols.saturating_sub(8))).collect();
-        let empty = "Nothing here: games (folders with a bare86.conf), .zip demos and programs are listed. F picks a folder.";
+        self.launch.list.items = self.launch.entries.iter().map(|e| e.line(g.cols.saturating_sub(8))).collect();
+        let empty = "Nothing here: game folders (with a bare86.conf), .zip demos and programs are listed. F picks a folder.";
         let n = g.body_rows().saturating_sub(2);
-        self.games.list.draw(g, 2, n, empty);
-        let help = match self.games.entries.get(self.games.list.sel()).map(|e| e.kind) {
+        self.launch.list.draw(g, 2, n, empty);
+        let help = match self.launch.entries.get(self.launch.list.sel()).map(|e| e.kind) {
             Some(library::Kind::Game) => "Enter runs the game's profile   E edits it",
             Some(library::Kind::Archive) => "Enter unpacks the archive (once) and runs the demo found in it",
             Some(library::Kind::Program) => "Enter runs the program (its settings come from the profile database)",
@@ -1007,7 +1007,7 @@ mod tests {
     /// Interface lancée avec ces étages de réglages (profil, fichier, ligne de commande).
     fn ui_with(profile: &[&str], conf: &[&str], cli: &[&str], conf_path: &str) -> Ui {
         let settings = Settings::from_layers(&v(profile), &v(conf), &v(cli));
-        Ui::new(Context { settings, cli: v(cli), conf_path: conf_path.into(), open_games: false })
+        Ui::new(Context { settings, cli: v(cli), conf_path: conf_path.into(), open_launch: false })
     }
 
     fn go_to(ui: &mut Ui, st: &State, title: &str) {
@@ -1396,10 +1396,10 @@ mod tests {
         assert!(text(&mut ui, &st).contains("◄ 2A0 ►"));
     }
 
-    // ── Onglet Games et profils ──
+    // ── Onglet Launch et profils ──
 
     /// Dossier de jeux : un jeu avec profil, une démo zippée (un seul exécutable), un programme seul.
-    fn games_dir(name: &str) -> PathBuf {
+    fn launch_dir(name: &str) -> PathBuf {
         let root = std::env::temp_dir().join(format!("bare86-ui-games-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         std::fs::create_dir_all(root.join("Doom")).unwrap();
@@ -1409,17 +1409,17 @@ mod tests {
         root
     }
 
-    fn games_ui(root: &Path, open_games: bool) -> Ui {
-        let cli = v(&["--games", root.to_str().unwrap()]);
+    fn launch_ui(root: &Path, open_launch: bool) -> Ui {
+        let cli = v(&["--launch-dir", root.to_str().unwrap()]);
         let settings = Settings::from_layers(&[], &[], &cli);
-        Ui::new(Context { settings, cli, conf_path: root.join("bare86.conf"), open_games })
+        Ui::new(Context { settings, cli, conf_path: root.join("bare86.conf"), open_launch })
     }
 
     #[test]
-    fn the_games_tab_lists_and_launches() {
-        let root = games_dir("list");
+    fn the_launch_tab_lists_and_launches() {
+        let root = launch_dir("list");
         let st = plain();
-        let mut ui = games_ui(&root, true);
+        let mut ui = launch_ui(&root, true);
         // Ouverte par --launcher : sur la liste, rien de précieux à perdre.
         let t = text(&mut ui, &st);
         assert!(t.contains("Folder:") && t.contains("Doom") && t.contains("game") && t.contains("tool.exe") && t.contains("program"), "{t}");
@@ -1433,10 +1433,10 @@ mod tests {
 
     #[test]
     fn a_running_session_asks_before_launching() {
-        let root = games_dir("ask");
+        let root = launch_dir("ask");
         let st = plain();
-        let mut ui = games_ui(&root, false);
-        go_to(&mut ui, &st, "Games");
+        let mut ui = launch_ui(&root, false);
+        go_to(&mut ui, &st, "Launch");
         assert_eq!(ui.key(Key::Enter, &st), Action::None);
         assert!(text(&mut ui, &st).contains("The program running now will be lost."));
         assert_eq!(ui.key(Key::Esc, &st), Action::None);
@@ -1447,7 +1447,7 @@ mod tests {
 
     #[test]
     fn a_zipped_demo_is_unpacked_and_run_or_picked() {
-        let root = games_dir("zip");
+        let root = launch_dir("zip");
         let cache = std::env::temp_dir().join(format!("bare86-ui-cache-{}", std::process::id()));
         // SAFETY: test seul à lire cette variable ici ; les autres tests ne dépendent pas du cache.
         unsafe { std::env::set_var("XDG_CACHE_HOME", &cache) };
@@ -1455,7 +1455,7 @@ mod tests {
         std::fs::write(root.join("aa_one.zip"), zip(&[("ONE.EXE", b"MZ one")])).unwrap();
         std::fs::write(root.join("bb_two.zip"), zip(&[("A.EXE", b"MZ a"), ("B.EXE", b"MZ b")])).unwrap();
         let st = plain();
-        let mut ui = games_ui(&root, true);
+        let mut ui = launch_ui(&root, true);
         text(&mut ui, &st);
         let Action::Relaunch(args) = ui.key(Key::Enter, &st) else { panic!("one demo expected") };
         assert!(args.iter().any(|a| a.ends_with("ONE.EXE") && a.starts_with(cache.to_str().unwrap())), "{args:?}");
@@ -1472,9 +1472,9 @@ mod tests {
 
     #[test]
     fn a_profile_is_edited_saved_and_run() {
-        let root = games_dir("edit");
+        let root = launch_dir("edit");
         let st = plain();
-        let mut ui = games_ui(&root, true);
+        let mut ui = launch_ui(&root, true);
         text(&mut ui, &st);
         assert_eq!(ui.key(Key::Char('e'), &st), Action::None);
         let t = text(&mut ui, &st);
@@ -1501,9 +1501,9 @@ mod tests {
 
     #[test]
     fn leaving_a_profile_with_unsaved_changes_asks() {
-        let root = games_dir("leave");
+        let root = launch_dir("leave");
         let st = plain();
-        let mut ui = games_ui(&root, true);
+        let mut ui = launch_ui(&root, true);
         text(&mut ui, &st);
         ui.key(Key::Char('e'), &st);
         go_to(&mut ui, &st, "Sound");
@@ -1522,11 +1522,11 @@ mod tests {
 
     #[test]
     fn a_new_game_gets_its_folder_and_profile() {
-        let root = games_dir("new");
+        let root = launch_dir("new");
         std::fs::create_dir_all(root.join("Quake/ID1")).unwrap();
         std::fs::write(root.join("Quake/QUAKE.EXE"), b"MZ").unwrap();
         let st = plain();
-        let mut ui = games_ui(&root, true);
+        let mut ui = launch_ui(&root, true);
         text(&mut ui, &st);
         ui.key(Key::Char('n'), &st);
         let t = text(&mut ui, &st);
@@ -1554,15 +1554,15 @@ mod tests {
     }
 
     #[test]
-    fn digits_reach_ten_tabs_and_the_games_folder_is_a_setting() {
+    fn digits_reach_ten_tabs_and_the_launch_folder_is_a_setting() {
         let st = plain();
         let mut ui = Ui::default();
-        for (key, title) in [('1', "Games"), ('2', "Media"), ('9', "Advanced"), ('0', "Help")] {
+        for (key, title) in [('1', "Launch"), ('2', "Media"), ('9', "Advanced"), ('0', "Help")] {
             ui.key(Key::Char(key), &st);
             assert_eq!(ui.pages[ui.page_index()].title, title);
         }
         go_to(&mut ui, &st, "Media");
-        assert!(text(&mut ui, &st).contains("games") && text(&mut ui, &st).contains("default (current directory)"));
+        assert!(text(&mut ui, &st).contains("launch-dir") && text(&mut ui, &st).contains("default (current directory)"));
     }
 
     #[test]

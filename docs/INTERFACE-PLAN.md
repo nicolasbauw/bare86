@@ -59,7 +59,7 @@ Suite de `docs/INTERFACE-CAHIER-DES-CHARGES.md` (décisions : TUI maison étendu
 - Écran récapitulatif des options **modifiées par rapport au défaut**, avec leur origine.
 - Chaque onglet livré avec ses tests de logique et une capture de référence.
 
-### Étape 8 — Onglet Jeux (fusion du lanceur) · ~1–2 séances — **FAIT (2026-12-13)** : onglet Games (`src/library.rs`) ; jeux (dossiers avec `bare86.conf`), démos `.zip` (décompressées une fois dans `~/.cache/bare86/archives`, programme choisi d'après la base de profils) et programmes seuls ; E/N modifient ou créent un profil avec les onglets ; `--launcher` = alias (fenêtre ouverte sur Games) ; `--back-to` rouvre la liste quand le programme se termine. `bare86 --window` sans programme reste un shell (écart au plan).
+### Étape 8 — Onglet Launch (fusion du lanceur) · ~1–2 séances — **FAIT (2026-12-13)** : onglet Launch (`src/library.rs`) ; jeux (dossiers avec `bare86.conf`), démos `.zip` (décompressées une fois dans `~/.cache/bare86/archives`, programme choisi d'après la base de profils) et programmes seuls ; E/N modifient ou créent un profil avec les onglets ; `--launcher` = alias (fenêtre ouverte sur Games) ; `--back-to` rouvre la liste quand le programme se termine. `bare86 --window` sans programme reste un shell (écart au plan).
 - Liste des profils d'un dossier (code de `launcher.rs`), lancement par relance (au lieu du processus enfant), création et édition d'un profil avec l'éditeur de réglages de l'étape 7.
 - `--launcher [DIR]` devient un alias : ouvre l'interface sur l'onglet Jeux. Sans programme ni profil, `bare86 --window` ouvre aussi l'onglet Jeux. Retrait du code de lanceur devenu inutile.
 
