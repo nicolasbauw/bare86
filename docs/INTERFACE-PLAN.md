@@ -49,6 +49,8 @@ Suite de `docs/INTERFACE-CAHIER-DES-CHARGES.md` (décisions : TUI maison étendu
 - Cas à couvrir : `--window-auto` (la fenêtre devient explicite après relance), programme lancé par `--binfmt`, `--keys` (script : pas de relance), session sans programme (shell intégré).
 - Tests : recomposition d'arguments ; essai manuel de bout en bout.
 
+**Note pour le wiki (étape 9)** : `--gus` remplace la Sound Blaster, sauf avec `--also-sb` (trois profils seulement : `check`, `heresy`, CNT-OOC). L'onglet Sound le présente comme une seule liste « Sound card » (Sound Blaster / GUS only / GUS + Sound Blaster). Inverser le défaut de la ligne de commande demanderait un balayage de non-régression, décidé plus tard.
+
 ### Étape 6 — Parité et bascule · ~½ séance
 - Vérifier qu'aucune fonction de `menu.rs` ne manque ; ancien menu retiré (le module reste le temps de sortir `Browser` et `Screen` si ce n'est pas déjà fait). Les raccourcis directs restent.
 

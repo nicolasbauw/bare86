@@ -44,6 +44,11 @@ impl Default for Context {
 /// Options qui ont leur propre ligne, à chaud : elles se lisent de `State`, pas de la table.
 const LIVE: &[&str] = &["--fda", "--cdrom", "--mips", "--fullscreen"];
 
+/// Options réunies dans la ligne « Sound card » (une seule liste au lieu de `--gus` et `--also-sb`).
+const FOLDED: &[&str] = &["--gus", "--also-sb"];
+
+const CARDS: [&str; 3] = ["Sound Blaster", "GUS only", "GUS + Sound Blaster"];
+
 /// Lignes de corps d'une page, au moins (la page d'aide en a besoin).
 const BODY_MIN: usize = 9;
 
@@ -63,6 +68,8 @@ enum RowKind {
     Speed,
     Fullscreen,
     Screenshot,
+    /// Carte son : Sound Blaster, GUS seule (elle remplace la Sound Blaster), ou les deux.
+    Card,
 }
 
 struct Page {
@@ -238,6 +245,41 @@ impl Ui {
         row
     }
 
+    fn card_row(&self) -> Row {
+        let s = &self.ctx.settings;
+        let sel = match (&s.get("--gus").val, &s.get("--also-sb").val) {
+            (Val::On, Val::On) => 2,
+            (Val::On, _) => 1,
+            _ => 0,
+        };
+        let mut row = Row::new("Sound card", "GUS only replaces the Sound Blaster: a program that cannot use the GUS is silent [restart]", Editor::Cycle { choices: CARDS.iter().map(|c| c.to_string()).collect(), sel });
+        row.changed = s.get("--gus").modified() || s.get("--also-sb").modified();
+        row.note = match (s.get("--gus").source, s.get("--also-sb").source) {
+            (Source::Interface, _) | (_, Source::Interface) => "changed",
+            (Source::Cli, _) | (_, Source::Cli) => "command line",
+            (Source::Conf, _) | (_, Source::Conf) => "bare86.conf",
+            (Source::Profile, _) | (_, Source::Profile) => "profile",
+            _ => "",
+        }
+        .into();
+        row
+    }
+
+    /// Pose `--gus` et `--also-sb` d'après la carte choisie.
+    fn commit_card(&mut self, page: usize, row: usize) {
+        let Editor::Cycle { sel, .. } = self.pages[page].form.rows[row].editor else { return };
+        let s = &mut self.ctx.settings;
+        // Sans GUS : le contraire n'est écrit que si un étage inférieur l'avait posée.
+        let no_gus = if matches!(s.get("--gus").initial(), Val::Default) { Val::Default } else { Val::Off };
+        let (gus, also) = match sel {
+            0 => (no_gus, Val::Default),
+            1 => (Val::On, Val::Default),
+            _ => (Val::On, Val::On),
+        };
+        s.set("--gus", gus);
+        s.set("--also-sb", also);
+    }
+
     /// Les lignes de chaque page, d'après les réglages et l'état de la fenêtre.
     fn sync(&mut self, st: &State) {
         self.sync_live(st);
@@ -249,9 +291,10 @@ impl Ui {
                 Tab::Machine => vec![RowKind::Speed],
                 Tab::Video => vec![RowKind::Fullscreen],
                 Tab::Capture => vec![RowKind::Screenshot],
+                Tab::Sound => vec![RowKind::Card],
                 _ => Vec::new(),
             };
-            kinds.extend(options::in_tab(tab).filter(|o| !LIVE.contains(&o.name)).map(RowKind::Opt));
+            kinds.extend(options::in_tab(tab).filter(|o| !LIVE.contains(&o.name) && !FOLDED.contains(&o.name)).map(RowKind::Opt));
             let rows: Vec<Row> = kinds
                 .iter()
                 .map(|k| match *k {
@@ -268,6 +311,7 @@ impl Ui {
                     RowKind::Speed => Row::new("Speed", "←→ change the emulated CPU speed (also Ctrl+Alt+− and +)", stepper(&speed)),
                     RowKind::Fullscreen => Row::new("Full screen", "Space or ←→ toggle (Alt+Enter anywhere)", Editor::cycle(["no", "yes"], usize::from(st.fullscreen))),
                     RowKind::Screenshot => Row::new("Screenshot", "Enter: save bare86_NNN.png here (also Ctrl+Alt+S)", Editor::cycle(["press Enter", "press Enter"], 0)),
+                    RowKind::Card => self.card_row(),
                     RowKind::Opt(o) => self.option_row(o),
                 })
                 .collect();
@@ -413,6 +457,10 @@ impl Ui {
                     _ => None,
                 };
                 self.overlay = Some(Overlay::Picker(FilePicker::open(opt.help, kind, exts, current.as_deref()), Pick::Option(page, row)));
+                Action::None
+            }
+            (RowKind::Card, FormEvent::Changed(_)) => {
+                self.commit_card(page, row);
                 Action::None
             }
             (RowKind::Opt(_), FormEvent::Changed(_)) => {
@@ -831,8 +879,8 @@ mod tests {
         assert_eq!(ui.key(Key::Char('a'), &st), Action::None);
         assert!(text(&mut ui, &st).contains("Nothing to apply"));
         go_to(&mut ui, &st, "Sound");
-        go_to_row(&mut ui, &st, "gus");
-        ui.key(Key::Right, &st); // default → on
+        go_to_row(&mut ui, &st, "Sound card");
+        ui.key(Key::Right, &st); // Sound Blaster → GUS only
         assert_eq!(ui.key(Key::Char('a'), &st), Action::None);
         let t = text(&mut ui, &st);
         assert!(t.contains("1 setting changed.") && t.contains("will be lost") && t.contains("Save+restart"), "{t}");
@@ -905,7 +953,7 @@ mod tests {
         let mut ui = ui_with(&[], &[], &["GAME.EXE"], conf.to_str().unwrap());
         let st = plain();
         go_to(&mut ui, &st, "Sound");
-        go_to_row(&mut ui, &st, "gus");
+        go_to_row(&mut ui, &st, "Sound card");
         ui.key(Key::Right, &st);
         ui.key(Key::Char('s'), &st);
         assert!(text(&mut ui, &st).contains("Create bare86.conf") && !conf.exists());
@@ -949,6 +997,28 @@ mod tests {
         assert_eq!(ui.key(Key::Enter, &st), Action::None);
         let t = text(&mut ui, &st);
         assert!(t.contains("1 to apply"), "{t}");
+    }
+
+    #[test]
+    fn one_sound_card_list_replaces_gus_and_also_sb() {
+        let mut ui = ui_with(&["--gus"], &[], &["GAME.EXE"], "bare86.conf");
+        let st = plain();
+        go_to(&mut ui, &st, "Sound");
+        let t = text(&mut ui, &st);
+        assert!(t.contains("Sound card") && t.contains("GUS only") && t.contains("profile"), "{t}");
+        // Les deux options ne sont plus des lignes à part.
+        assert!(!t.contains(" also-sb") && !t.contains("\n gus "), "{t}");
+        go_to_row(&mut ui, &st, "Sound card");
+        ui.key(Key::Right, &st); // GUS only → GUS + Sound Blaster
+        ui.key(Key::Char('a'), &st);
+        assert_eq!(ui.key(Key::Enter, &st), Action::Relaunch(v(&["--also-sb", "GAME.EXE"]))); // la GUS vient du profil, qui se réapplique
+        // Retour à la Sound Blaster : `--no-gus`, car le profil posait la GUS.
+        let mut ui = ui_with(&["--gus"], &[], &["GAME.EXE"], "bare86.conf");
+        go_to(&mut ui, &st, "Sound");
+        go_to_row(&mut ui, &st, "Sound card");
+        ui.key(Key::Left, &st);
+        ui.key(Key::Char('a'), &st);
+        assert_eq!(ui.key(Key::Enter, &st), Action::Relaunch(v(&["--no-gus", "GAME.EXE"])));
     }
 
     #[test]
