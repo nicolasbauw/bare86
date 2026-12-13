@@ -126,6 +126,7 @@ const fn opt(name: &'static str, kind: Kind, tab: Tab, mode: Mode, default: &'st
 /// Les options réglables, dans l'ordre d'affichage de chaque onglet.
 pub const OPTIONS: &[Opt] = &[
     // — Media —
+    opt("--games", Path(Dir), Tab::Media, Live, "current directory", "Folder the Games tab lists: games, zipped demos, programs", "~/demos"),
     opt("--mount", Path(Dir), Tab::Media, Restart, "program's directory", "Host directory mounted as C:", "dir"),
     opt("--fda", Path(File), Tab::Media, Live, "none", "Floppy image(s) for A: (several: swap with Ctrl+Alt+D)", "a.img").repeat(),
     opt("--fdb", Path(File), Tab::Media, Restart, "none", "Floppy image for B:", "b.img"),
@@ -184,7 +185,7 @@ pub const OPTIONS: &[Opt] = &[
 /// actions qui impriment puis quittent, mode d'affichage (l'interface existe
 /// déjà en fenêtre), mesures.
 pub const NOT_SETTINGS: &[&str] = &[
-    "--config", "--help", "-h", "--binfmt", "--install-runtime", "--launcher", "--ui-script", "--window", "--window-auto", "--term", "--bench", "--throttle", "--remap",
+    "--config", "--help", "-h", "--binfmt", "--install-runtime", "--launcher", "--back-to", "--ui-script", "--window", "--window-auto", "--term", "--bench", "--throttle", "--remap",
 ];
 
 pub fn find(name: &str) -> Option<&'static Opt> {
@@ -243,7 +244,7 @@ mod tests {
 
     #[test]
     fn value_options_agree_with_the_argument_scanner() {
-        let mut from_table: Vec<&str> = OPTIONS.iter().filter(|o| o.takes_value()).map(|o| o.name).chain(["--config", "--ui-script"]).collect();
+        let mut from_table: Vec<&str> = OPTIONS.iter().filter(|o| o.takes_value()).map(|o| o.name).chain(["--config", "--ui-script", "--back-to"]).collect();
         from_table.sort_unstable();
         let mut known = crate::profiles::VALUE_OPTIONS.to_vec();
         known.sort_unstable();

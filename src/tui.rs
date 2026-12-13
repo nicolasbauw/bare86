@@ -19,7 +19,7 @@
 use std::path::{Path, PathBuf};
 
 use crate::font::Font;
-use crate::menu::{cp437_of, PALETTE};
+
 use crate::options::PathKind;
 
 /// Grande grille (par défaut) et grille compacte : `choose_grid` prend la plus grande qui se lit nettement.
@@ -623,6 +623,78 @@ impl Form {
     }
 }
 
+// ───────────────────────────── Liste ─────────────────────────────
+
+#[derive(Debug, PartialEq, Eq)]
+pub enum ListEvent {
+    None,
+    /// Entrée sur cette ligne.
+    Chosen(usize),
+}
+
+/// Liste de lignes de texte, une choisie, qui défile (onglet Games, choix d'un programme).
+pub struct List {
+    pub items: Vec<String>,
+    sel: usize,
+    top: std::cell::Cell<usize>,
+    visible: std::cell::Cell<usize>,
+}
+
+impl List {
+    pub fn new(items: Vec<String>) -> Self {
+        Self { items, sel: 0, top: std::cell::Cell::new(0), visible: std::cell::Cell::new(DEFAULT_BODY_ROWS) }
+    }
+
+    pub fn sel(&self) -> usize {
+        self.sel
+    }
+
+    pub fn select(&mut self, i: usize) {
+        self.sel = i.min(self.items.len().saturating_sub(1));
+    }
+
+    pub fn key(&mut self, key: Key) -> ListEvent {
+        let Some(last) = self.items.len().checked_sub(1) else { return ListEvent::None };
+        let page = self.visible.get().max(1);
+        match key {
+            Key::Up => self.sel = self.sel.saturating_sub(1),
+            Key::Down => self.sel = (self.sel + 1).min(last),
+            Key::PageUp => self.sel = self.sel.saturating_sub(page),
+            Key::PageDown => self.sel = (self.sel + page).min(last),
+            Key::Home => self.sel = 0,
+            Key::End => self.sel = last,
+            Key::Enter => return ListEvent::Chosen(self.sel.min(last)),
+            _ => {}
+        }
+        ListEvent::None
+    }
+
+    /// Dessine `rows` lignes à partir de la ligne `first` du corps ; `empty` si la liste l'est.
+    pub fn draw(&self, g: &mut Grid, first: usize, rows: usize, empty: &str) {
+        self.visible.set(rows);
+        if self.items.is_empty() {
+            g.field(BODY_TOP + first, 4, g.cols.saturating_sub(6), empty, attr::DIM);
+            return;
+        }
+        let top = keep_visible(self.top.get(), self.sel, rows);
+        self.top.set(top);
+        for (n, (i, item)) in self.items.iter().enumerate().skip(top).take(rows).enumerate() {
+            let y = BODY_TOP + first + n;
+            let a = if i == self.sel { attr::SEL } else { attr::TEXT };
+            for col in 2..g.cols - 2 {
+                g.put(y, col, b' ', a);
+            }
+            g.field(y, 3, g.cols.saturating_sub(6), item, a);
+        }
+        if top > 0 {
+            g.put(BODY_TOP + first, g.cols - 2, 0x18, attr::TITLE);
+        }
+        if top + rows < self.items.len() {
+            g.put(BODY_TOP + first + rows - 1, g.cols - 2, 0x19, attr::TITLE);
+        }
+    }
+}
+
 // ───────────────────────────── Boîte de dialogue ─────────────────────────────
 
 #[derive(Debug, PartialEq, Eq)]
@@ -711,6 +783,12 @@ pub struct FilePicker {
 const THIS_FOLDER: &str = "[ select this folder ]";
 
 impl FilePicker {
+    /// Nom de l'entrée choisie (« / » à la fin d'un dossier).
+    #[cfg(test)]
+    pub fn current(&self) -> Option<String> {
+        self.entries.get(self.sel).map(|(n, d)| if *d { format!("{n}/") } else { n.clone() })
+    }
+
     /// `kind` : `PathKind::Dir` ou `File` (un fichier à créer se tape, il ne se choisit pas) ; `exts` : extensions
     /// proposées (sans point ; vide : tous les fichiers) ; `current` : valeur actuelle, pour partir de son dossier.
     pub fn open(title: &str, kind: PathKind, exts: &[&str], current: Option<&Path>) -> Self {
@@ -855,6 +933,33 @@ impl FilePicker {
         }
     }
 }
+
+/// CP437 d'un caractère ; lettre sans accent à défaut.
+pub(crate) fn cp437_of(c: char) -> u8 {
+    if c.is_ascii() && !c.is_ascii_control() {
+        return c as u8;
+    }
+    if let Some(b) = (0x80..=0xFFu8).chain(1..0x20).find(|&b| crate::bios::cp437(b) == c) {
+        return b;
+    }
+    let plain = match c {
+        'À' | 'Â' => 'A',
+        'È' | 'Ê' | 'Ë' => 'E',
+        'Î' | 'Ï' => 'I',
+        'Ô' => 'O',
+        'Ù' | 'Û' => 'U',
+        'œ' => 'o',
+        _ => '?',
+    };
+    plain as u8
+}
+
+
+/// Palette CGA (XRGB).
+pub(crate) const PALETTE: [u32; 16] = [
+    0x000000, 0x0000AA, 0x00AA00, 0x00AAAA, 0xAA0000, 0xAA00AA, 0xAA5500, 0xAAAAAA, 0x555555, 0x5555FF, 0x55FF55, 0x55FFFF, 0xFF5555,
+    0xFF55FF, 0xFFFF55, 0xFFFFFF,
+];
 
 #[cfg(test)]
 mod tests {

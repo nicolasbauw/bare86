@@ -98,6 +98,7 @@ impl Document {
     }
 
     /// Valeur de l'option (la dernière l'emporte, comme à la lecture).
+    #[cfg(test)]
     pub fn get(&self, key: &str) -> Option<String> {
         self.lines.iter().rev().find(|l| line_key(l).as_deref() == Some(key)).map(|l| {
             let body = l.split(['#', ';']).next().unwrap_or("");

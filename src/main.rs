@@ -30,7 +30,7 @@ mod io;
 mod kbc;
 mod keyboard;
 mod kvm;
-mod launcher;
+mod library;
 mod machine;
 mod mem;
 mod menu;
@@ -179,9 +179,12 @@ usage: bare86 [options] [program [arguments…]]
                  no window and no machine: keys (up enter a ...), tab:NAME,
                  row:LABEL, text:abc, dump, png:FILE, expect:TEXT; see
                  src/uidrive.rs. For tests and automation
-  --launcher [DIR]  list the games of DIR (default: current directory),
-                 each a subdirectory with a bare86.conf, run the chosen one,
-                 create or edit their profiles
+  --launcher [DIR]  window opened on the Games tab, listing DIR (default:
+                 the current directory): game profiles (subfolders with a
+                 bare86.conf), zipped demos, programs; Enter runs one
+  --games DIR    folder the Games tab lists (also set in the window)
+  --back-to DIR  when the program ends by itself, reopen the Games tab of DIR
+                 (set by the Games tab)
   --binfmt       print the binfmt_misc rules that let Linux run DOS and
                  Win32 programs directly (./GAME.EXE), and how to install
                  them; such a program gets its bare86.conf (next to it, or
@@ -198,36 +201,6 @@ usage: bare86 [options] [program [arguments…]]
                  the text screen, {mouse:DX,DY,BUTTONS} mouse motion
   --bench | --throttle | --remap   step 0 measurement benches";
 
-/// Jeu lancé depuis le lanceur, dans un processus enfant ; sa sortie
-/// d'erreur est recopiée, et sa dernière ligne « error: » rendue pour être
-/// affichée dans le lanceur. (Le code de sortie est celui du programme DOS :
-/// il ne dit pas à lui seul si la session a échoué.)
-fn run_from_launcher(args: &[String]) -> Option<String> {
-    use std::io::BufRead;
-    let exe = match std::env::current_exe() {
-        Ok(e) => e,
-        Err(e) => return Some(format!("cannot find bare86 itself: {e}")),
-    };
-    let mut child = match std::process::Command::new(exe).args(args).stderr(std::process::Stdio::piped()).spawn() {
-        Ok(c) => c,
-        Err(e) => return Some(format!("cannot start the game: {e}")),
-    };
-    let mut error = None;
-    if let Some(err) = child.stderr.take() {
-        for line in std::io::BufReader::new(err).lines().map_while(Result::ok) {
-            eprintln!("{line}");
-            if let Some(e) = line.strip_prefix("error: ") {
-                error = Some(e.to_string());
-            }
-        }
-    }
-    match child.wait() {
-        Ok(status) if status.code().is_none() => Some(format!("the game stopped abnormally ({status})")),
-        Ok(_) => error,
-        Err(e) => Some(e.to_string()),
-    }
-}
-
 fn main() -> ExitCode {
     // Priorité temps réel d'office pour le programme (pas pour les tests).
     let mut cfg = Config { realtime: true, ..Config::default() };
@@ -240,6 +213,7 @@ fn main() -> ExitCode {
     let mut window_now = false;
     let mut wav: Option<String> = None;
     let mut ui_script: Option<String> = None;
+    let mut back_to: Option<String> = None;
     let mut video: Option<String> = None;
     let mut stats = false;
     // `None` : HDPMI d'office pour un exécutable DJGPP sans CWSDPMI.EXE à côté (`is_djgpp`).
@@ -288,19 +262,16 @@ fn main() -> ExitCode {
         }
         cli.splice(0..0, options);
     }
-    // Lanceur, seulement sur demande : chaque jeu choisi tourne dans un
-    // processus à part (`--config PROFIL --window` + le reste de la ligne
-    // de commande), puis on revient à la liste.
-    if let Some(root) = launcher::root_of(&cli) {
-        let mut ui = launcher::Ui::new(root);
-        let mut run = |conf: &std::path::Path| run_from_launcher(&launcher::command_line(&cli, conf));
-        return match sdl::launcher(&mut ui, &mut run) {
-            Ok(()) => ExitCode::SUCCESS,
-            Err(e) => {
-                eprintln!("launcher: {e}");
-                ExitCode::FAILURE
-            }
-        };
+    // `--launcher [DIR]` : fenêtre ouverte sur l'onglet Games, qui liste DIR.
+    let mut open_games = false;
+    if let Some(i) = cli.iter().position(|a| a == "--launcher") {
+        let dir = cli.get(i + 1).filter(|n| !n.starts_with("--")).cloned();
+        cli.drain(i..i + 1 + usize::from(dir.is_some()));
+        cli.push("--window".to_string());
+        open_games = true;
+        if let Some(d) = dir {
+            cli.extend(["--games".to_string(), d]);
+        }
     }
     let conf = match config::load(&cli) {
         Ok(c) => c,
@@ -562,6 +533,10 @@ fn main() -> ExitCode {
                     return ExitCode::from(2);
                 }
             },
+            "--games" => {
+                args.next();
+            }
+            "--back-to" => back_to = args.next(),
             "--mount" => match args.next() {
                 Some(d) => mount = Some(d.into()),
                 None => {
@@ -675,9 +650,9 @@ fn main() -> ExitCode {
     // « Enregistrer » écrit dans le fichier lu, sinon dans le dossier du programme (ou le dossier courant).
     let conf_path = conf_path.unwrap_or_else(|| {
         let dir = opts.program.as_deref().and_then(|p| std::path::Path::new(p).parent()).filter(|d| !d.as_os_str().is_empty());
-        dir.unwrap_or(std::path::Path::new("")).join(launcher::PROFILE)
+        dir.unwrap_or(std::path::Path::new("")).join(library::PROFILE)
     });
-    let ui_ctx = ui::Context { settings, cli: cli.clone(), conf_path };
+    let ui_ctx = ui::Context { settings, cli: cli.clone(), conf_path, open_games };
     // Interface pilotée par script : ni fenêtre ni machine.
     if let Some(script) = ui_script {
         let mut out = String::new();
@@ -713,6 +688,17 @@ fn main() -> ExitCode {
         }
         launch(&opts, host)
     };
+    // Lancé depuis l'onglet Games : le programme a fini de lui-même (la fenêtre n'a pas été fermée), retour à la liste.
+    if let Some(dir) = back_to.filter(|_| window && !sdl::user_quit()) {
+        use std::os::unix::process::CommandExt;
+        if let Ok(exe) = std::env::current_exe() {
+            if let Err(e) = &result {
+                eprintln!("error: {e}");
+            }
+            let e = std::process::Command::new(exe).args(["--launcher", &dir]).exec();
+            eprintln!("cannot reopen the Games tab: {e}");
+        }
+    }
     match result {
         Ok(code) => ExitCode::from(code),
         Err(e) => {

@@ -619,7 +619,7 @@ fn dos32a_load() -> Result<Vec<u8>, String> {
 
 /// Fichiers d'une archive zip (stockés ou « deflate »), d'après son
 /// répertoire central. Les chemins sont vérifiés : relatifs, sans « .. ».
-fn unzip(data: &[u8]) -> Result<Vec<(PathBuf, Vec<u8>)>, String> {
+pub(crate) fn unzip(data: &[u8]) -> Result<Vec<(PathBuf, Vec<u8>)>, String> {
     let u16_at = |o: usize| data.get(o..o + 2).map(|b| u16::from_le_bytes([b[0], b[1]]) as usize);
     let u32_at = |o: usize| data.get(o..o + 4).map(|b| u32::from_le_bytes([b[0], b[1], b[2], b[3]]) as usize);
     let bad = || "zip: corrupt archive".to_string();

@@ -241,6 +241,13 @@ fn send_key(tx: &Sender<InputEvent>, scancode: Option<Scancode>, release: bool) 
 /// 0 si la fenêtre est fermée avant la fin du programme. `auto` : fenêtre
 /// cachée, terminal pour le texte et le clavier, jusqu'à la première image
 /// graphique (un utilitaire en mode texte ne l'ouvre jamais).
+/// La fenêtre a été fermée, ou Bare86 quitté depuis l'interface : pas de retour à la liste des jeux.
+static USER_QUIT: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+pub fn user_quit() -> bool {
+    USER_QUIT.load(std::sync::atomic::Ordering::Relaxed)
+}
+
 pub fn run<F>(title: &str, mut menu_state: crate::menu::State, ui_ctx: crate::ui::Context, auto: bool, machine: F) -> Result<u8, String>
 where
     F: FnOnce(Host) -> Result<u8, String> + Send + 'static,
@@ -342,10 +349,14 @@ where
     // Interface (Ctrl+Alt+M) : ouverte ou non ; les touches enfoncées côté invité voient leur
     // relâchement transmis même interface ouverte.
     let menu_font = crate::font::Font::builtin();
-    let mut ui: Option<crate::ui::Ui> = None;
+    // Ouverte d'emblée par `--launcher` (onglet Games) ; sinon par Ctrl+Alt+M.
+    let mut ui: Option<crate::ui::Ui> = ui_ctx.open_games.then(|| crate::ui::Ui::new(ui_ctx.clone()));
     // Interface fermée : ses réglages en attente se gardent pour la prochaine ouverture.
     let mut ui_saved: Option<crate::ui::Ui> = None;
     let text_input = video.text_input();
+    if ui.is_some() {
+        text_input.start(canvas.window());
+    }
     let mut held: Vec<Scancode> = Vec::new();
     let mut redraw = false;
     if fullscreen {
@@ -373,7 +384,10 @@ where
                                 text_input.stop(canvas.window());
                             }
                         }
-                        crate::menu::Action::Quit => return Ok(0),
+                        crate::menu::Action::Quit => {
+                            USER_QUIT.store(true, std::sync::atomic::Ordering::Relaxed);
+                            return Ok(0);
+                        }
                         crate::menu::Action::Relaunch(args) => {
                             // Même programme, nouveaux arguments : le processus est remplacé (la fenêtre se ferme et se rouvre).
                             use std::os::unix::process::CommandExt;
@@ -433,7 +447,10 @@ where
     loop {
         while let Some(ev) = events.poll_event() {
             match ev {
-                Event::Quit { .. } => return Ok(0),
+                Event::Quit { .. } => {
+                    USER_QUIT.store(true, std::sync::atomic::Ordering::Relaxed);
+                    return Ok(0);
+                }
                 Event::Window { win_event: sdl3::event::WindowEvent::FocusLost, .. } if captured => {
                     set_capture(&mut canvas, false, &mut captured, speed);
                 }
@@ -647,66 +664,6 @@ where
     }
 }
 
-/// Lanceur dans une fenêtre (`launcher::Ui`) : rend le profil à lancer, ou
-/// `None` (Échap, fenêtre fermée).
-/// Lanceur : `run` exécute le jeu choisi (fenêtre du lanceur cachée
-/// pendant ce temps) et rend son erreur éventuelle ; puis retour à la liste.
-pub fn launcher(ui: &mut crate::launcher::Ui, run: &mut dyn FnMut(&std::path::Path) -> Option<String>) -> Result<(), String> {
-    let sdl = sdl3::init().map_err(|e| e.to_string())?;
-    let video = sdl.video().map_err(|e| e.to_string())?;
-    let window = video.window("Bare86", 960, 720).position_centered().resizable().high_pixel_density().build().map_err(|e| e.to_string())?;
-    let mut canvas = window.into_canvas();
-    let creator = canvas.texture_creator();
-    let mut events = sdl.event_pump().map_err(|e| e.to_string())?;
-    let font = crate::font::Font::builtin();
-    let mut redraw = true;
-    loop {
-        while let Some(ev) = events.poll_event() {
-            match ev {
-                Event::Quit { .. } => return Ok(()),
-                Event::KeyDown { scancode: Some(sc), .. } => {
-                    if let Some(key) = menu_key(sc) {
-                        match ui.key(key) {
-                            crate::launcher::UiAction::None => {}
-                            crate::launcher::UiAction::Quit => return Ok(()),
-                            crate::launcher::UiAction::Launch(conf) => {
-                                canvas.window_mut().hide();
-                                let error = run(&conf);
-                                ui.finished(&conf, error);
-                                // Touches tapées pendant la fermeture : pas pour la liste.
-                                events.pump_events();
-                                for _ in events.poll_iter() {}
-                                canvas.window_mut().show();
-                                canvas.window_mut().raise();
-                            }
-                        }
-                    }
-                    redraw = true;
-                }
-                Event::Window { .. } => redraw = true,
-                _ => {}
-            }
-        }
-        if !redraw {
-            std::thread::sleep(Duration::from_millis(10));
-            continue;
-        }
-        redraw = false;
-        let (w, h, px) = crate::menu::rasterize(&ui.render(), &font);
-        let mut t = creator.create_texture_streaming(PixelFormat::XRGB8888, w as u32, h as u32).map_err(|e| e.to_string())?;
-        t.set_scale_mode(sdl3::render::ScaleMode::Nearest);
-        let bytes: Vec<u8> = px.iter().flat_map(|p| p.to_le_bytes()).collect();
-        t.update(None, &bytes, w * 4).map_err(|e| e.to_string())?;
-        let (ww, wh) = canvas.output_size().map_err(|e| e.to_string())?;
-        let (ww, wh) = (ww as f32, wh as f32);
-        let k = ((ww / w as f32).min(wh / h as f32)).floor().max(1.0);
-        let (mw, mh) = (w as f32 * k, h as f32 * k);
-        canvas.set_draw_color(sdl3::pixels::Color::RGB(0, 0, 0));
-        canvas.clear();
-        canvas.copy(&t, None, FRect::new(((ww - mw) / 2.0).floor(), ((wh - mh) / 2.0).floor(), mw, mh)).map_err(|e| e.to_string())?;
-        canvas.present();
-    }
-}
 
 /// Raccourcis de Bare86.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -790,26 +747,6 @@ fn ui_key(sc: Scancode, m: sdl3::keyboard::Mod) -> Option<crate::tui::Key> {
     })
 }
 
-/// Touche SDL → touche du menu.
-fn menu_key(sc: Scancode) -> Option<crate::menu::Key> {
-    use crate::menu::Key;
-    Some(match sc {
-        Scancode::Up | Scancode::Kp8 => Key::Up,
-        Scancode::Down | Scancode::Kp2 => Key::Down,
-        Scancode::Left | Scancode::Kp4 => Key::Left,
-        Scancode::Right | Scancode::Kp6 => Key::Right,
-        Scancode::Return | Scancode::KpEnter | Scancode::Space => Key::Enter,
-        Scancode::Escape => Key::Esc,
-        Scancode::PageUp | Scancode::Kp9 => Key::PageUp,
-        Scancode::PageDown | Scancode::Kp3 => Key::PageDown,
-        Scancode::Home | Scancode::Kp7 => Key::Home,
-        Scancode::End | Scancode::Kp1 => Key::End,
-        Scancode::Backspace => Key::Backspace,
-        Scancode::Delete => Key::Delete,
-        Scancode::E | Scancode::F2 => Key::Edit,
-        _ => return None,
-    })
-}
 
 /// Menu par-dessus l'image : fond assombri, boîte agrandie d'un facteur
 /// entier (net), centrée.

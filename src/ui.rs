@@ -20,10 +20,11 @@
 use std::path::{Path, PathBuf};
 
 use crate::config::Document;
+use crate::library::{self, Candidate, Entry, Plan};
 use crate::menu::{Action, State};
 use crate::options::{self, Kind, Mode, Opt, PathKind, Tab};
 use crate::settings::{self, Settings, Source, Val};
-use crate::tui::{self, attr, Check, Dialog, DialogResult, Editor, FilePicker, Form, FormEvent, Grid, Key, Picked, Row, Tabs};
+use crate::tui::{self, attr, Check, Dialog, DialogResult, Editor, FilePicker, Form, FormEvent, Grid, Key, List, ListEvent, Picked, Row, Tabs};
 
 /// Réglages de la session, tels que `main` les a lus, et de quoi relancer ou enregistrer.
 #[derive(Clone)]
@@ -33,11 +34,13 @@ pub struct Context {
     pub cli: Vec<String>,
     /// `bare86.conf` où « enregistrer » écrit.
     pub conf_path: PathBuf,
+    /// Ouverte au démarrage sur l'onglet Games (`--launcher`) : rien de précieux ne tourne encore.
+    pub open_games: bool,
 }
 
 impl Default for Context {
     fn default() -> Self {
-        Self { settings: Settings::new(), cli: Vec::new(), conf_path: PathBuf::from("bare86.conf") }
+        Self { settings: Settings::new(), cli: Vec::new(), conf_path: PathBuf::from("bare86.conf"), open_games: false }
     }
 }
 
@@ -51,6 +54,7 @@ const FOLDED: &[&str] = &["--gus", "--also-sb"];
 fn presets(opt: &Opt) -> Option<&'static [&'static str]> {
     match opt.name {
         "--gus-base" => Some(&["210", "220", "230", "240", "250", "260"]),
+        "--mips" => Some(&["3", "6", "12", "25", "50", "100", "200", "400"]),
         "--mem" => Some(&["16", "32", "48", "64", "96", "128", "192", "256", "512", "1024"]),
         "--ems" => Some(&["0", "1", "2", "4", "8", "16", "32"]),
         "--shot-every" => Some(&["0.5", "1", "2", "5", "10", "30", "60"]),
@@ -68,6 +72,7 @@ const FLOPPY_EXTS: &[&str] = &["img", "ima", "vfd", "flp", "dsk"];
 const CD_EXTS: &[&str] = &["iso", "cue"];
 const HDD_EXTS: &[&str] = &["img", "ima", "hdd", "vhd"];
 const FONT_EXTS: &[&str] = &["psf", "gz"];
+const PROGRAM_EXTS: &[&str] = &["exe", "com", "bat"];
 
 /// Séparateur des valeurs d'une option répétable dans une seule ligne (`--set`, `--net-fwd`).
 const LIST_SEP: &str = " | ";
@@ -87,12 +92,33 @@ enum RowKind {
 struct Page {
     title: &'static str,
     tab: Option<Tab>,
+    /// L'onglet Games (liste des jeux, archives et programmes du dossier).
+    games: bool,
     form: Form,
     kinds: Vec<RowKind>,
 }
 
+/// L'onglet Games : le dossier listé et ce qu'il offre.
+struct Games {
+    root: PathBuf,
+    entries: Vec<Entry>,
+    list: List,
+    /// Dossier relu au prochain affichage.
+    stale: bool,
+}
+
+/// Profil de jeu en cours de modification : l'interface travaille sur ses réglages, ceux de la session sont mis de côté.
+struct ProfileEdit {
+    name: String,
+    saved: Context,
+    /// Programme d'un nouveau jeu, écrit dans le profil à l'enregistrement.
+    program: Option<String>,
+}
+
 enum Overlay {
     Picker(FilePicker, Pick),
+    /// Plusieurs programmes dans une archive : lequel lancer.
+    Choose(List, Vec<Candidate>),
     Dialog(Dialog, Then),
 }
 
@@ -102,6 +128,10 @@ enum Pick {
     Cd,
     /// Ligne `row` de la page `page` (une option à chemin).
     Option(usize, usize),
+    /// Dossier de l'onglet Games.
+    GamesFolder,
+    /// Programme d'un nouveau jeu.
+    NewGame,
 }
 
 /// Ce que fait chaque bouton d'une boîte de dialogue.
@@ -113,6 +143,12 @@ enum Then {
     Create,
     /// Simple information.
     Info,
+    /// Lancer une entrée de l'onglet Games (arguments complets).
+    Launch(Vec<String>),
+    /// Enregistrer le nouveau profil, puis le lancer.
+    SaveRun(Vec<String>),
+    /// Quitter le profil en cours de modification : des réglages ne sont pas enregistrés.
+    LeaveProfile,
 }
 
 pub struct Ui {
@@ -122,6 +158,8 @@ pub struct Ui {
     ctx: Context,
     /// Dernier résultat d'une action de l'interface (enregistré, rien à faire…), jusqu'à la touche suivante.
     notice: Option<String>,
+    games: Games,
+    profile: Option<ProfileEdit>,
 }
 
 fn path_text(p: Option<&Path>) -> String {
@@ -152,13 +190,20 @@ impl Default for Ui {
 
 impl Ui {
     pub fn new(ctx: Context) -> Self {
-        let mut pages: Vec<Page> = Tab::ALL.iter().map(|&t| Page { title: t.title(), tab: Some(t), form: Form::new(Vec::new()), kinds: Vec::new() }).collect();
-        pages.push(Page { title: "Help", tab: None, form: Form::new(Vec::new()), kinds: Vec::new() });
-        Self { tabs: Tabs::new(pages.iter().map(|p| p.title)), pages, overlay: None, ctx, notice: None }
+        let page = |title, tab, games| Page { title, tab, games, form: Form::new(Vec::new()), kinds: Vec::new() };
+        let mut pages = vec![page("Games", None, true)];
+        pages.extend(Tab::ALL.iter().map(|&t| page(t.title(), Some(t), false)));
+        pages.push(page("Help", None, false));
+        let mut tabs = Tabs::new(pages.iter().map(|p| p.title));
+        // Ouverte par `--launcher` : sur la liste. Sinon sur Media (changer de disquette ou de CD).
+        tabs.select(if ctx.open_games { 0 } else { 1 });
+        let games = Games { root: PathBuf::new(), entries: Vec::new(), list: List::new(Vec::new()), stale: true };
+        Self { tabs, pages, overlay: None, ctx, notice: None, games, profile: None }
     }
 
     /// Ouverture suivante : l'état des réglages se garde, pas ce qui était ouvert par-dessus.
     pub fn reopen(&mut self) {
+        self.games.stale = true;
         self.overlay = None;
         self.notice = None;
     }
@@ -185,6 +230,14 @@ impl Ui {
                 true
             }
             None => false,
+        }
+    }
+
+    #[cfg(test)]
+    fn picker_current(&self) -> Option<String> {
+        match &self.overlay {
+            Some(Overlay::Picker(p, _)) => p.current(),
+            _ => None,
         }
     }
 
@@ -237,6 +290,18 @@ impl Ui {
             help.push_str(" [restart]");
         }
         let default_text = format!("default ({})", opt.default);
+        // Saisie au clavier : texte, nombre, chemin à créer, ou liste de valeurs d'une option répétable.
+        let text_editor = || {
+                let value = match &it.val {
+                    Val::Values(v) => v.join(LIST_SEP),
+                    _ => String::new(),
+                };
+                let check = Check::new(move |s: &str| {
+                    let items: Vec<&str> = if opt.repeat { s.split(LIST_SEP.trim()).map(str::trim).filter(|x| !x.is_empty()).collect() } else { vec![s] };
+                    items.iter().try_for_each(|x| settings::validate(opt, x))
+                });
+                Editor::Text { value, check: Some(check) }
+        };
         let editor = match opt.kind {
             Kind::Flag => match opt.off {
                 Some(_) => Editor::cycle(
@@ -266,17 +331,8 @@ impl Ui {
                 let sel = choices.iter().skip(1).position(|c| *c == cur).map_or(0, |i| i + 1);
                 Editor::Cycle { choices, sel }
             }
-            Kind::Path(PathKind::Output) | Kind::Number { .. } | Kind::Hex { .. } | Kind::Text => {
-                let value = match &it.val {
-                    Val::Values(v) => v.join(LIST_SEP),
-                    _ => String::new(),
-                };
-                let check = Check::new(move |s: &str| {
-                    let items: Vec<&str> = if opt.repeat { s.split(LIST_SEP.trim()).map(str::trim).filter(|x| !x.is_empty()).collect() } else { vec![s] };
-                    items.iter().try_for_each(|x| settings::validate(opt, x))
-                });
-                Editor::Text { value, check: Some(check) }
-            }
+            Kind::Path(PathKind::Output) | Kind::Number { .. } | Kind::Hex { .. } | Kind::Text => text_editor(),
+            Kind::Path(_) if opt.repeat => text_editor(),
             Kind::Path(kind) => Editor::Path { value: it.first(), kind },
         };
         let mut row = Row::new(opt.name.trim_start_matches("--"), &help, editor);
@@ -330,19 +386,25 @@ impl Ui {
 
     /// Les lignes de chaque page, d'après les réglages et l'état de la fenêtre.
     fn sync(&mut self, st: &State) {
-        self.sync_live(st);
+        // Les réglages à chaud sont ceux de la session ; un profil en cours de modification a les siens.
+        if self.profile.is_none() {
+            self.sync_live(st);
+        }
+        self.refresh_games();
         let speed = st.speed.map_or("unthrottled".to_string(), |m| format!("{m} MIPS"));
         for i in 0..self.pages.len() {
             let Some(tab) = self.pages[i].tab else { continue };
+            // Une session a ses réglages à chaud (lignes à part) ; un profil n'a que ses options.
+            let live_rows = self.profile.is_none();
             let mut kinds: Vec<RowKind> = match tab {
-                Tab::Media => vec![RowKind::Floppy, RowKind::Cd],
-                Tab::Machine => vec![RowKind::Speed],
-                Tab::Video => vec![RowKind::Fullscreen],
-                Tab::Capture => vec![RowKind::Screenshot],
+                Tab::Media if live_rows => vec![RowKind::Floppy, RowKind::Cd],
+                Tab::Machine if live_rows => vec![RowKind::Speed],
+                Tab::Video if live_rows => vec![RowKind::Fullscreen],
+                Tab::Capture if live_rows => vec![RowKind::Screenshot],
                 Tab::Sound => vec![RowKind::Card],
                 _ => Vec::new(),
             };
-            kinds.extend(options::in_tab(tab).filter(|o| !LIVE.contains(&o.name) && !FOLDED.contains(&o.name)).map(RowKind::Opt));
+            kinds.extend(options::in_tab(tab).filter(|o| (!live_rows || !LIVE.contains(&o.name)) && !FOLDED.contains(&o.name)).map(RowKind::Opt));
             let rows: Vec<Row> = kinds
                 .iter()
                 .map(|k| match *k {
@@ -407,6 +469,16 @@ impl Ui {
                     DialogResult::Cancelled => Action::None,
                 };
             }
+            Some(Overlay::Choose(mut list, candidates)) => {
+                return match (key, list.key(key)) {
+                    (Key::Esc, _) => Action::None,
+                    (_, ListEvent::Chosen(i)) => self.launch(candidates[i].args.clone()),
+                    _ => {
+                        self.overlay = Some(Overlay::Choose(list, candidates));
+                        Action::None
+                    }
+                };
+            }
             Some(Overlay::Picker(mut p, what)) => {
                 return match p.key(key) {
                     Picked::Pending => {
@@ -422,6 +494,12 @@ impl Ui {
                             self.commit(page, row);
                             Action::None
                         }
+                        Pick::GamesFolder => {
+                            self.session_mut().settings.set("--games", Val::Values(vec![path.to_string_lossy().into_owned()]));
+                            self.games.stale = true;
+                            Action::None
+                        }
+                        Pick::NewGame => self.new_game(&path),
                     },
                 };
             }
@@ -432,8 +510,14 @@ impl Ui {
         if self.pages[page].form.is_editing() {
             return self.form_event(page, key, st);
         }
+        if self.pages[page].games
+            && let Some(action) = self.games_key(key)
+        {
+            return action;
+        }
         match key {
             Key::Esc => return Action::Close,
+            Key::Char('x' | 'X') if self.profile.is_some() => return self.leave_profile(false),
             Key::Char('q' | 'Q') => {
                 self.overlay = Some(Overlay::Dialog(Dialog::new("Quit Bare86", &["The guest program will be closed."], &["Quit", "Cancel"]), Then::Quit));
                 return Action::None;
@@ -445,8 +529,8 @@ impl Ui {
                 self.notice = Some("Pending changes reverted".into());
                 return Action::None;
             }
-            Key::Char(c @ '1'..='9') if (c as usize - '1' as usize) < self.pages.len() => {
-                self.tabs.select(c as usize - '1' as usize);
+            Key::Char(c @ ('0'..='9')) if (c as usize + 9 - '0' as usize) % 10 < self.pages.len() => {
+                self.tabs.select((c as usize + 9 - '0' as usize) % 10);
                 return Action::None;
             }
             _ if self.tabs.key(key) => return Action::None,
@@ -494,7 +578,7 @@ impl Ui {
             (RowKind::Fullscreen, FormEvent::Changed(_)) => Action::Fullscreen,
             (RowKind::Opt(opt), FormEvent::Browse(_)) => {
                 let (kind, exts): (PathKind, &[&str]) = match opt.name {
-                    "--mount" => (PathKind::Dir, &[]),
+                    "--mount" | "--games" => (PathKind::Dir, &[]),
                     "--hda" => (PathKind::File, HDD_EXTS),
                     "--fdb" => (PathKind::File, FLOPPY_EXTS),
                     "--font" => (PathKind::File, FONT_EXTS),
@@ -519,6 +603,144 @@ impl Ui {
         }
     }
 
+    // ── Onglet Games, profils de jeux ──
+
+    /// Réglages de la session (ceux du profil en cours de modification sont à part).
+    fn session(&self) -> &Context {
+        self.profile.as_ref().map_or(&self.ctx, |p| &p.saved)
+    }
+
+    fn session_mut(&mut self) -> &mut Context {
+        match &mut self.profile {
+            Some(p) => &mut p.saved,
+            None => &mut self.ctx,
+        }
+    }
+
+    /// Dossier listé : `--games`, le dossier courant sinon.
+    fn games_root(&self) -> PathBuf {
+        let text = self.session().settings.get("--games").first();
+        let root = PathBuf::from(if text.is_empty() { ".".to_string() } else { text });
+        root.canonicalize().unwrap_or(root)
+    }
+
+    /// Relit le dossier s'il a changé ou si la liste est périmée ; garde la même entrée choisie si elle existe encore.
+    fn refresh_games(&mut self) {
+        let root = self.games_root();
+        if !self.games.stale && self.games.root == root {
+            return;
+        }
+        let keep = self.games.entries.get(self.games.list.sel()).map(|e| e.path.clone());
+        self.games.entries = library::scan(&root);
+        self.games.root = root;
+        self.games.stale = false;
+        self.games.list = List::new(self.games.entries.iter().map(|e| e.name.clone()).collect());
+        if let Some(i) = keep.and_then(|k| self.games.entries.iter().position(|e| e.path == k)) {
+            self.games.list.select(i);
+        }
+    }
+
+    /// Touches propres à la liste ; `None` : pas pour elle.
+    fn games_key(&mut self, key: Key) -> Option<Action> {
+        match key {
+            Key::Char('f' | 'F') => {
+                let root = self.games.root.clone();
+                self.overlay = Some(Overlay::Picker(FilePicker::open("Folder of games and demos", PathKind::Dir, &[], Some(&root.join("x"))), Pick::GamesFolder));
+                Some(Action::None)
+            }
+            Key::Char('n' | 'N') => {
+                let root = self.games.root.clone();
+                self.overlay = Some(Overlay::Picker(FilePicker::open("Program of the new game", PathKind::File, PROGRAM_EXTS, Some(&root.join("x"))), Pick::NewGame));
+                Some(Action::None)
+            }
+            Key::Char('e' | 'E') => {
+                let entry = self.games.entries.get(self.games.list.sel()).cloned();
+                Some(match entry {
+                    Some(e) if e.kind == library::Kind::Game => self.edit_profile(e.path, e.name, None),
+                    Some(_) => self.say("Only a game folder has a profile to edit (N makes one for a program)".into()),
+                    None => Action::None,
+                })
+            }
+            Key::Up | Key::Down | Key::PageUp | Key::PageDown | Key::Home | Key::End | Key::Enter => Some(match self.games.list.key(key) {
+                ListEvent::Chosen(i) => self.launch_entry(i),
+                ListEvent::None => Action::None,
+            }),
+            _ => None,
+        }
+    }
+
+    fn launch_entry(&mut self, i: usize) -> Action {
+        let Some(entry) = self.games.entries.get(i).cloned() else { return Action::None };
+        match library::plan(&entry, &library::cache_dir()) {
+            Err(e) => self.info("Cannot run it", &[e]),
+            Ok(Plan::Run(args)) => self.launch(args),
+            Ok(Plan::Pick(c)) => {
+                let labels = c.iter().map(|c| c.label.clone()).collect();
+                self.overlay = Some(Overlay::Choose(List::new(labels), c));
+                Action::None
+            }
+        }
+    }
+
+    /// Lance ce programme à la place de la session (la liste revient quand il se termine) ; une session ouverte
+    /// par `--launcher` n'a rien à perdre, une autre demande d'abord.
+    fn launch(&mut self, mut args: Vec<String>) -> Action {
+        args.splice(0..0, ["--back-to".to_string(), self.games.root.to_string_lossy().into_owned()]);
+        if self.session().open_games {
+            return Action::Relaunch(args);
+        }
+        self.overlay = Some(Overlay::Dialog(Dialog::new("Run it", &["The program running now will be lost."], &["Run", "Cancel"]), Then::Launch(args)));
+        Action::None
+    }
+
+    /// Nouveau jeu : son dossier est le sous-dossier du dossier des jeux qui contient le programme choisi.
+    fn new_game(&mut self, program: &Path) -> Action {
+        let root = self.games.root.clone();
+        let dir = match program.strip_prefix(&root).ok().and_then(|r| r.components().next()) {
+            Some(first) if program.parent() != Some(root.as_path()) => root.join(first),
+            _ => program.parent().map_or_else(|| root.clone(), Path::to_path_buf),
+        };
+        let rel = program.strip_prefix(&dir).map_or_else(|_| program.to_string_lossy().into_owned(), |r| r.to_string_lossy().into_owned());
+        let name = dir.file_name().map_or("game".into(), |n| n.to_string_lossy().into_owned());
+        self.edit_profile(dir.join(library::PROFILE), name, Some(rel))
+    }
+
+    /// Passe aux réglages du profil : les onglets le modifient, S l'enregistre, A le lance, X le quitte.
+    fn edit_profile(&mut self, conf: PathBuf, name: String, program: Option<String>) -> Action {
+        if self.profile.is_some() {
+            return self.say("Already editing a profile: X leaves it first".into());
+        }
+        let options = if conf.is_file() {
+            match crate::config::load(&["--config".to_string(), conf.to_string_lossy().into_owned()]) {
+                Ok(c) => c.options,
+                Err(e) => return self.info("Cannot read the profile", &[e]),
+            }
+        } else {
+            Vec::new()
+        };
+        let cli = vec!["--config".to_string(), conf.to_string_lossy().into_owned(), "--window".to_string()];
+        let settings = Settings::from_layers(&[], &options, &[]);
+        let saved = std::mem::replace(&mut self.ctx, Context { settings, cli, conf_path: conf, open_games: false });
+        self.profile = Some(ProfileEdit { name, saved, program });
+        self.tabs.select(2);
+        self.notice = Some("Profile: the tabs edit it. S saves, A runs it, X leaves".into());
+        Action::None
+    }
+
+    /// Retour aux réglages de la session ; `force` : sans demander, même si le profil a des changements non enregistrés.
+    fn leave_profile(&mut self, force: bool) -> Action {
+        if !force && (self.ctx.settings.modified().count() > 0 || self.profile.as_ref().is_some_and(|p| p.program.is_some())) {
+            self.overlay = Some(Overlay::Dialog(Dialog::new("Leave the profile", &["Changes not saved will be lost."], &["Leave", "Cancel"]), Then::LeaveProfile));
+            return Action::None;
+        }
+        if let Some(p) = self.profile.take() {
+            self.ctx = p.saved;
+            self.games.stale = true;
+            self.tabs.select(0);
+        }
+        Action::None
+    }
+
     // ── Appliquer, enregistrer ──
 
     fn say(&mut self, text: String) -> Action {
@@ -534,6 +756,9 @@ impl Ui {
 
     /// « Appliquer » : relance avec les réglages modifiés, après confirmation.
     fn apply(&mut self) -> Action {
+        if self.profile.is_some() {
+            return self.run_profile();
+        }
         let pending = self.ctx.settings.pending();
         if pending == 0 {
             return self.say("Nothing to apply: changes made here are already live".into());
@@ -551,38 +776,82 @@ impl Ui {
         }
     }
 
+    /// Lance le profil en cours de modification, avec ses réglages actuels.
+    fn run_profile(&mut self) -> Action {
+        let root = self.games.root.to_string_lossy().into_owned();
+        let Some(p) = &self.profile else { return Action::None };
+        let name = p.name.clone();
+        let new = p.program.is_some();
+        match self.ctx.settings.relaunch_args(&self.ctx.cli) {
+            Err(why) => self.info("Cannot run with these settings", &why),
+            Ok(mut args) => {
+                args.splice(0..0, ["--back-to".to_string(), root]);
+                let (lines, buttons, then): (Vec<String>, &[&str], Then) = if new {
+                    (vec![format!("{name} is new: its profile is saved first.")], &["Save+run", "Cancel"], Then::SaveRun(args))
+                } else if self.ctx.settings.modified().count() > 0 {
+                    (vec![format!("{name}: changes are used for this run.")], &["Run", "Save+run", "Cancel"], Then::Apply(args))
+                } else {
+                    (vec![format!("Run {name}.")], &["Run", "Cancel"], Then::Apply(args))
+                };
+                let lines: Vec<&str> = lines.iter().map(String::as_str).collect();
+                self.overlay = Some(Overlay::Dialog(Dialog::new("Run the profile", &lines, buttons), then));
+                Action::None
+            }
+        }
+    }
+
     fn dialog_done(&mut self, then: Then, button: usize) -> Action {
         match (then, button) {
             (Then::Quit, 0) => Action::Quit,
             (Then::Apply(args), 0) => Action::Relaunch(args),
+            (Then::SaveRun(args), 0) => match self.write_conf() {
+                Ok(_) => Action::Relaunch(args),
+                Err(e) => self.info("Cannot save bare86.conf", &[e]),
+            },
+            (Then::Apply(args), 1) if self.profile.is_some() && self.ctx.settings.modified().count() == 0 => {
+                let _ = args;
+                Action::None
+            }
             (Then::Apply(args), 1) => match self.write_conf() {
                 Ok(_) => Action::Relaunch(args),
                 Err(e) => self.info("Cannot save bare86.conf", &[e]),
             },
             (Then::Create, 0) => self.save(true),
+            (Then::Launch(args), 0) => Action::Relaunch(args),
+            (Then::LeaveProfile, 0) => self.leave_profile(true),
             _ => Action::None,
         }
     }
 
     /// Reporte les réglages modifiés dans le fichier ; rend le nombre de réglages écrits.
     fn write_conf(&mut self) -> Result<usize, String> {
-        let n = self.ctx.settings.modified().count();
+        let program = self.profile.as_ref().and_then(|p| p.program.clone());
+        let n = self.ctx.settings.modified().count() + usize::from(program.is_some());
         if n == 0 {
             return Ok(0);
         }
         let path = self.ctx.conf_path.clone();
         let mut doc = Document::load(&path);
+        if let Some(program) = &program {
+            doc.set("program", Some(program));
+        }
         self.ctx.settings.write_conf(&mut doc);
         if let Some(dir) = path.parent().filter(|d| !d.as_os_str().is_empty()) {
             std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
         }
         std::fs::write(&path, doc.text()).map_err(|e| format!("{}: {e}", path.display()))?;
+        // Un profil enregistré est l'état de départ : plus rien n'est « à appliquer ».
+        if let Some(p) = &mut self.profile {
+            p.program = None;
+            self.ctx.settings.mark_saved();
+            self.games.stale = true;
+        }
         Ok(n)
     }
 
     /// « Enregistrer » ; `create` : le fichier à créer a été confirmé.
     fn save(&mut self, create: bool) -> Action {
-        if self.ctx.settings.modified().count() == 0 {
+        if self.ctx.settings.modified().count() == 0 && !self.profile.as_ref().is_some_and(|p| p.program.is_some()) {
             return self.say("No change to save".into());
         }
         let path = self.ctx.conf_path.clone();
@@ -616,16 +885,29 @@ impl Ui {
         let (cols, rows) = tui::choose_grid(win, cell, self.wanted_rows());
         let mut g = Grid::new(cols, rows);
         let pending = self.ctx.settings.pending();
-        let title = if pending > 0 { format!("Bare86 - {pending} to apply (A)") } else { "Bare86".to_string() };
+        let title = match (&self.profile, pending) {
+            (Some(p), 0) => format!("Bare86 - profile {}", p.name),
+            (Some(p), n) => format!("Bare86 - profile {} - {n} changed", p.name),
+            (None, 0) => "Bare86".to_string(),
+            (None, n) => format!("Bare86 - {n} to apply (A)"),
+        };
         tui::chrome(&mut g, &title);
         self.tabs.draw(&mut g, tui::TABS_ROW);
         let page = self.page_index();
         let (mut help, mut help_attr) = (String::new(), attr::TEXT);
+        let games_page = self.pages[page].games;
         match (&self.overlay, self.pages[page].tab) {
             (Some(Overlay::Picker(p, _)), _) => {
                 p.draw(&mut g);
                 help = "Enter choose   ← parent folder   Esc cancel".into();
             }
+            (Some(Overlay::Choose(list, _)), _) => {
+                g.text(tui::BODY_TOP, 3, "Several programs in this archive:", attr::TITLE);
+                let n = g.body_rows().saturating_sub(2);
+                list.draw(&mut g, 2, n, "");
+                help = "Enter run   Esc back".into();
+            }
+            _ if games_page => (help, help_attr) = self.draw_games(&mut g),
             (_, None) => self.draw_help(&mut g, st),
             _ => {
                 let form = &self.pages[page].form;
@@ -640,12 +922,40 @@ impl Ui {
             (help, help_attr) = (m.clone(), attr::ERROR);
         }
         tui::help(&mut g, &help, help_attr);
-        let keys = if g.cols >= tui::COLS { "↑↓←→ Enter   Tab tabs   A apply   S save   R revert   Q quit   Esc close" } else { "↑↓←→ Enter  A apply  S save  R undo  Esc" };
+        let wide = g.cols >= tui::COLS;
+        let keys = match (&self.profile, games_page, wide) {
+            (Some(_), _, true) => "↑↓←→   Tab tabs   A run   S save   R revert   X leave profile   Esc close",
+            (Some(_), _, false) => "↑↓←→  A run  S save  X leave  Esc",
+            (None, true, true) => "↑↓ Enter run   F folder   E edit profile   N new game   Tab tabs   Q quit   Esc close",
+            (None, true, false) => "↑↓ Enter run  F folder  E edit  N new",
+            (None, false, true) => "↑↓←→ Enter   Tab tabs   A apply   S save   R revert   Q quit   Esc close",
+            (None, false, false) => "↑↓←→ Enter  A apply  S save  R undo  Esc",
+        };
         tui::footer(&mut g, keys);
         if let Some(Overlay::Dialog(d, _)) = &self.overlay {
             d.draw(&mut g);
         }
         g
+    }
+
+    /// La liste de l'onglet Games ; rend la ligne d'aide.
+    fn draw_games(&mut self, g: &mut Grid) -> (String, u8) {
+        let root = self.games.root.to_string_lossy().into_owned();
+        let room = g.cols.saturating_sub(12);
+        let shown = if root.chars().count() > room { format!("...{}", root.chars().rev().take(room.saturating_sub(3)).collect::<Vec<_>>().into_iter().rev().collect::<String>()) } else { root };
+        g.text(tui::BODY_TOP, 3, "Folder:", attr::DIM);
+        g.field(tui::BODY_TOP, 11, g.cols.saturating_sub(13), &shown, attr::VALUE);
+        self.games.list.items = self.games.entries.iter().map(|e| e.line(g.cols.saturating_sub(8))).collect();
+        let empty = "Nothing here: games (folders with a bare86.conf), .zip demos and programs are listed. F picks a folder.";
+        let n = g.body_rows().saturating_sub(2);
+        self.games.list.draw(g, 2, n, empty);
+        let help = match self.games.entries.get(self.games.list.sel()).map(|e| e.kind) {
+            Some(library::Kind::Game) => "Enter runs the game's profile   E edits it",
+            Some(library::Kind::Archive) => "Enter unpacks the archive (once) and runs the demo found in it",
+            Some(library::Kind::Program) => "Enter runs the program (its settings come from the profile database)",
+            None => "",
+        };
+        (help.into(), attr::TEXT)
     }
 
     fn draw_help(&self, g: &mut Grid, st: &State) {
@@ -697,12 +1007,12 @@ mod tests {
     /// Interface lancée avec ces étages de réglages (profil, fichier, ligne de commande).
     fn ui_with(profile: &[&str], conf: &[&str], cli: &[&str], conf_path: &str) -> Ui {
         let settings = Settings::from_layers(&v(profile), &v(conf), &v(cli));
-        Ui::new(Context { settings, cli: v(cli), conf_path: conf_path.into() })
+        Ui::new(Context { settings, cli: v(cli), conf_path: conf_path.into(), open_games: false })
     }
 
     fn go_to(ui: &mut Ui, st: &State, title: &str) {
-        for i in 0..9u8 {
-            ui.key(Key::Char(char::from(b'1' + i)), st);
+        for i in 0..10u8 {
+            ui.key(Key::Char(char::from(if i < 9 { b'1' + i } else { b'0' })), st);
             if ui.pages[ui.page_index()].title == title {
                 return;
             }
@@ -788,7 +1098,7 @@ mod tests {
         go_to(&mut ui, &st, "Help");
         let t = text(&mut ui, &st);
         assert!(t.contains("Ctrl+Alt+M") && t.contains("release the mouse") && t.contains("revert"), "{t}");
-        ui.key(Key::Char('1'), &st);
+        ui.key(Key::Char('2'), &st);
         assert!(text(&mut ui, &st).contains("Floppy A:"));
     }
 
@@ -1084,6 +1394,175 @@ mod tests {
         go_to(&mut ui, &st, "Sound");
         go_to_row(&mut ui, &st, "gus-base");
         assert!(text(&mut ui, &st).contains("◄ 2A0 ►"));
+    }
+
+    // ── Onglet Games et profils ──
+
+    /// Dossier de jeux : un jeu avec profil, une démo zippée (un seul exécutable), un programme seul.
+    fn games_dir(name: &str) -> PathBuf {
+        let root = std::env::temp_dir().join(format!("bare86-ui-games-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(root.join("Doom")).unwrap();
+        std::fs::write(root.join("Doom/bare86.conf"), "# Doom\nprogram = DOOM.EXE\nmips = 100\n").unwrap();
+        std::fs::write(root.join("Doom/DOOM.EXE"), b"MZ").unwrap();
+        std::fs::write(root.join("tool.exe"), b"MZ").unwrap();
+        root
+    }
+
+    fn games_ui(root: &Path, open_games: bool) -> Ui {
+        let cli = v(&["--games", root.to_str().unwrap()]);
+        let settings = Settings::from_layers(&[], &[], &cli);
+        Ui::new(Context { settings, cli, conf_path: root.join("bare86.conf"), open_games })
+    }
+
+    #[test]
+    fn the_games_tab_lists_and_launches() {
+        let root = games_dir("list");
+        let st = plain();
+        let mut ui = games_ui(&root, true);
+        // Ouverte par --launcher : sur la liste, rien de précieux à perdre.
+        let t = text(&mut ui, &st);
+        assert!(t.contains("Folder:") && t.contains("Doom") && t.contains("game") && t.contains("tool.exe") && t.contains("program"), "{t}");
+        let canon = root.canonicalize().unwrap();
+        let back = canon.to_string_lossy().into_owned();
+        assert_eq!(ui.key(Key::Enter, &st), Action::Relaunch(v(&["--back-to", &back, "--config", &canon.join("Doom/bare86.conf").to_string_lossy(), "--window"])));
+        ui.key(Key::Down, &st);
+        assert_eq!(ui.key(Key::Enter, &st), Action::Relaunch(v(&["--back-to", &back, "--window", &canon.join("tool.exe").to_string_lossy()])));
+        std::fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[test]
+    fn a_running_session_asks_before_launching() {
+        let root = games_dir("ask");
+        let st = plain();
+        let mut ui = games_ui(&root, false);
+        go_to(&mut ui, &st, "Games");
+        assert_eq!(ui.key(Key::Enter, &st), Action::None);
+        assert!(text(&mut ui, &st).contains("The program running now will be lost."));
+        assert_eq!(ui.key(Key::Esc, &st), Action::None);
+        ui.key(Key::Enter, &st);
+        assert!(matches!(ui.key(Key::Enter, &st), Action::Relaunch(_)));
+        std::fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[test]
+    fn a_zipped_demo_is_unpacked_and_run_or_picked() {
+        let root = games_dir("zip");
+        let cache = std::env::temp_dir().join(format!("bare86-ui-cache-{}", std::process::id()));
+        // SAFETY: test seul à lire cette variable ici ; les autres tests ne dépendent pas du cache.
+        unsafe { std::env::set_var("XDG_CACHE_HOME", &cache) };
+        let zip = |files: &[(&str, &[u8])]| crate::library::tests_zip(files);
+        std::fs::write(root.join("aa_one.zip"), zip(&[("ONE.EXE", b"MZ one")])).unwrap();
+        std::fs::write(root.join("bb_two.zip"), zip(&[("A.EXE", b"MZ a"), ("B.EXE", b"MZ b")])).unwrap();
+        let st = plain();
+        let mut ui = games_ui(&root, true);
+        text(&mut ui, &st);
+        let Action::Relaunch(args) = ui.key(Key::Enter, &st) else { panic!("one demo expected") };
+        assert!(args.iter().any(|a| a.ends_with("ONE.EXE") && a.starts_with(cache.to_str().unwrap())), "{args:?}");
+        ui.key(Key::Down, &st);
+        assert_eq!(ui.key(Key::Enter, &st), Action::None);
+        let t = text(&mut ui, &st);
+        assert!(t.contains("Several programs in this archive:") && t.contains("A.EXE") && t.contains("B.EXE"), "{t}");
+        ui.key(Key::Down, &st);
+        let Action::Relaunch(args) = ui.key(Key::Enter, &st) else { panic!("a program was chosen") };
+        assert!(args.last().unwrap().ends_with("B.EXE"), "{args:?}");
+        std::fs::remove_dir_all(&root).unwrap();
+        std::fs::remove_dir_all(&cache).unwrap();
+    }
+
+    #[test]
+    fn a_profile_is_edited_saved_and_run() {
+        let root = games_dir("edit");
+        let st = plain();
+        let mut ui = games_ui(&root, true);
+        text(&mut ui, &st);
+        assert_eq!(ui.key(Key::Char('e'), &st), Action::None);
+        let t = text(&mut ui, &st);
+        assert!(t.contains("profile Doom"), "{t}");
+        // Les onglets montrent le profil : vitesse du fichier, sans lignes de session.
+        go_to(&mut ui, &st, "Machine");
+        go_to_row(&mut ui, &st, "mips");
+        let t = text(&mut ui, &st);
+        assert!(t.contains("100") && t.contains("bare86.conf") && !t.contains("Speed"), "{t}");
+        ui.key(Key::Right, &st); // 100 → 200
+        assert!(text(&mut ui, &st).contains("profile Doom - 0 changed") || text(&mut ui, &st).contains("200"));
+        ui.key(Key::Char('s'), &st);
+        assert_eq!(std::fs::read_to_string(root.join("Doom/bare86.conf")).unwrap(), "# Doom\nprogram = DOOM.EXE\nmips = 200\n");
+        // Lancer : le profil avec ses réglages, puis retour à la liste.
+        ui.key(Key::Char('a'), &st);
+        let canon = root.canonicalize().unwrap();
+        let conf = canon.join("Doom/bare86.conf").to_string_lossy().into_owned();
+        assert_eq!(ui.key(Key::Enter, &st), Action::Relaunch(v(&["--back-to", &canon.to_string_lossy(), "--config", &conf, "--window"])));
+        // X : retour à la session.
+        ui.key(Key::Char('x'), &st);
+        assert!(!text(&mut ui, &st).contains("profile Doom"));
+        std::fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[test]
+    fn leaving_a_profile_with_unsaved_changes_asks() {
+        let root = games_dir("leave");
+        let st = plain();
+        let mut ui = games_ui(&root, true);
+        text(&mut ui, &st);
+        ui.key(Key::Char('e'), &st);
+        go_to(&mut ui, &st, "Sound");
+        go_to_row(&mut ui, &st, "Sound card");
+        ui.key(Key::Right, &st);
+        ui.key(Key::Char('x'), &st);
+        assert!(text(&mut ui, &st).contains("Changes not saved will be lost."));
+        ui.key(Key::Esc, &st); // annuler : on reste dans le profil
+        assert!(text(&mut ui, &st).contains("profile Doom"));
+        ui.key(Key::Char('x'), &st);
+        ui.key(Key::Enter, &st); // Leave
+        assert!(!text(&mut ui, &st).contains("profile Doom"));
+        assert!(std::fs::read_to_string(root.join("Doom/bare86.conf")).unwrap().find("gus").is_none());
+        std::fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[test]
+    fn a_new_game_gets_its_folder_and_profile() {
+        let root = games_dir("new");
+        std::fs::create_dir_all(root.join("Quake/ID1")).unwrap();
+        std::fs::write(root.join("Quake/QUAKE.EXE"), b"MZ").unwrap();
+        let st = plain();
+        let mut ui = games_ui(&root, true);
+        text(&mut ui, &st);
+        ui.key(Key::Char('n'), &st);
+        let t = text(&mut ui, &st);
+        assert!(t.contains("Program of the new game") && t.contains("Quake/") && t.contains("tool.exe"), "{t}");
+        // Entrer dans Quake/, choisir QUAKE.EXE.
+        for _ in 0..8 {
+            if text(&mut ui, &st).contains("Quake/") && ui.picker_current().is_some_and(|c| c == "Quake/") {
+                break;
+            }
+            ui.key(Key::Down, &st);
+        }
+        ui.key(Key::Enter, &st);
+        for _ in 0..8 {
+            if ui.picker_current().is_some_and(|c| c == "QUAKE.EXE") {
+                break;
+            }
+            ui.key(Key::Down, &st);
+        }
+        ui.key(Key::Enter, &st);
+        assert!(text(&mut ui, &st).contains("profile Quake"));
+        ui.key(Key::Char('s'), &st); // le fichier n'existe pas : confirmation
+        ui.key(Key::Enter, &st);
+        assert_eq!(std::fs::read_to_string(root.join("Quake/bare86.conf")).unwrap(), "program = QUAKE.EXE\n");
+        std::fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[test]
+    fn digits_reach_ten_tabs_and_the_games_folder_is_a_setting() {
+        let st = plain();
+        let mut ui = Ui::default();
+        for (key, title) in [('1', "Games"), ('2', "Media"), ('9', "Advanced"), ('0', "Help")] {
+            ui.key(Key::Char(key), &st);
+            assert_eq!(ui.pages[ui.page_index()].title, title);
+        }
+        go_to(&mut ui, &st, "Media");
+        assert!(text(&mut ui, &st).contains("games") && text(&mut ui, &st).contains("default (current directory)"));
     }
 
     #[test]

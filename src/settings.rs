@@ -124,7 +124,8 @@ impl Settings {
                 }
                 it.source = source;
                 it.lower |= source < Source::Cli;
-            } else if a == "--config" {
+            } else if crate::profiles::VALUE_OPTIONS.contains(&a) {
+                // `--config`, `--back-to`, `--ui-script` : hors de la table, mais leur valeur n'est pas le programme.
                 i += 1;
             } else if !a.starts_with('-') {
                 // Le programme : la suite est à lui.
@@ -168,6 +169,16 @@ impl Settings {
     /// Réglages « R » modifiés, pas encore appliqués.
     pub fn pending(&self) -> usize {
         self.modified().filter(|o| o.mode == options::Mode::Restart).count()
+    }
+
+    /// Réglages enregistrés dans le fichier : ils deviennent l'état de départ (plus rien n'est « modifié »).
+    pub fn mark_saved(&mut self) {
+        for it in &mut self.items {
+            if it.modified() {
+                it.initial = it.val.clone();
+                it.source = Source::Conf;
+            }
+        }
     }
 
     /// Annule les modifications des réglages « R » (celles à chaud sont déjà appliquées : elles restent).
