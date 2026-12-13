@@ -242,6 +242,13 @@ def pick(work, name_hint, only=None):
                     with open(p, "rb") as fh:
                         if fh.read(2) in (b"MZ", b"ZM"):
                             found.append((p, "dos"))
+    if not found and not only:
+        # Pas d'exécutable, mais un .BAT qui lance un extendeur sur un module du dossier (`@dos4gw intro.le` : 7min) : le .BAT est le
+        # programme ; le DOS intégré de Bare86 le joue, DOS/32A tenant lieu de DOS/4GW.
+        for root, _, files in os.walk(work):
+            for f in files:
+                if f.lower().endswith(".bat") and bat_extender_target(os.path.join(root, f)):
+                    found.append((os.path.join(root, f), "dos"))
     if not found:
         return None, None, []
     hint = re.sub(r"[^a-z0-9]", "", name_hint.lower())[:5]
@@ -260,6 +267,25 @@ def pick(work, name_hint, only=None):
     found.sort(key=score, reverse=True)
     main, k = found[0]
     return main, k, [os.path.relpath(p, work) for p, _ in found[1:]]
+
+
+EXTENDERS = r"(?:dos4gw|dos32a|d32a|dos4g|cwsdpmi|pmodew|dos32|run386)"
+
+
+def bat_extender_target(path):
+    """Module que ce .BAT donne à un extendeur DOS (`dos4gw intro.le`), s'il existe à côté du .BAT ; sinon None."""
+    d = os.path.dirname(path)
+    try:
+        with open(path, encoding="latin-1") as f:
+            text = f.read().lower()
+    except OSError:
+        return None
+    names = {n.lower() for n in os.listdir(d)}
+    for m in re.finditer(r"^[@\s]*" + EXTENDERS + r"(?:\.exe)?\s+(\S+)", text, re.M):
+        target = m.group(1)
+        if target in names or target + ".exe" in names:
+            return target
+    return None
 
 
 def disguised_bat(path):
