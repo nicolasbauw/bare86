@@ -78,6 +78,7 @@ fn random_cpu_based(rng: &mut Rng, base: u32, es_base: u32) -> Cpu {
         stack32: true,
         idt_base: 0,
         cr0: 0x11,
+        cr2: 0,
         cr3: 0,
         cr4: 0,
         tr_base: 0,

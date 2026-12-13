@@ -401,6 +401,7 @@ mod tests {
             stack32: false,
             idt_base: 0,
             cr0,
+            cr2: 0,
             cr3,
             cr4,
             tr_base: 0,
