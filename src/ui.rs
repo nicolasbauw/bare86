@@ -1,110 +1,318 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Interface en fenêtre (Ctrl+Alt+M) : pages à onglets bâties sur `tui`, qui
-//! remplacent peu à peu le menu de `menu.rs`. Étape 4 du plan
-//! (`docs/INTERFACE-PLAN.md`) : les onglets du menu actuel, tous à chaud —
-//! Media (disquette, CD), Machine (vitesse), Video (plein écran), Capture,
-//! Help — plus Q pour quitter Bare86.
+//! remplacent peu à peu le menu de `menu.rs` (plan : `docs/INTERFACE-PLAN.md`).
+//!
+//! Chaque onglet liste les options de la table (`options.rs`) qui lui sont
+//! attribuées, avec la valeur en vigueur et son origine (`settings.rs`). Les
+//! réglages « à chaud » (disquette, CD, vitesse, plein écran, capture) agissent
+//! tout de suite par une `menu::Action` ; les autres se préparent, puis :
+//!
+//! - **A** applique : Bare86 se relance avec les nouveaux arguments (après
+//!   confirmation : le programme en cours est perdu) ;
+//! - **S** enregistre les réglages modifiés dans `bare86.conf` ;
+//! - **R** rétablit les réglages modifiés non appliqués.
 //!
 //! Indépendante de SDL, comme le menu : la fenêtre traduit ses touches en
 //! `tui::Key`, exécute les `menu::Action` rendues et affiche la grille de
-//! `render`. Les lignes se recalculent à chaque affichage d'après l'état
-//! (`menu::State`) : ce que la fenêtre a changé s'y reflète tout de suite.
+//! `render`. L'état des réglages à chaud est relu de `menu::State` à chaque
+//! touche et à chaque affichage : ce que la fenêtre a changé s'y reflète.
 
 use std::path::{Path, PathBuf};
 
+use crate::config::Document;
 use crate::menu::{Action, State};
-use crate::options::PathKind;
-use crate::tui::{self, attr, Dialog, DialogResult, Editor, FilePicker, Form, FormEvent, Grid, Key, Picked, Row, Tabs};
+use crate::options::{self, Kind, Mode, Opt, PathKind, Tab};
+use crate::settings::{self, Settings, Source, Val};
+use crate::tui::{self, attr, Check, Dialog, DialogResult, Editor, FilePicker, Form, FormEvent, Grid, Key, Picked, Row, Tabs};
 
-const TABS: [&str; 5] = ["Media", "Machine", "Video", "Capture", "Help"];
-const MEDIA: usize = 0;
-const MACHINE: usize = 1;
-const VIDEO: usize = 2;
-const CAPTURE: usize = 3;
-const HELP: usize = 4;
+/// Réglages de la session, tels que `main` les a lus, et de quoi relancer ou enregistrer.
+#[derive(Clone)]
+pub struct Context {
+    pub settings: Settings,
+    /// Ligne de commande en vigueur (sans le nom du programme), pour la relance.
+    pub cli: Vec<String>,
+    /// `bare86.conf` où « enregistrer » écrit.
+    pub conf_path: PathBuf,
+}
+
+impl Default for Context {
+    fn default() -> Self {
+        Self { settings: Settings::new(), cli: Vec::new(), conf_path: PathBuf::from("bare86.conf") }
+    }
+}
+
+/// Options qui ont leur propre ligne, à chaud : elles se lisent de `State`, pas de la table.
+const LIVE: &[&str] = &["--fda", "--cdrom", "--mips", "--fullscreen"];
 
 /// Lignes de corps d'une page, au moins (la page d'aide en a besoin).
 const BODY_MIN: usize = 9;
 
 const FLOPPY_EXTS: &[&str] = &["img", "ima", "vfd", "flp", "dsk"];
 const CD_EXTS: &[&str] = &["iso", "cue"];
+const HDD_EXTS: &[&str] = &["img", "ima", "hdd", "vhd"];
+const FONT_EXTS: &[&str] = &["psf", "gz"];
+
+/// Séparateur des valeurs d'une option répétable dans une seule ligne (`--set`, `--net-fwd`).
+const LIST_SEP: &str = " | ";
+
+#[derive(Clone, Copy)]
+enum RowKind {
+    Opt(&'static Opt),
+    Floppy,
+    Cd,
+    Speed,
+    Fullscreen,
+    Screenshot,
+}
+
+struct Page {
+    title: &'static str,
+    tab: Option<Tab>,
+    form: Form,
+    kinds: Vec<RowKind>,
+}
 
 enum Overlay {
     Picker(FilePicker, Pick),
-    Quit(Dialog),
+    Dialog(Dialog, Then),
 }
 
 #[derive(Clone, Copy)]
 enum Pick {
     Floppy,
     Cd,
+    /// Ligne `row` de la page `page` (une option à chemin).
+    Option(usize, usize),
+}
+
+/// Ce que fait chaque bouton d'une boîte de dialogue.
+enum Then {
+    Quit,
+    /// Relancer avec ces arguments ; le bouton « Save+restart » enregistre d'abord.
+    Apply(Vec<String>),
+    /// Créer `bare86.conf` (il n'existe pas encore).
+    Create,
+    /// Simple information.
+    Info,
 }
 
 pub struct Ui {
     tabs: Tabs,
-    forms: Vec<Form>,
+    pages: Vec<Page>,
     overlay: Option<Overlay>,
-}
-
-/// Ligne dont la valeur est montrée avec ◄ ► mais ne se règle que par l'interface (touches ←→ gérées par la page).
-fn stepper(text: &str) -> Editor {
-    Editor::cycle([text, text], 0)
+    ctx: Context,
+    /// Dernier résultat d'une action de l'interface (enregistré, rien à faire…), jusqu'à la touche suivante.
+    notice: Option<String>,
 }
 
 fn path_text(p: Option<&Path>) -> String {
     p.map(|p| p.to_string_lossy().into_owned()).unwrap_or_default()
 }
 
+/// Ligne montrée avec ◄ ► mais réglée par la page (vitesse).
+fn stepper(text: &str) -> Editor {
+    Editor::cycle([text, text], 0)
+}
+
+/// Deux valeurs d'option de même nombre (« 50 » et « 50.0 »), ou égales.
+fn same_value(a: &Val, b: &Val) -> bool {
+    match (a, b) {
+        (Val::Values(x), Val::Values(y)) => match (x.first().and_then(|s| s.parse::<f64>().ok()), y.first().and_then(|s| s.parse::<f64>().ok())) {
+            (Some(p), Some(q)) => p == q,
+            _ => x == y,
+        },
+        _ => a == b,
+    }
+}
+
 impl Default for Ui {
     fn default() -> Self {
-        Self::new()
+        Self::new(Context::default())
     }
 }
 
 impl Ui {
-    pub fn new() -> Self {
-        Self { tabs: Tabs::new(TABS), forms: (0..TABS.len()).map(|_| Form::new(Vec::new())).collect(), overlay: None }
+    pub fn new(ctx: Context) -> Self {
+        let mut pages: Vec<Page> = Tab::ALL.iter().map(|&t| Page { title: t.title(), tab: Some(t), form: Form::new(Vec::new()), kinds: Vec::new() }).collect();
+        pages.push(Page { title: "Help", tab: None, form: Form::new(Vec::new()), kinds: Vec::new() });
+        Self { tabs: Tabs::new(pages.iter().map(|p| p.title)), pages, overlay: None, ctx, notice: None }
     }
 
-    fn tab(&self) -> usize {
+    /// Ouverture suivante : l'état des réglages se garde, pas ce qui était ouvert par-dessus.
+    pub fn reopen(&mut self) {
+        self.overlay = None;
+        self.notice = None;
+    }
+
+    fn page_index(&self) -> usize {
         self.tabs.sel()
     }
 
-    /// Les lignes de chaque page, d'après l'état de la fenêtre.
-    fn sync(&mut self, st: &State) {
-        let speed = st.speed.map_or("unthrottled".to_string(), |m| format!("{m} MIPS"));
-        let mut floppy = Row::new("Floppy A:", "Enter: choose an image   Space: type a path", Editor::Path { value: path_text(st.floppy.as_deref()), kind: PathKind::File });
-        floppy.placeholder = "(none)".into();
-        let mut cd = Row::new("CD-ROM", "Enter: choose an image (.iso, .cue)   Del: eject", Editor::Path { value: path_text(st.cd.as_deref()), kind: PathKind::File });
-        cd.placeholder = if st.cd_drive { "(none)".into() } else { "(no drive: start with --cdrom)".into() };
-        let set = |f: &mut Form, rows: Vec<Row>| f.rows = rows;
-        set(&mut self.forms[MEDIA], vec![floppy, cd]);
-        set(
-            &mut self.forms[MACHINE],
-            vec![Row::new("Speed", "←→ change the emulated CPU speed (also Ctrl+Alt+− and +)", stepper(&speed))],
-        );
-        set(
-            &mut self.forms[VIDEO],
-            vec![Row::new("Full screen", "Space or ←→ toggle (Alt+Enter anywhere)", Editor::cycle(["no", "yes"], usize::from(st.fullscreen)))],
-        );
-        set(
-            &mut self.forms[CAPTURE],
-            vec![Row::new("Screenshot", "Enter: save bare86_NNN.png here (also Ctrl+Alt+S)", Editor::cycle(["press Enter", "press Enter"], 0))],
-        );
+    // ── Réglages ↔ lignes ──
+
+    /// Pose `want` pour `name` ; une valeur équivalente à celle de départ redonne celle de départ.
+    fn follow(&mut self, name: &str, want: Val) {
+        let s = &mut self.ctx.settings;
+        let want = if same_value(s.get(name).initial(), &want) { s.get(name).initial().clone() } else { want };
+        if s.get(name).val != want {
+            s.set(name, want);
+        }
     }
+
+    /// Reporte dans les réglages ce que la fenêtre a changé à chaud (vitesse, plein écran, images), pour que
+    /// la relance et l'enregistrement les gardent.
+    fn sync_live(&mut self, st: &State) {
+        // Vitesse : « --mips 0 » = pleine vitesse ; sans option au départ, elle reste absente.
+        let mips = match (st.speed, self.ctx.settings.get("--mips").initial()) {
+            (Some(m), _) => Val::Values(vec![format!("{m}")]),
+            (None, Val::Default) => Val::Default,
+            (None, _) => Val::Values(vec!["0".into()]),
+        };
+        self.follow("--mips", mips);
+        self.follow("--fullscreen", if st.fullscreen { Val::On } else { Val::Default });
+        // Disquette en place : celle de départ tant qu'elle est dans la liste de départ.
+        if let Some(f) = &st.floppy {
+            let here = f.to_string_lossy().into_owned();
+            let initial = self.ctx.settings.get("--fda").initial().clone();
+            let want = match &initial {
+                Val::Values(list) if list.contains(&here) => initial,
+                _ => Val::Values(vec![here]),
+            };
+            self.follow("--fda", want);
+        }
+        if st.cd_drive || st.cd.is_some() {
+            let want = st.cd.as_ref().map_or(Val::Default, |p| Val::Values(vec![p.to_string_lossy().into_owned()]));
+            self.follow("--cdrom", want);
+        }
+    }
+
+    fn option_row(&self, opt: &'static Opt) -> Row {
+        let it = self.ctx.settings.get(opt.name);
+        let mut help = opt.help.to_string();
+        if opt.mode == Mode::Restart {
+            help.push_str(" [restart]");
+        }
+        let default_text = format!("default ({})", opt.default);
+        let editor = match opt.kind {
+            Kind::Flag => match opt.off {
+                Some(_) => Editor::cycle(
+                    [default_text.as_str(), "on", "off"],
+                    match it.val {
+                        Val::On => 1,
+                        Val::Off => 2,
+                        _ => 0,
+                    },
+                ),
+                None => Editor::cycle(["no", "yes"], usize::from(it.val == Val::On)),
+            },
+            Kind::Choice(list) => {
+                let mut choices = vec![default_text.clone()];
+                choices.extend(list.iter().map(|s| s.to_string()));
+                let sel = list.iter().position(|c| *c == it.first()).map_or(0, |i| i + 1);
+                Editor::Cycle { choices, sel }
+            }
+            Kind::Path(PathKind::Output) | Kind::Number { .. } | Kind::Hex { .. } | Kind::Text => {
+                let value = match &it.val {
+                    Val::Values(v) => v.join(LIST_SEP),
+                    _ => String::new(),
+                };
+                let check = Check::new(move |s: &str| {
+                    let items: Vec<&str> = if opt.repeat { s.split(LIST_SEP.trim()).map(str::trim).filter(|x| !x.is_empty()).collect() } else { vec![s] };
+                    items.iter().try_for_each(|x| settings::validate(opt, x))
+                });
+                Editor::Text { value, check: Some(check) }
+            }
+            Kind::Path(kind) => Editor::Path { value: it.first(), kind },
+        };
+        let mut row = Row::new(opt.name.trim_start_matches("--"), &help, editor);
+        row.placeholder = default_text;
+        row.changed = it.modified();
+        row.note = match it.source {
+            Source::Default => "",
+            Source::Profile => "profile",
+            Source::Conf => "bare86.conf",
+            Source::Cli => "command line",
+            Source::Interface => "changed",
+        }
+        .into();
+        row
+    }
+
+    /// Les lignes de chaque page, d'après les réglages et l'état de la fenêtre.
+    fn sync(&mut self, st: &State) {
+        self.sync_live(st);
+        let speed = st.speed.map_or("unthrottled".to_string(), |m| format!("{m} MIPS"));
+        for i in 0..self.pages.len() {
+            let Some(tab) = self.pages[i].tab else { continue };
+            let mut kinds: Vec<RowKind> = match tab {
+                Tab::Media => vec![RowKind::Floppy, RowKind::Cd],
+                Tab::Machine => vec![RowKind::Speed],
+                Tab::Video => vec![RowKind::Fullscreen],
+                Tab::Capture => vec![RowKind::Screenshot],
+                _ => Vec::new(),
+            };
+            kinds.extend(options::in_tab(tab).filter(|o| !LIVE.contains(&o.name)).map(RowKind::Opt));
+            let rows: Vec<Row> = kinds
+                .iter()
+                .map(|k| match *k {
+                    RowKind::Floppy => {
+                        let mut r = Row::new("Floppy A:", "Enter: choose an image   Space: type a path", Editor::Path { value: path_text(st.floppy.as_deref()), kind: PathKind::File });
+                        r.placeholder = "(none)".into();
+                        r
+                    }
+                    RowKind::Cd => {
+                        let mut r = Row::new("CD-ROM", "Enter: choose an image (.iso, .cue)   Del: eject", Editor::Path { value: path_text(st.cd.as_deref()), kind: PathKind::File });
+                        r.placeholder = if st.cd_drive { "(none)".into() } else { "(no drive: start with --cdrom)".into() };
+                        r
+                    }
+                    RowKind::Speed => Row::new("Speed", "←→ change the emulated CPU speed (also Ctrl+Alt+− and +)", stepper(&speed)),
+                    RowKind::Fullscreen => Row::new("Full screen", "Space or ←→ toggle (Alt+Enter anywhere)", Editor::cycle(["no", "yes"], usize::from(st.fullscreen))),
+                    RowKind::Screenshot => Row::new("Screenshot", "Enter: save bare86_NNN.png here (also Ctrl+Alt+S)", Editor::cycle(["press Enter", "press Enter"], 0)),
+                    RowKind::Opt(o) => self.option_row(o),
+                })
+                .collect();
+            self.pages[i].form.rows = rows;
+            self.pages[i].kinds = kinds;
+        }
+    }
+
+    /// Valeur de l'option d'après la ligne éditée.
+    fn commit(&mut self, page: usize, row: usize) {
+        let RowKind::Opt(opt) = self.pages[page].kinds[row] else { return };
+        let val = match (&self.pages[page].form.rows[row].editor, opt.kind) {
+            (Editor::Cycle { sel, .. }, Kind::Flag) => match (*sel, opt.off) {
+                (1, _) => Val::On,
+                (2, Some(_)) => Val::Off,
+                _ => Val::Default,
+            },
+            (Editor::Cycle { choices, sel }, Kind::Choice(_)) if *sel > 0 => Val::Values(vec![choices[*sel].clone()]),
+            (Editor::Text { value, .. } | Editor::Path { value, .. }, _) if !value.trim().is_empty() => {
+                if opt.repeat {
+                    Val::Values(value.split(LIST_SEP.trim()).map(|x| x.trim().to_string()).filter(|x| !x.is_empty()).collect())
+                } else {
+                    Val::Values(vec![value.trim().to_string()])
+                }
+            }
+            _ => Val::Default,
+        };
+        self.ctx.settings.set(opt.name, val);
+    }
+
+    // ── Touches ──
 
     /// Touche : rend l'action à exécuter par la fenêtre.
     pub fn key(&mut self, key: Key, st: &State) -> Action {
+        self.notice = None;
         self.sync(st);
         match self.overlay.take() {
-            Some(Overlay::Quit(mut d)) => {
+            Some(Overlay::Dialog(mut d, then)) => {
                 return match d.key(key) {
                     DialogResult::Pending => {
-                        self.overlay = Some(Overlay::Quit(d));
+                        self.overlay = Some(Overlay::Dialog(d, then));
                         Action::None
                     }
-                    DialogResult::Button(0) => Action::Quit,
-                    _ => Action::None,
+                    DialogResult::Button(b) => self.dialog_done(then, b),
+                    DialogResult::Cancelled => Action::None,
                 };
             }
             Some(Overlay::Picker(mut p, what)) => {
@@ -117,23 +325,35 @@ impl Ui {
                     Picked::Chosen(path) => match what {
                         Pick::Floppy => Action::Floppy(path),
                         Pick::Cd => Action::Cd(Some(path)),
+                        Pick::Option(page, row) => {
+                            self.pages[page].form.set_path(row, &path.to_string_lossy());
+                            self.commit(page, row);
+                            Action::None
+                        }
                     },
                 };
             }
             None => {}
         }
-        let tab = self.tab();
+        let page = self.page_index();
         // Saisie en cours dans la page : toutes les touches lui reviennent.
-        if self.forms[tab].is_editing() {
-            return self.form_event(tab, key, st);
+        if self.pages[page].form.is_editing() {
+            return self.form_event(page, key, st);
         }
         match key {
             Key::Esc => return Action::Close,
             Key::Char('q' | 'Q') => {
-                self.overlay = Some(Overlay::Quit(Dialog::new("Quit Bare86", &["The guest program will be closed."], &["Quit", "Cancel"])));
+                self.overlay = Some(Overlay::Dialog(Dialog::new("Quit Bare86", &["The guest program will be closed."], &["Quit", "Cancel"]), Then::Quit));
                 return Action::None;
             }
-            Key::Char(c @ '1'..='9') if (c as usize - '1' as usize) < TABS.len() => {
+            Key::Char('a' | 'A') => return self.apply(),
+            Key::Char('s' | 'S') => return self.save(false),
+            Key::Char('r' | 'R') => {
+                self.ctx.settings.revert_pending();
+                self.notice = Some("Pending changes reverted".into());
+                return Action::None;
+            }
+            Key::Char(c @ '1'..='9') if (c as usize - '1' as usize) < self.pages.len() => {
                 self.tabs.select(c as usize - '1' as usize);
                 return Action::None;
             }
@@ -141,41 +361,147 @@ impl Ui {
             _ => {}
         }
         // Lignes à part : la vitesse se règle par cran, la capture par Entrée.
-        match (tab, key) {
-            (MACHINE, Key::Left | Key::Right) => return Action::Speed(crate::sdl::step_speed(st.speed, key == Key::Right)),
-            // Entrée valide sans changer : le réglage s'applique dès les flèches.
-            (MACHINE, Key::Enter | Key::Char(' ')) => return Action::None,
-            (CAPTURE, Key::Enter | Key::Char(' ')) => return Action::Screenshot,
-            _ => {}
+        if let Some(&kind) = self.pages[page].kinds.get(self.pages[page].form.sel()) {
+            match (kind, key) {
+                (RowKind::Speed, Key::Left | Key::Right) => return Action::Speed(crate::sdl::step_speed(st.speed, key == Key::Right)),
+                // Entrée valide sans changer : le réglage s'applique dès les flèches.
+                (RowKind::Speed, Key::Enter | Key::Char(' ')) => return Action::None,
+                (RowKind::Screenshot, Key::Enter | Key::Char(' ')) => return Action::Screenshot,
+                _ => {}
+            }
         }
-        self.form_event(tab, key, st)
+        self.form_event(page, key, st)
     }
 
-    fn form_event(&mut self, tab: usize, key: Key, st: &State) -> Action {
-        let ev = self.forms[tab].key(key);
-        match (tab, ev) {
-            (MEDIA, FormEvent::Browse(0)) => {
+    fn form_event(&mut self, page: usize, key: Key, st: &State) -> Action {
+        let ev = self.pages[page].form.key(key);
+        let row = match ev {
+            FormEvent::Browse(r) | FormEvent::Changed(r) => r,
+            _ => return Action::None,
+        };
+        let Some(&kind) = self.pages[page].kinds.get(row) else { return Action::None };
+        match (kind, ev) {
+            (RowKind::Floppy, FormEvent::Browse(_)) => {
                 self.overlay = Some(Overlay::Picker(FilePicker::open("Floppy image for A:", PathKind::File, FLOPPY_EXTS, st.floppy.as_deref()), Pick::Floppy));
                 Action::None
             }
-            (MEDIA, FormEvent::Browse(_)) if st.cd_drive => {
+            (RowKind::Cd, FormEvent::Browse(_)) if st.cd_drive => {
                 self.overlay = Some(Overlay::Picker(FilePicker::open("CD image (.iso, .cue)", PathKind::File, CD_EXTS, st.cd.as_deref()), Pick::Cd));
                 Action::None
             }
             // Chemin tapé, ou effacé (Suppr) : à la fenêtre de l'essayer.
-            (MEDIA, FormEvent::Changed(0)) => match &self.forms[MEDIA].rows[0].editor {
+            (RowKind::Floppy, FormEvent::Changed(_)) => match &self.pages[page].form.rows[row].editor {
                 Editor::Path { value, .. } if !value.is_empty() => Action::Floppy(PathBuf::from(value)),
                 _ => Action::None,
             },
-            (MEDIA, FormEvent::Changed(1)) if st.cd_drive => match &self.forms[MEDIA].rows[1].editor {
+            (RowKind::Cd, FormEvent::Changed(_)) if st.cd_drive => match &self.pages[page].form.rows[row].editor {
                 Editor::Path { value, .. } if value.is_empty() => Action::Cd(None),
                 Editor::Path { value, .. } => Action::Cd(Some(PathBuf::from(value))),
                 _ => Action::None,
             },
-            (VIDEO, FormEvent::Changed(0)) => Action::Fullscreen,
+            (RowKind::Fullscreen, FormEvent::Changed(_)) => Action::Fullscreen,
+            (RowKind::Opt(opt), FormEvent::Browse(_)) => {
+                let (kind, exts): (PathKind, &[&str]) = match opt.name {
+                    "--mount" => (PathKind::Dir, &[]),
+                    "--hda" => (PathKind::File, HDD_EXTS),
+                    "--fdb" => (PathKind::File, FLOPPY_EXTS),
+                    "--font" => (PathKind::File, FONT_EXTS),
+                    _ => (PathKind::File, &[]),
+                };
+                let current = match &self.pages[page].form.rows[row].editor {
+                    Editor::Path { value, .. } if !value.is_empty() => Some(PathBuf::from(value)),
+                    _ => None,
+                };
+                self.overlay = Some(Overlay::Picker(FilePicker::open(opt.help, kind, exts, current.as_deref()), Pick::Option(page, row)));
+                Action::None
+            }
+            (RowKind::Opt(_), FormEvent::Changed(_)) => {
+                self.commit(page, row);
+                Action::None
+            }
             _ => Action::None,
         }
     }
+
+    // ── Appliquer, enregistrer ──
+
+    fn say(&mut self, text: String) -> Action {
+        self.notice = Some(text);
+        Action::None
+    }
+
+    fn info(&mut self, title: &str, lines: &[String]) -> Action {
+        let lines: Vec<&str> = lines.iter().map(String::as_str).collect();
+        self.overlay = Some(Overlay::Dialog(Dialog::new(title, &lines, &["OK"]), Then::Info));
+        Action::None
+    }
+
+    /// « Appliquer » : relance avec les réglages modifiés, après confirmation.
+    fn apply(&mut self) -> Action {
+        let pending = self.ctx.settings.pending();
+        if pending == 0 {
+            return self.say("Nothing to apply: changes made here are already live".into());
+        }
+        match self.ctx.settings.relaunch_args(&self.ctx.cli) {
+            Err(why) => self.info("Cannot restart with these settings", &why),
+            Ok(args) => {
+                let head = format!("{pending} setting{} changed.", if pending == 1 { "" } else { "s" });
+                self.overlay = Some(Overlay::Dialog(
+                    Dialog::new("Restart Bare86", &[head.as_str(), "The program running now will be lost."], &["Restart", "Save+restart", "Cancel"]),
+                    Then::Apply(args),
+                ));
+                Action::None
+            }
+        }
+    }
+
+    fn dialog_done(&mut self, then: Then, button: usize) -> Action {
+        match (then, button) {
+            (Then::Quit, 0) => Action::Quit,
+            (Then::Apply(args), 0) => Action::Relaunch(args),
+            (Then::Apply(args), 1) => match self.write_conf() {
+                Ok(_) => Action::Relaunch(args),
+                Err(e) => self.info("Cannot save bare86.conf", &[e]),
+            },
+            (Then::Create, 0) => self.save(true),
+            _ => Action::None,
+        }
+    }
+
+    /// Reporte les réglages modifiés dans le fichier ; rend le nombre de réglages écrits.
+    fn write_conf(&mut self) -> Result<usize, String> {
+        let n = self.ctx.settings.modified().count();
+        if n == 0 {
+            return Ok(0);
+        }
+        let path = self.ctx.conf_path.clone();
+        let mut doc = Document::load(&path);
+        self.ctx.settings.write_conf(&mut doc);
+        if let Some(dir) = path.parent().filter(|d| !d.as_os_str().is_empty()) {
+            std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+        }
+        std::fs::write(&path, doc.text()).map_err(|e| format!("{}: {e}", path.display()))?;
+        Ok(n)
+    }
+
+    /// « Enregistrer » ; `create` : le fichier à créer a été confirmé.
+    fn save(&mut self, create: bool) -> Action {
+        if self.ctx.settings.modified().count() == 0 {
+            return self.say("No change to save".into());
+        }
+        let path = self.ctx.conf_path.clone();
+        if !create && !path.exists() {
+            let line = path.to_string_lossy().into_owned();
+            self.overlay = Some(Overlay::Dialog(Dialog::new("Create bare86.conf", &["No configuration file yet; create:", line.as_str()], &["Create", "Cancel"]), Then::Create));
+            return Action::None;
+        }
+        match self.write_conf() {
+            Ok(n) => self.say(format!("Saved {n} setting{} to {}", if n == 1 { "" } else { "s" }, path.display())),
+            Err(e) => self.info("Cannot save bare86.conf", &[e]),
+        }
+    }
+
+    // ── Affichage ──
 
     /// Lignes que la page voudrait : de quoi montrer ses lignes sans vide inutile (au moins `BODY_MIN`),
     /// et toute la hauteur pour l'explorateur de fichiers.
@@ -183,7 +509,7 @@ impl Ui {
         if matches!(self.overlay, Some(Overlay::Picker(..))) {
             return tui::ROWS;
         }
-        let body = self.forms.iter().map(|f| f.rows.len()).max().unwrap_or(0).max(BODY_MIN);
+        let body = self.pages.iter().map(|p| p.form.rows.len()).max().unwrap_or(0).max(BODY_MIN);
         body + 7
     }
 
@@ -193,29 +519,34 @@ impl Ui {
         self.sync(st);
         let (cols, rows) = tui::choose_grid(win, cell, self.wanted_rows());
         let mut g = Grid::new(cols, rows);
-        tui::chrome(&mut g, "Bare86");
+        let pending = self.ctx.settings.pending();
+        let title = if pending > 0 { format!("Bare86 - {pending} to apply (A)") } else { "Bare86".to_string() };
+        tui::chrome(&mut g, &title);
         self.tabs.draw(&mut g, tui::TABS_ROW);
-        let tab = self.tab();
+        let page = self.page_index();
         let (mut help, mut help_attr) = (String::new(), attr::TEXT);
-        match (&self.overlay, tab) {
+        match (&self.overlay, self.pages[page].tab) {
             (Some(Overlay::Picker(p, _)), _) => {
                 p.draw(&mut g);
                 help = "Enter choose   ← parent folder   Esc cancel".into();
             }
-            (_, HELP) => self.draw_help(&mut g, st),
+            (_, None) => self.draw_help(&mut g, st),
             _ => {
-                let form = &self.forms[tab];
+                let form = &self.pages[page].form;
                 form.draw(&mut g);
                 (help, help_attr) = form.help_line();
             }
+        }
+        if let Some(n) = &self.notice {
+            (help, help_attr) = (n.clone(), attr::CHANGED);
         }
         if let Some(m) = &st.message {
             (help, help_attr) = (m.clone(), attr::ERROR);
         }
         tui::help(&mut g, &help, help_attr);
-        let keys = if g.cols >= tui::COLS { "↑↓ select   ←→ change   Enter choose   Tab next tab   Q quit   Esc close" } else { "↑↓ ←→ Enter   Tab tabs   Q quit   Esc close" };
+        let keys = if g.cols >= tui::COLS { "↑↓←→ Enter   Tab tabs   A apply   S save   R revert   Q quit   Esc close" } else { "↑↓←→ Enter  A apply  S save  R undo  Esc" };
         tui::footer(&mut g, keys);
-        if let Some(Overlay::Quit(d)) = &self.overlay {
+        if let Some(Overlay::Dialog(d, _)) = &self.overlay {
             d.draw(&mut g);
         }
         g
@@ -223,14 +554,15 @@ impl Ui {
 
     fn draw_help(&self, g: &mut Grid, st: &State) {
         let menu = format!("Ctrl+Alt+{}", st.menu_letter);
-        let lines: [(&str, &str); 8] = [
+        let lines: [(&str, &str); 9] = [
             (menu.as_str(), "this window"),
             ("Alt+Enter, Ctrl+Alt+F", "full screen"),
             ("Ctrl+Alt+D", "next floppy in A:"),
             ("Ctrl+Alt+S", "screenshot"),
             ("Ctrl+Alt+G, middle button", "release the mouse"),
             ("Ctrl+Alt+−  /  Ctrl+Alt++", "slower / faster"),
-            ("Tab, Ctrl+PgUp/PgDn, 1-5", "change tab"),
+            ("Tab, Ctrl+PgUp/PgDn, 1-9", "change tab"),
+            ("A  /  S  /  R", "apply (restart) / save to bare86.conf / revert"),
             ("Q", "quit Bare86"),
         ];
         let room = g.cols.saturating_sub(2);
@@ -238,7 +570,6 @@ impl Ui {
             g.field(tui::BODY_TOP + i, 4, 27, k, attr::VALUE);
             g.field(tui::BODY_TOP + i, 32, room.saturating_sub(32), d, attr::TEXT);
         }
-        g.field(tui::BODY_TOP + 8, 4, room.saturating_sub(4), "A click in the window captures the mouse.", attr::DIM);
     }
 }
 
@@ -250,6 +581,11 @@ mod tests {
         State { cd_drive: true, cd: Some("/jeux/a.iso".into()), speed: Some(50.0), menu_letter: 'M', ..State::default() }
     }
 
+    /// État de fenêtre d'une session sans CD ni vitesse imposée (comme `bare86 GAME.EXE`).
+    fn plain() -> State {
+        State { menu_letter: 'M', ..State::default() }
+    }
+
     /// Fenêtre où la grande grille tient en ×2.
     const BIG: (f32, f32) = (1400.0, 900.0);
     const CELL: (usize, usize) = (8, 16);
@@ -258,10 +594,43 @@ mod tests {
         ui.render(st, BIG, CELL).to_text()
     }
 
+    fn v(a: &[&str]) -> Vec<String> {
+        a.iter().map(|s| s.to_string()).collect()
+    }
+
+    /// Interface lancée avec ces étages de réglages (profil, fichier, ligne de commande).
+    fn ui_with(profile: &[&str], conf: &[&str], cli: &[&str], conf_path: &str) -> Ui {
+        let settings = Settings::from_layers(&v(profile), &v(conf), &v(cli));
+        Ui::new(Context { settings, cli: v(cli), conf_path: conf_path.into() })
+    }
+
+    fn go_to(ui: &mut Ui, st: &State, title: &str) {
+        for i in 0..9u8 {
+            ui.key(Key::Char(char::from(b'1' + i)), st);
+            if ui.pages[ui.page_index()].title == title {
+                return;
+            }
+        }
+        panic!("no tab {title}");
+    }
+
+    /// Descend jusqu'à la ligne nommée.
+    fn go_to_row(ui: &mut Ui, st: &State, label: &str) {
+        ui.key(Key::Home, st);
+        for _ in 0..40 {
+            let p = &ui.pages[ui.page_index()];
+            if p.form.rows[p.form.sel()].label == label {
+                return;
+            }
+            ui.key(Key::Down, st);
+        }
+        panic!("no row {label}");
+    }
+
     #[test]
     fn media_page_shows_the_state_and_opens_pickers() {
         let st = st();
-        let mut ui = Ui::new();
+        let mut ui = Ui::default();
         let t = text(&mut ui, &st);
         assert!(t.contains("Floppy A:") && t.contains("(none)") && t.contains("/jeux/a.iso"), "{t}");
         // Entrée sur la disquette : l'explorateur ; Échap l'abandonne sans fermer l'interface.
@@ -283,7 +652,7 @@ mod tests {
         std::fs::write(dir.join("disk1.img"), b"").unwrap();
         std::fs::write(dir.join("notes.txt"), b"").unwrap();
         let st = State { floppy: Some(dir.join("disk1.img")), ..st() };
-        let mut ui = Ui::new();
+        let mut ui = Ui::default();
         ui.key(Key::Enter, &st);
         let t = text(&mut ui, &st);
         assert!(t.contains("disk1.img") && !t.contains("notes.txt"), "{t}");
@@ -295,7 +664,7 @@ mod tests {
     #[test]
     fn no_cd_drive_gives_a_hint_and_no_picker() {
         let st = State { cd_drive: false, ..State::default() };
-        let mut ui = Ui::new();
+        let mut ui = Ui::default();
         ui.key(Key::Down, &st);
         assert_eq!(ui.key(Key::Enter, &st), Action::None);
         let t = text(&mut ui, &st);
@@ -305,8 +674,8 @@ mod tests {
     #[test]
     fn tabs_carry_speed_fullscreen_and_screenshot() {
         let st = st();
-        let mut ui = Ui::new();
-        ui.key(Key::Tab, &st);
+        let mut ui = Ui::default();
+        go_to(&mut ui, &st, "Machine");
         let t = text(&mut ui, &st);
         assert!(t.contains("◄ 50 MIPS ►"), "{t}");
         assert_eq!(ui.key(Key::Right, &st), Action::Speed(Some(100.0)));
@@ -314,59 +683,30 @@ mod tests {
         // Entrée et Espace ne changent rien : la vitesse reste là où les flèches l'ont mise.
         assert_eq!(ui.key(Key::Enter, &st), Action::None);
         assert_eq!(ui.key(Key::Char(' '), &st), Action::None);
-        ui.key(Key::Tab, &st);
+        go_to(&mut ui, &st, "Video");
         assert!(text(&mut ui, &st).contains("◄ no ►"));
         assert_eq!(ui.key(Key::Char(' '), &st), Action::Fullscreen);
-        ui.key(Key::TabNext, &st);
+        go_to(&mut ui, &st, "Capture");
         assert_eq!(ui.key(Key::Enter, &st), Action::Screenshot);
-        // Chiffre : accès direct ; la page d'aide liste les raccourcis.
-        ui.key(Key::Char('5'), &st);
+        // La page d'aide liste les raccourcis.
+        go_to(&mut ui, &st, "Help");
         let t = text(&mut ui, &st);
-        assert!(t.contains("Ctrl+Alt+M") && t.contains("release the mouse"), "{t}");
+        assert!(t.contains("Ctrl+Alt+M") && t.contains("release the mouse") && t.contains("revert"), "{t}");
         ui.key(Key::Char('1'), &st);
         assert!(text(&mut ui, &st).contains("Floppy A:"));
     }
 
     #[test]
     fn the_menu_letter_is_shown_in_the_help() {
-        let mut ui = Ui::new();
-        ui.key(Key::Char('5'), &st());
+        let mut ui = Ui::default();
+        go_to(&mut ui, &st(), "Help");
         assert!(text(&mut ui, &State { menu_letter: 'K', ..st() }).contains("Ctrl+Alt+K"));
-    }
-
-    #[test]
-    fn the_page_is_as_tall_as_it_needs_and_compact_in_a_tight_window() {
-        let st = st();
-        let mut ui = Ui::new();
-        let g = ui.render(&st, BIG, CELL);
-        assert_eq!((g.cols, g.rows), (tui::COLS, BODY_MIN + 7));
-        // Fenêtre où la grande grille ne tient qu'en ×1 : la compacte, plus lisible en ×2.
-        let g = ui.render(&st, (1296.0, 972.0), CELL);
-        assert_eq!(g.cols, tui::COMPACT_COLS);
-        let t = g.to_text();
-        assert!(t.contains("Floppy A:") && t.contains("Esc close") && t.lines().all(|l| l.chars().count() <= tui::COMPACT_COLS), "{t}");
-        if let Some(dir) = std::env::var_os("BARE86_TUI_PNG") {
-            std::fs::create_dir_all(&dir).unwrap();
-            for (name, win) in [("ui-big", BIG), ("ui-compact", (1296.0, 972.0))] {
-                let (w, h, px) = tui::rasterize(&ui.render(&st, win, CELL), &crate::font::Font::builtin());
-                std::fs::write(std::path::Path::new(&dir).join(format!("{name}.png")), crate::render::png(w, h, &px)).unwrap();
-            }
-        }
-        // L'explorateur prend toute la hauteur.
-        ui.key(Key::Enter, &st);
-        assert_eq!(ui.render(&st, BIG, CELL).rows, tui::ROWS);
-        ui.key(Key::Esc, &st);
-        assert_eq!(ui.render(&st, BIG, CELL).rows, BODY_MIN + 7);
-        // L'aide reste lisible en grille compacte.
-        ui.key(Key::Char('5'), &st);
-        let t = ui.render(&st, (1296.0, 972.0), CELL).to_text();
-        assert!(t.contains("release the mouse") && t.contains("captures the mouse") && t.lines().all(|l| l.chars().count() <= tui::COMPACT_COLS), "{t}");
     }
 
     #[test]
     fn quit_asks_first() {
         let st = st();
-        let mut ui = Ui::new();
+        let mut ui = Ui::default();
         assert_eq!(ui.key(Key::Char('q'), &st), Action::None);
         assert!(text(&mut ui, &st).contains("The guest program will be closed."));
         // Annuler (second bouton, ou initiale C).
@@ -378,7 +718,7 @@ mod tests {
 
     #[test]
     fn errors_show_in_the_help_line() {
-        let mut ui = Ui::new();
+        let mut ui = Ui::default();
         let st = State { message: Some("a.img: not a floppy image".into()), ..st() };
         assert!(text(&mut ui, &st).contains("a.img: not a floppy image"));
     }
@@ -386,11 +726,253 @@ mod tests {
     #[test]
     fn typed_path_is_offered_to_the_window() {
         let st = st();
-        let mut ui = Ui::new();
+        let mut ui = Ui::default();
         ui.key(Key::Char(' '), &st);
         for c in "/tmp/x.img".chars() {
             ui.key(Key::Char(c), &st);
         }
         assert_eq!(ui.key(Key::Enter, &st), Action::Floppy("/tmp/x.img".into()));
+    }
+
+    #[test]
+    fn the_page_is_as_tall_as_it_needs_and_compact_in_a_tight_window() {
+        let st = st();
+        let mut ui = Ui::default();
+        let rows = ui.render(&st, BIG, CELL).rows;
+        // Au moins BODY_MIN lignes de corps ; plus si une page a plus de réglages.
+        assert!(rows >= BODY_MIN + 7 && rows <= tui::ROWS, "{rows}");
+        // Fenêtre où la grande grille ne tient qu'en ×1 : la compacte, plus lisible en ×2.
+        let g = ui.render(&st, (1296.0, 972.0), CELL);
+        assert_eq!(g.cols, tui::COMPACT_COLS);
+        let t = g.to_text();
+        assert!(t.contains("Floppy A:") && t.contains("A apply") && t.lines().all(|l| l.chars().count() <= tui::COMPACT_COLS), "{t}");
+        if let Some(dir) = std::env::var_os("BARE86_TUI_PNG") {
+            std::fs::create_dir_all(&dir).unwrap();
+            go_to(&mut ui, &st, "Machine");
+            for (name, win) in [("ui-big", BIG), ("ui-compact", (1296.0, 972.0))] {
+                let (w, h, px) = tui::rasterize(&ui.render(&st, win, CELL), &crate::font::Font::builtin());
+                std::fs::write(Path::new(&dir).join(format!("{name}.png")), crate::render::png(w, h, &px)).unwrap();
+            }
+            go_to(&mut ui, &st, "Media");
+        }
+        // L'explorateur prend toute la hauteur.
+        ui.key(Key::Enter, &st);
+        assert_eq!(ui.render(&st, BIG, CELL).rows, tui::ROWS);
+        ui.key(Key::Esc, &st);
+        assert_eq!(ui.render(&st, BIG, CELL).rows, rows);
+        // L'aide reste lisible en grille compacte.
+        go_to(&mut ui, &st, "Help");
+        let t = ui.render(&st, (1296.0, 972.0), CELL).to_text();
+        assert!(t.contains("release the mouse") && t.lines().all(|l| l.chars().count() <= tui::COMPACT_COLS), "{t}");
+    }
+
+    // ── Réglages, relance, enregistrement ──
+
+    #[test]
+    fn rows_show_the_value_and_where_it_comes_from() {
+        let mut ui = ui_with(&["--ems", "0"], &["--sb", "pro2"], &["--mem", "32", "--no-jit", "GAME.EXE"], "bare86.conf");
+        let st = plain();
+        go_to(&mut ui, &st, "Machine");
+        let t = text(&mut ui, &st);
+        assert!(t.contains("mem") && t.contains("32") && t.contains("command line"), "{t}");
+        assert!(t.contains("ems") && t.contains("profile"), "{t}");
+        go_to(&mut ui, &st, "Sound");
+        let t = text(&mut ui, &st);
+        assert!(t.contains("pro2") && t.contains("bare86.conf"), "{t}");
+        // Un réglage inchangé n'est pas marqué.
+        assert!(!t.contains("* sb"), "{t}");
+    }
+
+    #[test]
+    fn changing_a_setting_marks_it_and_counts_it_in_the_title() {
+        let mut ui = ui_with(&[], &[], &["GAME.EXE"], "bare86.conf");
+        let st = plain();
+        go_to(&mut ui, &st, "Sound");
+        go_to_row(&mut ui, &st, "sb");
+        assert_eq!(ui.key(Key::Right, &st), Action::None);
+        let t = text(&mut ui, &st);
+        assert!(t.contains("* sb") && t.contains("16") && t.contains("1 to apply (A)") && t.contains("changed"), "{t}");
+        // Retour au défaut par Suppr.
+        ui.key(Key::Delete, &st);
+        assert!(!text(&mut ui, &st).contains("to apply"));
+        // Rétablir : tout ce qui est en attente.
+        ui.key(Key::Right, &st);
+        assert!(text(&mut ui, &st).contains("to apply"));
+        ui.key(Key::Char('r'), &st);
+        let t = text(&mut ui, &st);
+        assert!(!t.contains("to apply"), "{t}");
+        assert_eq!(ui.ctx.settings.pending(), 0);
+    }
+
+    #[test]
+    fn typed_values_are_checked() {
+        let mut ui = ui_with(&[], &[], &["GAME.EXE"], "bare86.conf");
+        let st = plain();
+        go_to(&mut ui, &st, "Machine");
+        go_to_row(&mut ui, &st, "mem");
+        ui.key(Key::Enter, &st);
+        ui.key(Key::Char('1'), &st);
+        ui.key(Key::Enter, &st);
+        // Refusé : toujours en saisie, message d'erreur dans l'aide.
+        assert!(text(&mut ui, &st).contains("between 2 and 4000"));
+        ui.key(Key::Backspace, &st);
+        for c in "48".chars() {
+            ui.key(Key::Char(c), &st);
+        }
+        ui.key(Key::Enter, &st);
+        let t = text(&mut ui, &st);
+        assert!(t.contains("48") && t.contains("1 to apply"), "{t}");
+    }
+
+    #[test]
+    fn apply_restarts_with_the_new_arguments_after_confirmation() {
+        let mut ui = ui_with(&[], &[], &["--mips", "50", "GAME.EXE", "/x"], "bare86.conf");
+        let st = State { speed: Some(50.0), ..plain() };
+        assert_eq!(ui.key(Key::Char('a'), &st), Action::None);
+        assert!(text(&mut ui, &st).contains("Nothing to apply"));
+        go_to(&mut ui, &st, "Sound");
+        go_to_row(&mut ui, &st, "gus");
+        ui.key(Key::Right, &st); // default → on
+        assert_eq!(ui.key(Key::Char('a'), &st), Action::None);
+        let t = text(&mut ui, &st);
+        assert!(t.contains("1 setting changed.") && t.contains("will be lost") && t.contains("Save+restart"), "{t}");
+        // Annuler ne relance pas.
+        assert_eq!(ui.key(Key::Char('c'), &st), Action::None);
+        ui.key(Key::Char('a'), &st);
+        assert_eq!(ui.key(Key::Enter, &st), Action::Relaunch(v(&["--mips", "50", "--gus", "GAME.EXE", "/x"])));
+    }
+
+    #[test]
+    fn live_changes_are_kept_in_the_restart() {
+        // La vitesse changée à chaud (50 → 100) suit la relance, sans être « à appliquer ».
+        let mut ui = ui_with(&[], &[], &["--mips", "50", "GAME.EXE"], "bare86.conf");
+        let st100 = State { speed: Some(100.0), ..plain() };
+        ui.sync(&st100);
+        assert_eq!(ui.ctx.settings.pending(), 0);
+        go_to(&mut ui, &st100, "Machine");
+        go_to_row(&mut ui, &st100, "mem");
+        ui.key(Key::Enter, &st100);
+        for c in "48".chars() {
+            ui.key(Key::Char(c), &st100);
+        }
+        ui.key(Key::Enter, &st100);
+        ui.key(Key::Char('a'), &st100);
+        assert_eq!(ui.key(Key::Enter, &st100), Action::Relaunch(v(&["--mips", "100", "--mem", "48", "GAME.EXE"])));
+    }
+
+    #[test]
+    fn a_setting_from_the_file_cannot_be_dropped_and_the_dialog_says_so() {
+        let mut ui = ui_with(&[], &["--vbe1"], &["GAME.EXE"], "bare86.conf");
+        let st = plain();
+        go_to(&mut ui, &st, "Video");
+        go_to_row(&mut ui, &st, "vbe1");
+        ui.key(Key::Left, &st); // yes → no
+        assert_eq!(ui.key(Key::Char('a'), &st), Action::None);
+        let t = text(&mut ui, &st);
+        assert!(t.contains("Cannot restart with these settings") && t.contains("--vbe1"), "{t}");
+        // OK referme la boîte, sans relancer.
+        assert_eq!(ui.key(Key::Enter, &st), Action::None);
+        assert!(!text(&mut ui, &st).contains("Cannot restart"));
+    }
+
+    #[test]
+    fn save_writes_only_the_modified_settings_to_the_conf() {
+        let dir = std::env::temp_dir().join(format!("bare86-ui-conf-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let conf = dir.join("bare86.conf");
+        std::fs::write(&conf, "# Doom\nmips = 50 ; rapide\nvbe1 = true\n").unwrap();
+        let mut ui = ui_with(&[], &["--mips", "50", "--vbe1"], &["GAME.EXE"], conf.to_str().unwrap());
+        let st = State { speed: Some(50.0), ..plain() };
+        ui.key(Key::Char('s'), &st);
+        assert!(text(&mut ui, &st).contains("No change to save"));
+        go_to(&mut ui, &st, "Machine");
+        go_to_row(&mut ui, &st, "ems");
+        ui.key(Key::Enter, &st);
+        ui.key(Key::Char('8'), &st);
+        ui.key(Key::Enter, &st);
+        ui.key(Key::Char('s'), &st);
+        assert!(text(&mut ui, &st).contains("Saved 1 setting to"));
+        assert_eq!(std::fs::read_to_string(&conf).unwrap(), "# Doom\nmips = 50 ; rapide\nvbe1 = true\nems = 8\n");
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn save_asks_before_creating_the_file() {
+        let dir = std::env::temp_dir().join(format!("bare86-ui-new-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let conf = dir.join("sub/bare86.conf");
+        let mut ui = ui_with(&[], &[], &["GAME.EXE"], conf.to_str().unwrap());
+        let st = plain();
+        go_to(&mut ui, &st, "Sound");
+        go_to_row(&mut ui, &st, "gus");
+        ui.key(Key::Right, &st);
+        ui.key(Key::Char('s'), &st);
+        assert!(text(&mut ui, &st).contains("Create bare86.conf") && !conf.exists());
+        // Annuler : rien n'est créé.
+        ui.key(Key::Esc, &st);
+        assert!(!conf.exists());
+        ui.key(Key::Char('s'), &st);
+        assert_eq!(ui.key(Key::Enter, &st), Action::None);
+        assert_eq!(std::fs::read_to_string(&conf).unwrap(), "gus = true\n");
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn save_and_restart_writes_then_relaunches() {
+        let dir = std::env::temp_dir().join(format!("bare86-ui-sr-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let conf = dir.join("bare86.conf");
+        std::fs::write(&conf, "").unwrap();
+        let mut ui = ui_with(&[], &[], &["GAME.EXE"], conf.to_str().unwrap());
+        let st = plain();
+        go_to(&mut ui, &st, "Network");
+        go_to_row(&mut ui, &st, "net");
+        ui.key(Key::Right, &st);
+        ui.key(Key::Char('a'), &st);
+        // L'initiale « S » du bouton « Save+restart » : enregistre, puis relance.
+        assert_eq!(ui.key(Key::Char('s'), &st), Action::Relaunch(v(&["--net", "GAME.EXE"])));
+        assert_eq!(std::fs::read_to_string(&conf).unwrap(), "net = true\n");
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn a_path_option_is_chosen_in_the_browser() {
+        let mut ui = ui_with(&[], &[], &["GAME.EXE"], "bare86.conf");
+        let st = plain();
+        go_to(&mut ui, &st, "Media");
+        go_to_row(&mut ui, &st, "mount");
+        assert_eq!(ui.key(Key::Enter, &st), Action::None);
+        assert!(text(&mut ui, &st).contains("[ select this folder ]"));
+        // Le dossier de départ est choisi tel quel.
+        assert_eq!(ui.key(Key::Enter, &st), Action::None);
+        let t = text(&mut ui, &st);
+        assert!(t.contains("1 to apply"), "{t}");
+    }
+
+    #[test]
+    fn repeatable_options_are_edited_as_one_line() {
+        let mut ui = ui_with(&[], &[], &["GAME.EXE"], "bare86.conf");
+        let st = plain();
+        go_to(&mut ui, &st, "Machine");
+        go_to_row(&mut ui, &st, "set");
+        ui.key(Key::Enter, &st);
+        for c in "A=1 | B=2".chars() {
+            ui.key(Key::Char(c), &st);
+        }
+        ui.key(Key::Enter, &st);
+        ui.key(Key::Char('a'), &st);
+        assert_eq!(ui.key(Key::Enter, &st), Action::Relaunch(v(&["--set", "A=1", "--set", "B=2", "GAME.EXE"])));
+        // Une entrée mal formée est refusée.
+        let mut ui = ui_with(&[], &[], &["GAME.EXE"], "bare86.conf");
+        go_to(&mut ui, &st, "Machine");
+        go_to_row(&mut ui, &st, "set");
+        ui.key(Key::Enter, &st);
+        for c in "AB".chars() {
+            ui.key(Key::Char(c), &st);
+        }
+        ui.key(Key::Enter, &st);
+        assert!(text(&mut ui, &st).contains("NAME=VALUE"));
     }
 }

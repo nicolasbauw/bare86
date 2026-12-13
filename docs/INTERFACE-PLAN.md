@@ -43,7 +43,7 @@ Suite de `docs/INTERFACE-CAHIER-DES-CHARGES.md` (décisions : TUI maison étendu
 - Onglets livrés en premier, tous à chaud, pour retrouver ce que fait le menu actuel : **Supports** (disquettes A:/B:, CD, éjection), **Machine** (vitesse), **Vidéo** (plein écran), **Capture** (capture d'écran), **Aide** (raccourcis).
 - Actions rendues à `sdl.rs` comme aujourd'hui (`InsertFloppy`, `InsertCd`, `Speed`…) : pas de changement du noyau.
 
-### Étape 5 — Appliquer et relancer · ~1 séance
+### Étape 5 — Appliquer et relancer · ~1 séance — **FAIT (2026-12-13), à essayer par `BARE86_UI=1 bare86 --window …` ; les onglets de l'étape 7 sont déjà générés depuis la table d'options**
 - Mémoriser les arguments d'origine au démarrage ; bouton **Appliquer** : si une option « R » est modifiée, confirmation, puis **re-exécution du processus** (`exec` de `bare86` avec les arguments recomposés par l'étape 2). Fermeture propre de la fenêtre et de la machine avant l'`exec`.
 - Boutons **Enregistrer dans bare86.conf** (voir §1) et **Rétablir**. Marque visible sur les réglages non appliqués ; pied de page « R : relance nécessaire ».
 - Cas à couvrir : `--window-auto` (la fenêtre devient explicite après relance), programme lancé par `--binfmt`, `--keys` (script : pas de relance), session sans programme (shell intégré).

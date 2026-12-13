@@ -17,6 +17,8 @@ pub struct Config {
     pub options: Vec<String>,
     pub program: Option<String>,
     pub args: Option<String>,
+    /// Fichier lu (`None` : aucun).
+    pub path: Option<PathBuf>,
 }
 
 const PATH_KEYS: &[&str] = &["mount", "program", "font", "shot", "wav", "fda", "fdb", "hda", "cdrom", "midi-out"];
@@ -34,7 +36,7 @@ pub fn load(cli: &[String]) -> Result<Config, String> {
     let Some(path) = path else { return Ok(Config::default()) };
     let text = std::fs::read_to_string(&path).map_err(|e| format!("{} : {e}", path.display()))?;
     let dir = path.parent().map(Path::to_path_buf).unwrap_or_default();
-    parse(&text, &dir).map_err(|e| format!("{} : {e}", path.display()))
+    parse(&text, &dir).map(|c| Config { path: Some(path.clone()), ..c }).map_err(|e| format!("{} : {e}", path.display()))
 }
 
 pub fn parse(text: &str, dir: &Path) -> Result<Config, String> {

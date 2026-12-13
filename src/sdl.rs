@@ -241,7 +241,7 @@ fn send_key(tx: &Sender<InputEvent>, scancode: Option<Scancode>, release: bool) 
 /// 0 si la fenêtre est fermée avant la fin du programme. `auto` : fenêtre
 /// cachée, terminal pour le texte et le clavier, jusqu'à la première image
 /// graphique (un utilitaire en mode texte ne l'ouvre jamais).
-pub fn run<F>(title: &str, mut menu_state: crate::menu::State, auto: bool, machine: F) -> Result<u8, String>
+pub fn run<F>(title: &str, mut menu_state: crate::menu::State, ui_ctx: crate::ui::Context, auto: bool, machine: F) -> Result<u8, String>
 where
     F: FnOnce(Host) -> Result<u8, String> + Send + 'static,
 {
@@ -346,6 +346,8 @@ where
     // Nouvelle interface à onglets (en cours de mise en place : BARE86_UI=1 l'essaie à la place du menu).
     let use_ui = std::env::var_os("BARE86_UI").is_some();
     let mut ui: Option<crate::ui::Ui> = None;
+    // Interface fermée : ses réglages en attente se gardent pour la prochaine ouverture.
+    let mut ui_saved: Option<crate::ui::Ui> = None;
     let text_input = video.text_input();
     let mut held: Vec<Scancode> = Vec::new();
     let mut redraw = false;
@@ -370,11 +372,23 @@ where
                         crate::menu::Action::None => {}
                         crate::menu::Action::Close => {
                             menu = None;
-                            if ui.take().is_some() {
+                            if let Some(u) = ui.take() {
+                                ui_saved = Some(u);
                                 text_input.stop(canvas.window());
                             }
                         }
                         crate::menu::Action::Quit => return Ok(0),
+                        crate::menu::Action::Relaunch(args) => {
+                            // Même programme, nouveaux arguments : le processus est remplacé (la fenêtre se ferme et se rouvre).
+                            use std::os::unix::process::CommandExt;
+                            match std::env::current_exe() {
+                                Ok(exe) => {
+                                    let e = std::process::Command::new(exe).args(&args).exec();
+                                    menu_state.message = Some(format!("restart failed: {e}"));
+                                }
+                                Err(e) => menu_state.message = Some(format!("restart failed: {e}")),
+                            }
+                        }
                         crate::menu::Action::Speed(s) => {
                             speed = s;
                             let _ = tx.send(InputEvent::Speed(speed));
@@ -437,7 +451,8 @@ where
                         Some(Shortcut::Menu) if !repeat => {
                             let was_open = menu.is_some() || ui.is_some();
                             menu = None;
-                            if ui.take().is_some() {
+                            if let Some(u) = ui.take() {
+                                ui_saved = Some(u);
                                 text_input.stop(canvas.window());
                             }
                             if !was_open {
@@ -447,7 +462,13 @@ where
                                 menu_state.message = None;
                                 if use_ui {
                                     text_input.start(canvas.window());
-                                    ui = Some(crate::ui::Ui::new());
+                                    ui = Some(match ui_saved.take() {
+                                        Some(mut u) => {
+                                            u.reopen();
+                                            u
+                                        }
+                                        None => crate::ui::Ui::new(ui_ctx.clone()),
+                                    });
                                 } else {
                                     menu = Some(crate::menu::Menu::new());
                                 }

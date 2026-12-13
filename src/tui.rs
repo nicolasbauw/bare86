@@ -338,6 +338,22 @@ fn keep_visible(top: usize, sel: usize, rows: usize) -> usize {
 
 // ───────────────────────────── Formulaire ─────────────────────────────
 
+/// Contrôle d'une saisie : `Err(message)` la refuse.
+#[derive(Clone)]
+pub struct Check(std::rc::Rc<dyn Fn(&str) -> Result<(), String>>);
+
+impl Check {
+    pub fn new(f: impl Fn(&str) -> Result<(), String> + 'static) -> Self {
+        Self(std::rc::Rc::new(f))
+    }
+}
+
+impl std::fmt::Debug for Check {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("Check")
+    }
+}
+
 /// Éditeur d'une ligne de réglage.
 #[derive(Clone, Debug)]
 pub enum Editor {
@@ -345,7 +361,7 @@ pub enum Editor {
     /// (« no », « yes ») et trois états (« default », « on », « off ») sont des cas particuliers.
     Cycle { choices: Vec<String>, sel: usize },
     /// Texte ou nombre saisi ; vide : valeur par défaut. `check` refuse une saisie (message).
-    Text { value: String, check: Option<fn(&str) -> Result<(), String>> },
+    Text { value: String, check: Option<Check> },
     /// Chemin : Entrée ouvre l'explorateur (`FormEvent::Browse`), Espace permet de le taper.
     Path { value: String, kind: PathKind },
 }
@@ -531,12 +547,12 @@ impl Form {
             Key::Enter => {
                 let text = buf.trim().to_string();
                 let check = match &self.rows[i].editor {
-                    Editor::Text { check, .. } => *check,
+                    Editor::Text { check, .. } => check.clone(),
                     _ => None,
                 };
                 // Le contrôle vaut pour un texte non vide (vide : retour au défaut).
                 let verdict = match (check, text.is_empty()) {
-                    (Some(c), false) => c(&text),
+                    (Some(c), false) => (c.0)(&text),
                     _ => Ok(()),
                 };
                 return match verdict {
@@ -906,7 +922,7 @@ mod tests {
 
     #[test]
     fn form_text_editing_validates() {
-        let mut f = Form::new(vec![Row::new("Speed", "MIPS", Editor::Text { value: String::new(), check: Some(positive) })]);
+        let mut f = Form::new(vec![Row::new("Speed", "MIPS", Editor::Text { value: String::new(), check: Some(Check::new(positive)) })]);
         assert!(!f.is_editing());
         f.key(Key::Enter);
         assert!(f.is_editing());
@@ -1092,7 +1108,7 @@ mod tests {
         let mut tabs = Tabs::new(["Games", "Media", "Machine", "Sound", "Video", "Input", "Network", "Capture", "Advanced", "Help"]);
         tabs.select(2);
         let mut form = Form::new(vec![
-            Row::new("Speed (MIPS)", "Throttle to N million instructions per second (0: full speed)", Editor::Text { value: "200".into(), check: Some(positive) }),
+            Row::new("Speed (MIPS)", "Throttle to N million instructions per second (0: full speed)", Editor::Text { value: "200".into(), check: Some(Check::new(positive)) }),
             Row::new("Memory (MB)", "Total memory in MB", Editor::Text { value: String::new(), check: None }),
             Row::new("DPMI host", "Load a DPMI host (HDPMI32 from HX) before the program", Editor::cycle(["default", "on", "off"], 1)),
             Row::new("Hard disk", "Hard disk image for C:", Editor::Path { value: "/home/user/games/doom/disk-with-a-long-name/c.img".into(), kind: PathKind::File }),

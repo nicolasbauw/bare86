@@ -55,8 +55,22 @@ impl Item {
     pub fn modified(&self) -> bool {
         self.val != self.initial
     }
+
+    /// Première valeur d'une option à valeur (vide sinon) : chemin, nombre, choix.
+    pub fn first(&self) -> String {
+        match &self.val {
+            Val::Values(v) => v.first().cloned().unwrap_or_default(),
+            _ => String::new(),
+        }
+    }
+
+    /// Valeur à l'ouverture de l'interface (celle de la ligne de commande, du fichier ou du profil).
+    pub fn initial(&self) -> &Val {
+        &self.initial
+    }
 }
 
+#[derive(Clone)]
 pub struct Settings {
     items: Vec<Item>,
 }
@@ -148,7 +162,21 @@ impl Settings {
 
     /// Une relance est nécessaire pour appliquer (au moins un réglage « R » modifié).
     pub fn needs_restart(&self) -> bool {
-        self.modified().any(|o| o.mode == options::Mode::Restart)
+        self.pending() > 0
+    }
+
+    /// Réglages « R » modifiés, pas encore appliqués.
+    pub fn pending(&self) -> usize {
+        self.modified().filter(|o| o.mode == options::Mode::Restart).count()
+    }
+
+    /// Annule les modifications des réglages « R » (celles à chaud sont déjà appliquées : elles restent).
+    pub fn revert_pending(&mut self) {
+        for (o, it) in OPTIONS.iter().zip(&mut self.items) {
+            if o.mode == options::Mode::Restart && it.modified() {
+                it.val = it.initial.clone();
+            }
+        }
     }
 
     /// Arguments de relance : `cli` est la ligne de commande d'origine (sans le nom du programme

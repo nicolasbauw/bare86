@@ -43,6 +43,8 @@ pub enum Action {
     /// Nouveau disque (ou éjection).
     Cd(Option<PathBuf>),
     Quit,
+    /// Relancer Bare86 avec ces arguments (interface : « Appliquer »).
+    Relaunch(Vec<String>),
 }
 
 /// Ce que montre le menu ; tenu à jour par la fenêtre.

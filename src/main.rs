@@ -321,6 +321,9 @@ fn main() -> ExitCode {
         eprintln!("[profile] {}: {}{run}", p.name, p.options.join(" "));
     }
     let profile_options = profile.as_ref().map(|(_, p)| p.options.clone()).unwrap_or_default();
+    // Les trois étages de réglages, pour l'interface en fenêtre (valeurs et origines, relance, enregistrement).
+    let settings = settings::Settings::from_layers(&profile_options, &conf.options, &cli_args);
+    let conf_path = conf.path.clone();
     let mut args = profile_options.into_iter().chain(conf.options.clone()).chain(cli_args);
     while let Some(a) = args.next() {
         let bench = match a.as_str() {
@@ -664,7 +667,13 @@ fn main() -> ExitCode {
             menu_letter,
             message: None,
         };
-        sdl::run("Bare86", menu, !window_now, move |mut host| {
+        // « Enregistrer » écrit dans le fichier lu, sinon dans le dossier du programme (ou le dossier courant).
+        let conf_path = conf_path.unwrap_or_else(|| {
+            let dir = opts.program.as_deref().and_then(|p| std::path::Path::new(p).parent()).filter(|d| !d.as_os_str().is_empty());
+            dir.unwrap_or(std::path::Path::new("")).join(launcher::PROFILE)
+        });
+        let ui_ctx = ui::Context { settings, cli: cli.clone(), conf_path };
+        sdl::run("Bare86", menu, ui_ctx, !window_now, move |mut host| {
             if let Some(ev) = host_keys {
                 host.input = Box::new(host::ScriptedInput(ev.into()));
             }
