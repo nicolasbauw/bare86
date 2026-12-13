@@ -2416,11 +2416,12 @@ impl<B: Backend> Pc<B> {
             let sp = cpu.linear(2, cpu.gpr[4] & 0xFFFF) as usize;
             let (ip, cs) = (mem.read_u16(sp), mem.read_u16(sp + 2));
             eprintln!(
-                "[int] {vector:02X}h AX={:04X} BX={:04X} CX={:04X} DX={:04X} ES={:04X} DI={:04X} from {cs:04X}:{ip:04X}",
+                "[int] {vector:02X}h AX={:04X} BX={:04X} CX={:04X} DX={:04X} DS={:04X} ES={:04X} DI={:04X} from {cs:04X}:{ip:04X}",
                 cpu.gpr[0] & 0xFFFF,
                 cpu.gpr[3] & 0xFFFF,
                 cpu.gpr[1] & 0xFFFF,
                 cpu.gpr[2] & 0xFFFF,
+                cpu.seg[3].selector,
                 cpu.seg[0].selector,
                 cpu.gpr[7] & 0xFFFF
             );
