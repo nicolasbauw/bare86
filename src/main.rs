@@ -54,6 +54,7 @@ mod sb16;
 mod sdl;
 mod term;
 mod throttle;
+mod tui;
 mod timer;
 mod vga;
 mod xms;

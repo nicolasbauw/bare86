@@ -32,7 +32,7 @@ Suite de `docs/INTERFACE-CAHIER-DES-CHARGES.md` (décisions : TUI maison étendu
 - Sorties : (a) les **arguments de relance** (`Vec<String>`), (b) l'édition du `bare86.conf` via `config::Document` (qui conserve commentaires et ordre ; seules les options modifiées sont écrites).
 - Tests : aller-retour `.conf`, ordre de priorité, génération d'arguments, valeurs avec espaces.
 
-### Étape 3 — Boîte à outils texte étendue (`src/tui.rs`) · ~1–2 séances
+### Étape 3 — Boîte à outils texte étendue (`src/tui.rs`) · ~1–2 séances — **FAIT (2026-12-13)**
 - Sortir de `menu.rs` les briques communes (`Screen`, `rasterize`, attributs, explorateur de fichiers `Browser`) ; **grille 80×25** au lieu de 64×20, agrandie par facteur entier, avec repli propre dans une petite fenêtre.
 - Widgets : barre d'onglets, liste défilante, case à cocher, choix dans une liste, champ numérique borné, champ texte, champ chemin (réutilise `Browser`), ligne d'aide en pied, boîte de confirmation modale.
 - Navigation : ←→ ou Ctrl+PgUp/PgDn (onglets), ↑↓ (champs), Entrée (modifier), Espace (cocher), Échap (fermer), lettre d'accès à un onglet.
