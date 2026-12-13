@@ -89,7 +89,7 @@ impl Ui {
         );
         set(
             &mut self.forms[CAPTURE],
-            vec![Row::new("Screenshot", "Enter: save bare86_NNN.png in the current directory (Ctrl+Alt+S)", Editor::cycle(["press Enter", "press Enter"], 0))],
+            vec![Row::new("Screenshot", "Enter: save bare86_NNN.png here (also Ctrl+Alt+S)", Editor::cycle(["press Enter", "press Enter"], 0))],
         );
     }
 
