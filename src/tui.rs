@@ -22,13 +22,17 @@ use crate::font::Font;
 use crate::menu::{cp437_of, PALETTE};
 use crate::options::PathKind;
 
+/// Grande grille (par défaut) et grille compacte : `choose_grid` prend la plus grande qui se lit nettement.
 pub const COLS: usize = 80;
 pub const ROWS: usize = 25;
+pub const COMPACT_COLS: usize = 64;
+pub const COMPACT_ROWS: usize = 20;
+/// Hauteur minimale d'une page : cadre, onglets, quelques lignes, aide, raccourcis.
+pub const MIN_ROWS: usize = 12;
 pub const TABS_ROW: usize = 1;
 pub const BODY_TOP: usize = 3;
-pub const BODY_ROWS: usize = 18;
-pub const HELP_ROW: usize = 22;
-pub const FOOTER_ROW: usize = 23;
+/// Lignes du corps d'une page de la grande grille (avant le premier affichage).
+const DEFAULT_BODY_ROWS: usize = ROWS - 7;
 
 /// Attributs de couleur (fond << 4 | texte), palette CGA.
 pub mod attr {
@@ -175,6 +179,20 @@ impl Grid {
         self.text(row, (self.cols - n) / 2, &text.chars().take(n).collect::<String>(), a);
     }
 
+    /// Lignes du corps de page : entre le trait sous les onglets et celui au-dessus de l'aide.
+    pub fn body_rows(&self) -> usize {
+        self.rows.saturating_sub(BODY_TOP + 4)
+    }
+
+    /// Ligne de l'aide d'une ligne, puis celle des raccourcis.
+    pub fn help_row(&self) -> usize {
+        self.rows.saturating_sub(3)
+    }
+
+    pub fn footer_row(&self) -> usize {
+        self.rows.saturating_sub(2)
+    }
+
     /// Les caractères, une ligne par rangée (tests et diagnostic).
     pub fn to_text(&self) -> String {
         self.cells.chunks(self.cols).map(|r| r.iter().map(|&(c, _)| crate::bios::cp437(c)).collect::<String>().trim_end().to_string() + "\n").collect()
@@ -187,17 +205,17 @@ pub fn chrome(g: &mut Grid, title: &str) {
     g.fill(full, b' ', attr::TEXT);
     g.frame(full, title, attr::BOX, attr::TITLE);
     g.hline(BODY_TOP - 1, attr::BOX);
-    g.hline(BODY_TOP + BODY_ROWS, attr::BOX);
+    g.hline(g.rows.saturating_sub(4), attr::BOX);
 }
 
 /// Aide d'une ligne (ligne 22).
 pub fn help(g: &mut Grid, text: &str, a: u8) {
-    g.field(HELP_ROW, 2, g.cols - 4, text, a);
+    g.field(g.help_row(), 2, g.cols - 4, text, a);
 }
 
 /// Raccourcis (ligne 23), centrés.
 pub fn footer(g: &mut Grid, text: &str) {
-    g.centered(FOOTER_ROW, text, attr::BOX);
+    g.centered(g.footer_row(), text, attr::BOX);
 }
 
 /// Pixels XRGB de la grille : (`cols` × largeur de police) × (`rows` × hauteur).
@@ -219,16 +237,22 @@ pub fn rasterize(g: &Grid, font: &Font) -> (usize, usize, Vec<u32>) {
     (w, h, px)
 }
 
-/// Facteur d'agrandissement dans une fenêtre `win` : la plus grande taille qui tient (à 2 % de marge),
-/// arrondie au quart inférieur ; entière quand la place perdue serait faible (netteté), car un facteur
-/// fractionnaire se dessine lissé. Un facteur entier seul rendait l'interface minuscule dans une fenêtre
-/// qui ne tombait pas juste (×1 là où ×1,75 tenait).
+/// Facteur d'agrandissement dans une fenêtre `win` : entier (points nets), le plus grand qui tient à
+/// 2 % de marge ; fractionnaire seulement dans une fenêtre plus petite que l'image (réduction).
 pub fn scale(win: (f32, f32), image: (usize, usize)) -> f32 {
     let fit = (win.0 * 0.98 / image.0 as f32).min(win.1 * 0.98 / image.1 as f32);
-    if fit < 1.0 {
-        return fit.max(0.1);
-    }
-    if fit - fit.floor() < 0.2 { fit.floor() } else { (fit * 4.0).floor() / 4.0 }
+    if fit < 1.0 { fit.max(0.1) } else { fit.floor() }
+}
+
+/// Grille à utiliser dans une fenêtre `win` pour des cellules de `cell` points, quand la page voudrait
+/// `wanted` lignes : la grande (80 colonnes) ou la compacte (64), selon celle qui s'affiche le plus large à
+/// un facteur entier ; la hauteur est celle que la page demande, plafonnée par la grille. Une fenêtre où la
+/// grande ne tient qu'en ×1 prend ainsi la compacte en ×2 : plus lisible, toujours nette.
+pub fn choose_grid(win: (f32, f32), cell: (usize, usize), wanted: usize) -> (usize, usize) {
+    let sized = |cols: usize, max_rows: usize| (cols, wanted.clamp(MIN_ROWS, max_rows));
+    let shown = |(c, r): (usize, usize)| scale(win, (c * cell.0, r * cell.1)) * (c * cell.0) as f32;
+    let (big, small) = (sized(COLS, ROWS), sized(COMPACT_COLS, COMPACT_ROWS));
+    if shown(small) > shown(big) { small } else { big }
 }
 
 // ───────────────────────────── Onglets ─────────────────────────────
@@ -301,6 +325,17 @@ impl Tabs {
     }
 }
 
+/// Haut de liste qui garde la ligne choisie visible (la grille a pu changer de hauteur depuis la dernière touche).
+fn keep_visible(top: usize, sel: usize, rows: usize) -> usize {
+    if sel < top {
+        sel
+    } else if rows > 0 && sel >= top + rows {
+        sel + 1 - rows
+    } else {
+        top
+    }
+}
+
 // ───────────────────────────── Formulaire ─────────────────────────────
 
 /// Éditeur d'une ligne de réglage.
@@ -366,7 +401,8 @@ pub struct Form {
     top: usize,
     /// Saisie en cours : tampon et erreur de la dernière validation.
     editing: Option<(String, Option<String>)>,
-    visible: usize,
+    /// Lignes visibles, selon la grille du dernier affichage.
+    visible: std::cell::Cell<usize>,
 }
 
 const LABEL_COL: usize = 4;
@@ -374,10 +410,12 @@ const LABEL_W: usize = 22;
 const VALUE_COL: usize = 28;
 const VALUE_W: usize = 34;
 const NOTE_COL: usize = 63;
+/// Colonnes à partir desquelles la note d'origine à droite (profil, fichier…) a sa place.
+const NOTE_MIN_COLS: usize = 80;
 
 impl Form {
     pub fn new(rows: Vec<Row>) -> Self {
-        Self { rows, sel: 0, top: 0, editing: None, visible: BODY_ROWS }
+        Self { rows, sel: 0, top: 0, editing: None, visible: std::cell::Cell::new(DEFAULT_BODY_ROWS) }
     }
 
     pub fn sel(&self) -> usize {
@@ -407,8 +445,8 @@ impl Form {
     fn scroll(&mut self) {
         if self.sel < self.top {
             self.top = self.sel;
-        } else if self.sel >= self.top + self.visible {
-            self.top = self.sel + 1 - self.visible;
+        } else if self.sel >= self.top + self.visible.get() {
+            self.top = self.sel + 1 - self.visible.get();
         }
     }
 
@@ -424,8 +462,8 @@ impl Form {
         match key {
             Key::Up => self.sel = i.saturating_sub(1),
             Key::Down => self.sel = (i + 1).min(last),
-            Key::PageUp => self.sel = i.saturating_sub(self.visible),
-            Key::PageDown => self.sel = (i + self.visible).min(last),
+            Key::PageUp => self.sel = i.saturating_sub(self.visible.get()),
+            Key::PageDown => self.sel = (i + self.visible.get()).min(last),
             Key::Home => self.sel = 0,
             Key::End => self.sel = last,
             Key::Left | Key::Right | Key::Char(' ') | Key::Enter => return self.activate(key),
@@ -523,7 +561,11 @@ impl Form {
 
     /// Dessine les lignes dans le corps de la page.
     pub fn draw(&self, g: &mut Grid) {
-        for (n, (i, row)) in self.rows.iter().enumerate().skip(self.top).take(self.visible).enumerate() {
+        let visible = g.body_rows();
+        self.visible.set(visible);
+        let value_w = if g.cols >= NOTE_MIN_COLS { VALUE_W } else { (g.cols - 2).saturating_sub(VALUE_COL) };
+        let top = keep_visible(self.top, self.sel, visible);
+        for (n, (i, row)) in self.rows.iter().enumerate().skip(top).take(visible).enumerate() {
             let y = BODY_TOP + n;
             let selected = i == self.sel;
             let base = if selected { attr::SEL } else { attr::TEXT };
@@ -543,17 +585,17 @@ impl Form {
                 (None, e) => (e.shown(), if selected { attr::SEL } else { attr::VALUE }),
             };
             // Un chemin long garde sa fin (le nom du fichier).
-            let shown = if shown.chars().count() > VALUE_W { format!("...{}", shown.chars().rev().take(VALUE_W - 3).collect::<Vec<_>>().into_iter().rev().collect::<String>()) } else { shown };
-            g.field(y, VALUE_COL, VALUE_W, &shown, a);
-            if !row.note.is_empty() {
+            let shown = if shown.chars().count() > value_w { format!("...{}", shown.chars().rev().take(value_w.saturating_sub(3)).collect::<Vec<_>>().into_iter().rev().collect::<String>()) } else { shown };
+            g.field(y, VALUE_COL, value_w, &shown, a);
+            if !row.note.is_empty() && g.cols >= NOTE_MIN_COLS {
                 g.field(y, NOTE_COL, g.cols - 2 - NOTE_COL, &row.note, if selected { attr::SEL } else { attr::DIM });
             }
         }
-        if self.top > 0 {
+        if top > 0 {
             g.put(BODY_TOP, g.cols - 2, 0x18, attr::TITLE);
         }
-        if self.top + self.visible < self.rows.len() {
-            g.put(BODY_TOP + BODY_ROWS - 1, g.cols - 2, 0x19, attr::TITLE);
+        if top + visible < self.rows.len() {
+            g.put(BODY_TOP + visible - 1, g.cols - 2, 0x19, attr::TITLE);
         }
     }
 }
@@ -638,11 +680,12 @@ pub struct FilePicker {
     entries: Vec<(String, bool)>,
     sel: usize,
     top: usize,
+    /// Lignes de liste visibles, selon la grille du dernier affichage.
+    rows: std::cell::Cell<usize>,
 }
 
 /// Première entrée du mode « dossier » : choisir le dossier affiché.
 const THIS_FOLDER: &str = "[ select this folder ]";
-const PICK_ROWS: usize = BODY_ROWS - 2;
 
 impl FilePicker {
     /// `kind` : `PathKind::Dir` ou `File` (un fichier à créer se tape, il ne se choisit pas) ; `exts` : extensions
@@ -654,7 +697,7 @@ impl FilePicker {
             .map(Path::to_path_buf)
             .or_else(|| std::env::current_dir().ok())
             .unwrap_or_else(|| PathBuf::from("/"));
-        let mut p = Self { title: title.into(), dir_only: kind == PathKind::Dir, exts: exts.iter().map(|e| e.to_ascii_lowercase()).collect(), dir: start, entries: Vec::new(), sel: 0, top: 0 };
+        let mut p = Self { title: title.into(), dir_only: kind == PathKind::Dir, exts: exts.iter().map(|e| e.to_ascii_lowercase()).collect(), dir: start, entries: Vec::new(), sel: 0, top: 0, rows: std::cell::Cell::new(DEFAULT_BODY_ROWS - 2) };
         p.load();
         let name = current.and_then(Path::file_name).map(|n| n.to_string_lossy().into_owned());
         if let Some(i) = name.and_then(|n| p.entries.iter().position(|(e, _)| *e == n)) {
@@ -704,8 +747,8 @@ impl FilePicker {
     fn scroll(&mut self) {
         if self.sel < self.top {
             self.top = self.sel;
-        } else if self.sel >= self.top + PICK_ROWS {
-            self.top = self.sel + 1 - PICK_ROWS;
+        } else if self.sel >= self.top + self.rows.get() {
+            self.top = self.sel + 1 - self.rows.get();
         }
     }
 
@@ -734,8 +777,8 @@ impl FilePicker {
             Key::Esc => return Picked::Cancelled,
             Key::Up => self.sel = self.sel.saturating_sub(1),
             Key::Down => self.sel = (self.sel + 1).min(n.saturating_sub(1)),
-            Key::PageUp => self.sel = self.sel.saturating_sub(PICK_ROWS),
-            Key::PageDown => self.sel = (self.sel + PICK_ROWS).min(n.saturating_sub(1)),
+            Key::PageUp => self.sel = self.sel.saturating_sub(self.rows.get()),
+            Key::PageDown => self.sel = (self.sel + self.rows.get()).min(n.saturating_sub(1)),
             Key::Home => self.sel = 0,
             Key::End => self.sel = n.saturating_sub(1),
             Key::Left | Key::Backspace => {
@@ -761,6 +804,8 @@ impl FilePicker {
     }
 
     pub fn draw(&self, g: &mut Grid) {
+        let list_rows = g.body_rows().saturating_sub(2);
+        self.rows.set(list_rows);
         let dir = self.dir.to_string_lossy();
         let width = g.cols - 6;
         let shown: String = if dir.chars().count() > width { format!("...{}", dir.chars().rev().take(width - 3).collect::<Vec<_>>().into_iter().rev().collect::<String>()) } else { dir.into_owned() };
@@ -769,7 +814,8 @@ impl FilePicker {
         if self.entries.is_empty() {
             g.text(BODY_TOP + 3, 3, "(nothing here)", attr::DIM);
         }
-        for (n, (i, (name, is_dir))) in self.entries.iter().enumerate().skip(self.top).take(PICK_ROWS).enumerate() {
+        let top = keep_visible(self.top, self.sel, list_rows);
+        for (n, (i, (name, is_dir))) in self.entries.iter().enumerate().skip(top).take(list_rows).enumerate() {
             let y = BODY_TOP + 2 + n;
             let a = if i == self.sel { attr::SEL } else { attr::TEXT };
             for col in 2..g.cols - 2 {
@@ -778,11 +824,11 @@ impl FilePicker {
             let text = if *is_dir { format!("{name}/") } else { name.clone() };
             g.field(y, 3, width, &text, a);
         }
-        if self.top > 0 {
+        if top > 0 {
             g.put(BODY_TOP + 2, g.cols - 2, 0x18, attr::TITLE);
         }
-        if self.top + PICK_ROWS < self.entries.len() {
-            g.put(BODY_TOP + 1 + PICK_ROWS, g.cols - 2, 0x19, attr::TITLE);
+        if top + list_rows < self.entries.len() {
+            g.put(BODY_TOP + 1 + list_rows, g.cols - 2, 0x19, attr::TITLE);
         }
     }
 }
@@ -921,7 +967,7 @@ mod tests {
         f.key(Key::End);
         assert_eq!(f.sel(), 39);
         f.key(Key::PageUp);
-        assert_eq!(f.sel(), 39 - BODY_ROWS);
+        assert_eq!(f.sel(), 39 - 18);
     }
 
     #[test]
@@ -994,16 +1040,49 @@ mod tests {
     }
 
     #[test]
-    fn scale_fills_the_window_and_stays_sharp_when_it_can() {
-        let img = (COLS * 8, ROWS * 16);
-        // Juste un peu plus grand que ×2 : entier, net.
-        assert_eq!(scale((1400.0, 900.0), img), 2.0);
-        // Entre ×1 et ×2 : le quart inférieur plutôt que ×1 (interface minuscule).
-        assert_eq!(scale((1280.0, 800.0), img), 1.75);
-        assert_eq!(scale((960.0, 720.0), img), 1.25);
+    fn scale_is_whole_and_the_grid_follows_the_window() {
+        let cell = (8, 16);
+        let big = (COLS * 8, ROWS * 16);
+        assert_eq!(scale((1400.0, 900.0), big), 2.0);
+        assert_eq!(scale((1280.0, 800.0), big), 1.0);
         // Fenêtre plus petite que l'image : réduction.
-        let k = scale((400.0, 300.0), img);
+        let k = scale((400.0, 300.0), big);
         assert!(k < 1.0 && k > 0.4, "{k}");
+        // Où la grande ne tient qu'en ×1, la compacte tient en ×2 : plus large à l'écran.
+        assert_eq!(choose_grid((1296.0, 972.0), cell, 25), (COMPACT_COLS, COMPACT_ROWS));
+        // Où la grande tient en ×2, elle l'emporte (1280 de large contre 1024 pour la compacte).
+        assert_eq!(choose_grid((1400.0, 900.0), cell, 25), (COLS, ROWS));
+        // Petite fenêtre : la grande en ×1 (640) l'emporte sur la compacte en ×1 (512).
+        assert_eq!(choose_grid((960.0, 720.0), cell, 25), (COLS, ROWS));
+        // La hauteur suit la page, dans les limites de la grille.
+        assert_eq!(choose_grid((1400.0, 900.0), cell, 17), (COLS, 17));
+        assert_eq!(choose_grid((1296.0, 972.0), cell, 30), (COMPACT_COLS, COMPACT_ROWS));
+        assert_eq!(choose_grid((1400.0, 900.0), cell, 3), (COLS, MIN_ROWS));
+    }
+
+    #[test]
+    fn a_compact_grid_lays_out_and_scrolls() {
+        let mut f = Form::new(rows(30));
+        let mut g = Grid::new(COMPACT_COLS, COMPACT_ROWS);
+        assert_eq!((g.body_rows(), g.help_row(), g.footer_row()), (13, 17, 18));
+        for _ in 0..20 {
+            f.key(Key::Down);
+        }
+        chrome(&mut g, "Bare86");
+        f.rows[20].note = "profile".into();
+        f.draw(&mut g);
+        help(&mut g, "a help line", attr::TEXT);
+        footer(&mut g, "Esc close");
+        let t = g.to_text();
+        assert!(t.contains("Option 20") && !t.contains("Option 2 ") && t.contains('↑') && t.contains("a help line") && t.contains("Esc close"), "{t}");
+        assert!(t.lines().all(|l| l.chars().count() <= COMPACT_COLS), "{t}");
+        // Le bord droit reste un cadre : aucune note ne le recouvre.
+        assert!(t.lines().skip(1).take(COMPACT_ROWS - 2).filter(|l| !l.is_empty()).all(|l| l.chars().last().is_some_and(|c| "║╢╟↑↓".contains(c))), "{t}");
+        let mut p = FilePicker::open("Title", PathKind::Dir, &[], None);
+        let mut g = Grid::new(COMPACT_COLS, COMPACT_ROWS);
+        chrome(&mut g, "Bare86");
+        p.draw(&mut g);
+        assert_eq!(p.key(Key::End), Picked::Pending);
     }
 
     /// Une page complète : onglets, formulaire, aide et pied de page ; PNG dans `BARE86_TUI_PNG` si défini

@@ -640,7 +640,8 @@ where
                 draw_menu(&mut canvas, &creator, crate::menu::rasterize(&m.render(&menu_state), &menu_font), (ww, wh))?;
             }
             if let Some(u) = &mut ui {
-                draw_menu(&mut canvas, &creator, crate::tui::rasterize(&u.render(&menu_state), &menu_font), (ww, wh))?;
+                let grid = u.render(&menu_state, (ww, wh), (menu_font.width, menu_font.height));
+                draw_menu(&mut canvas, &creator, crate::tui::rasterize(&grid, &menu_font), (ww, wh))?;
             }
             canvas.present();
         } else {

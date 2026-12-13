@@ -23,6 +23,9 @@ const VIDEO: usize = 2;
 const CAPTURE: usize = 3;
 const HELP: usize = 4;
 
+/// Lignes de corps d'une page, au moins (la page d'aide en a besoin).
+const BODY_MIN: usize = 9;
+
 const FLOPPY_EXTS: &[&str] = &["img", "ima", "vfd", "flp", "dsk"];
 const CD_EXTS: &[&str] = &["iso", "cue"];
 
@@ -70,7 +73,7 @@ impl Ui {
     /// Les lignes de chaque page, d'après l'état de la fenêtre.
     fn sync(&mut self, st: &State) {
         let speed = st.speed.map_or("unthrottled".to_string(), |m| format!("{m} MIPS"));
-        let mut floppy = Row::new("Floppy A:", "Enter: choose an image   Space: type a path   (drive A: of the guest)", Editor::Path { value: path_text(st.floppy.as_deref()), kind: PathKind::File });
+        let mut floppy = Row::new("Floppy A:", "Enter: choose an image   Space: type a path", Editor::Path { value: path_text(st.floppy.as_deref()), kind: PathKind::File });
         floppy.placeholder = "(none)".into();
         let mut cd = Row::new("CD-ROM", "Enter: choose an image (.iso, .cue)   Del: eject", Editor::Path { value: path_text(st.cd.as_deref()), kind: PathKind::File });
         cd.placeholder = if st.cd_drive { "(none)".into() } else { "(no drive: start with --cdrom)".into() };
@@ -78,7 +81,7 @@ impl Ui {
         set(&mut self.forms[MEDIA], vec![floppy, cd]);
         set(
             &mut self.forms[MACHINE],
-            vec![Row::new("Speed", "←→ change the emulated CPU speed (Ctrl+Alt+− and Ctrl+Alt++ anywhere)", stepper(&speed))],
+            vec![Row::new("Speed", "←→ change the emulated CPU speed (also Ctrl+Alt+− and +)", stepper(&speed))],
         );
         set(
             &mut self.forms[VIDEO],
@@ -86,7 +89,7 @@ impl Ui {
         );
         set(
             &mut self.forms[CAPTURE],
-            vec![Row::new("Screenshot", "Enter: save the screen as bare86_NNN.png in the current directory (Ctrl+Alt+S)", Editor::cycle(["press Enter", "press Enter"], 0))],
+            vec![Row::new("Screenshot", "Enter: save bare86_NNN.png in the current directory (Ctrl+Alt+S)", Editor::cycle(["press Enter", "press Enter"], 0))],
         );
     }
 
@@ -174,10 +177,22 @@ impl Ui {
         }
     }
 
-    /// La page, prête à être affichée par-dessus l'image.
-    pub fn render(&mut self, st: &State) -> Grid {
+    /// Lignes que la page voudrait : de quoi montrer ses lignes sans vide inutile (au moins `BODY_MIN`),
+    /// et toute la hauteur pour l'explorateur de fichiers.
+    fn wanted_rows(&self) -> usize {
+        if matches!(self.overlay, Some(Overlay::Picker(..))) {
+            return tui::ROWS;
+        }
+        let body = self.forms.iter().map(|f| f.rows.len()).max().unwrap_or(0).max(BODY_MIN);
+        body + 7
+    }
+
+    /// La page, prête à être affichée par-dessus l'image d'une fenêtre `win` : la grille (80 ou 64
+    /// colonnes, hauteur de la page) est celle qui s'y lit le mieux à un facteur entier.
+    pub fn render(&mut self, st: &State, win: (f32, f32), cell: (usize, usize)) -> Grid {
         self.sync(st);
-        let mut g = Grid::standard();
+        let (cols, rows) = tui::choose_grid(win, cell, self.wanted_rows());
+        let mut g = Grid::new(cols, rows);
         tui::chrome(&mut g, "Bare86");
         self.tabs.draw(&mut g, tui::TABS_ROW);
         let tab = self.tab();
@@ -198,7 +213,8 @@ impl Ui {
             (help, help_attr) = (m.clone(), attr::ERROR);
         }
         tui::help(&mut g, &help, help_attr);
-        tui::footer(&mut g, "↑↓ select   ←→ change   Enter choose   Tab next tab   Q quit   Esc close");
+        let keys = if g.cols >= tui::COLS { "↑↓ select   ←→ change   Enter choose   Tab next tab   Q quit   Esc close" } else { "↑↓ ←→ Enter   Tab tabs   Q quit   Esc close" };
+        tui::footer(&mut g, keys);
         if let Some(Overlay::Quit(d)) = &self.overlay {
             d.draw(&mut g);
         }
@@ -210,19 +226,19 @@ impl Ui {
         let lines: [(&str, &str); 8] = [
             (menu.as_str(), "this window"),
             ("Alt+Enter, Ctrl+Alt+F", "full screen"),
-            ("Ctrl+Alt+D", "next floppy in A: (repeated --fda)"),
-            ("Ctrl+Alt+S", "screenshot (bare86_NNN.png)"),
+            ("Ctrl+Alt+D", "next floppy in A:"),
+            ("Ctrl+Alt+S", "screenshot"),
             ("Ctrl+Alt+G, middle button", "release the mouse"),
             ("Ctrl+Alt+−  /  Ctrl+Alt++", "slower / faster"),
             ("Tab, Ctrl+PgUp/PgDn, 1-5", "change tab"),
             ("Q", "quit Bare86"),
         ];
+        let room = g.cols.saturating_sub(2);
         for (i, (k, d)) in lines.iter().enumerate() {
-            g.text(tui::BODY_TOP + i, 4, k, attr::VALUE);
-            g.text(tui::BODY_TOP + i, 32, d, attr::TEXT);
+            g.field(tui::BODY_TOP + i, 4, 27, k, attr::VALUE);
+            g.field(tui::BODY_TOP + i, 32, room.saturating_sub(32), d, attr::TEXT);
         }
-        g.text(tui::BODY_TOP + 9, 4, "A click in the window captures the mouse.", attr::DIM);
-        g.text(tui::BODY_TOP + 10, 4, "Everything here applies at once; settings that need a restart come next.", attr::DIM);
+        g.field(tui::BODY_TOP + 8, 4, room.saturating_sub(4), "A click in the window captures the mouse.", attr::DIM);
     }
 }
 
@@ -234,8 +250,12 @@ mod tests {
         State { cd_drive: true, cd: Some("/jeux/a.iso".into()), speed: Some(50.0), menu_letter: 'M', ..State::default() }
     }
 
+    /// Fenêtre où la grande grille tient en ×2.
+    const BIG: (f32, f32) = (1400.0, 900.0);
+    const CELL: (usize, usize) = (8, 16);
+
     fn text(ui: &mut Ui, st: &State) -> String {
-        ui.render(st).to_text()
+        ui.render(st, BIG, CELL).to_text()
     }
 
     #[test]
@@ -312,6 +332,35 @@ mod tests {
         let mut ui = Ui::new();
         ui.key(Key::Char('5'), &st());
         assert!(text(&mut ui, &State { menu_letter: 'K', ..st() }).contains("Ctrl+Alt+K"));
+    }
+
+    #[test]
+    fn the_page_is_as_tall_as_it_needs_and_compact_in_a_tight_window() {
+        let st = st();
+        let mut ui = Ui::new();
+        let g = ui.render(&st, BIG, CELL);
+        assert_eq!((g.cols, g.rows), (tui::COLS, BODY_MIN + 7));
+        // Fenêtre où la grande grille ne tient qu'en ×1 : la compacte, plus lisible en ×2.
+        let g = ui.render(&st, (1296.0, 972.0), CELL);
+        assert_eq!(g.cols, tui::COMPACT_COLS);
+        let t = g.to_text();
+        assert!(t.contains("Floppy A:") && t.contains("Esc close") && t.lines().all(|l| l.chars().count() <= tui::COMPACT_COLS), "{t}");
+        if let Some(dir) = std::env::var_os("BARE86_TUI_PNG") {
+            std::fs::create_dir_all(&dir).unwrap();
+            for (name, win) in [("ui-big", BIG), ("ui-compact", (1296.0, 972.0))] {
+                let (w, h, px) = tui::rasterize(&ui.render(&st, win, CELL), &crate::font::Font::builtin());
+                std::fs::write(std::path::Path::new(&dir).join(format!("{name}.png")), crate::render::png(w, h, &px)).unwrap();
+            }
+        }
+        // L'explorateur prend toute la hauteur.
+        ui.key(Key::Enter, &st);
+        assert_eq!(ui.render(&st, BIG, CELL).rows, tui::ROWS);
+        ui.key(Key::Esc, &st);
+        assert_eq!(ui.render(&st, BIG, CELL).rows, BODY_MIN + 7);
+        // L'aide reste lisible en grille compacte.
+        ui.key(Key::Char('5'), &st);
+        let t = ui.render(&st, (1296.0, 972.0), CELL).to_text();
+        assert!(t.contains("release the mouse") && t.contains("captures the mouse") && t.lines().all(|l| l.chars().count() <= tui::COMPACT_COLS), "{t}");
     }
 
     #[test]
