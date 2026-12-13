@@ -515,7 +515,8 @@ impl Form {
         match &mut self.rows[i].editor {
             Editor::Cycle { choices, sel } => {
                 let n = choices.len();
-                if n < 2 {
+                // Entrée ne change pas la valeur : seules ←→ (et Espace, pour une case) la changent.
+                if n < 2 || key == Key::Enter {
                     return FormEvent::None;
                 }
                 *sel = if key == Key::Left { (*sel + n - 1) % n } else { (*sel + 1) % n };
@@ -919,7 +920,10 @@ mod tests {
         assert_eq!(f.key(Key::Right), FormEvent::Changed(1));
         assert_eq!(f.rows[1].editor.shown(), "default");
         // Suppr : retour au défaut ; sans effet s'il y est déjà.
-        f.key(Key::Enter);
+        // Entrée ne change rien ; Espace avance, comme une case à cocher.
+        assert_eq!(f.key(Key::Enter), FormEvent::None);
+        assert_eq!(f.rows[1].editor.shown(), "default");
+        assert_eq!(f.key(Key::Char(' ')), FormEvent::Changed(1));
         assert_eq!(f.rows[1].editor.shown(), "on");
         assert_eq!(f.key(Key::Delete), FormEvent::Changed(1));
         assert_eq!(f.rows[1].editor.shown(), "default");
