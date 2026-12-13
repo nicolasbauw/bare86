@@ -36,11 +36,13 @@ pub struct Context {
     pub conf_path: PathBuf,
     /// Ouverte au démarrage sur l'onglet Launch (`--launcher`) : rien de précieux ne tourne encore.
     pub open_launch: bool,
+    /// Pourquoi le programme précédent s'est arrêté (`--launch-note`) : montré à l'ouverture de la liste.
+    pub note: Option<String>,
 }
 
 impl Default for Context {
     fn default() -> Self {
-        Self { settings: Settings::new(), cli: Vec::new(), conf_path: PathBuf::from("bare86.conf"), open_launch: false }
+        Self { settings: Settings::new(), cli: Vec::new(), conf_path: PathBuf::from("bare86.conf"), open_launch: false, note: None }
     }
 }
 
@@ -201,7 +203,13 @@ impl Ui {
         // Ouverte par `--launcher` : sur la liste. Sinon sur Media (changer de disquette ou de CD).
         tabs.select(if ctx.open_launch { 0 } else { 1 });
         let launch = Library { root: PathBuf::new(), entries: Vec::new(), list: List::new(Vec::new()), stale: true };
-        Self { tabs, pages, overlay: None, ctx, notice: None, launch, profile: None }
+        let mut ui = Self { tabs, pages, overlay: None, ctx, notice: None, launch, profile: None };
+        if let Some(note) = ui.ctx.note.take() {
+            // Le programme lancé depuis la liste s'est arrêté sur une erreur : la dire, comme le faisait l'ancien lanceur.
+            let lines: Vec<String> = note.chars().collect::<Vec<_>>().chunks(58).map(|c| c.iter().collect()).collect();
+            ui.info("The program stopped", &lines);
+        }
+        ui
     }
 
     /// Ouverture suivante : l'état des réglages se garde, pas ce qui était ouvert par-dessus.
@@ -729,7 +737,7 @@ impl Ui {
         };
         let cli = vec!["--config".to_string(), conf.to_string_lossy().into_owned(), "--window".to_string()];
         let settings = Settings::from_layers(&[], &options, &[]);
-        let saved = std::mem::replace(&mut self.ctx, Context { settings, cli, conf_path: conf, open_launch: false });
+        let saved = std::mem::replace(&mut self.ctx, Context { settings, cli, conf_path: conf, open_launch: false, note: None });
         self.profile = Some(ProfileEdit { name, saved, program });
         self.tabs.select(2);
         self.notice = Some("Profile: the tabs edit it. S saves, A runs it, X leaves".into());
@@ -955,7 +963,7 @@ impl Ui {
         g.text(tui::BODY_TOP, 3, "Folder:", attr::DIM);
         g.field(tui::BODY_TOP, 11, g.cols.saturating_sub(13), &shown, attr::VALUE);
         self.launch.list.items = self.launch.entries.iter().map(|e| e.line(g.cols.saturating_sub(8))).collect();
-        let empty = "Nothing here: game folders (with a bare86.conf), .zip demos and programs are listed. F picks a folder.";
+        let empty = "Nothing to run here. F picks a folder of games, .zip demos or programs.";
         let n = g.body_rows().saturating_sub(2);
         self.launch.list.draw(g, 2, n, empty);
         let help = match self.launch.entries.get(self.launch.list.sel()).map(|e| e.kind) {
@@ -1018,7 +1026,7 @@ mod tests {
     /// Interface lancée avec ces étages de réglages (profil, fichier, ligne de commande).
     fn ui_with(profile: &[&str], conf: &[&str], cli: &[&str], conf_path: &str) -> Ui {
         let settings = Settings::from_layers(&v(profile), &v(conf), &v(cli));
-        Ui::new(Context { settings, cli: v(cli), conf_path: conf_path.into(), open_launch: false })
+        Ui::new(Context { settings, cli: v(cli), conf_path: conf_path.into(), open_launch: false, note: None })
     }
 
     fn go_to(ui: &mut Ui, st: &State, title: &str) {
@@ -1152,6 +1160,21 @@ mod tests {
     }
 
     /// Aucune ligne d'aide (ni de pied de page) n'est tronquée dans la grande grille, quelle que soit la ligne choisie.
+    /// Le programme lancé depuis la liste s'est arrêté sur une erreur : la liste rouverte le dit, une fois.
+    #[test]
+    fn the_reopened_launch_tab_says_why_the_program_stopped() {
+        let st = st();
+        let mut ctx = Context { open_launch: true, ..Context::default() };
+        ctx.note = Some("DEMO.EXE: processor shutdown (triple fault?)".into());
+        let mut ui = Ui::new(ctx);
+        let t = text(&mut ui, &st);
+        assert!(t.contains("The program stopped") && t.contains("triple fault"), "{t}");
+        ui.key(Key::Enter, &st);
+        assert!(!text(&mut ui, &st).contains("The program stopped"));
+        ui.reopen();
+        assert!(!text(&mut ui, &st).contains("The program stopped"));
+    }
+
     #[test]
     fn no_help_line_is_cut_off_in_the_wide_grid() {
         let st = st();
@@ -1444,7 +1467,7 @@ mod tests {
     fn launch_ui(root: &Path, open_launch: bool) -> Ui {
         let cli = v(&["--launch-dir", root.to_str().unwrap()]);
         let settings = Settings::from_layers(&[], &[], &cli);
-        Ui::new(Context { settings, cli, conf_path: root.join("bare86.conf"), open_launch })
+        Ui::new(Context { settings, cli, conf_path: root.join("bare86.conf"), open_launch, note: None })
     }
 
     #[test]

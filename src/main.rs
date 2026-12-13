@@ -185,6 +185,7 @@ usage: bare86 [options] [program [arguments…]]
                  bare86.conf), zipped demos, programs; Enter runs one
   --launch-dir DIR    folder the Launch tab lists (also set in the window)
   --back-to DIR  when the program ends by itself, reopen the Launch tab of DIR
+  --launch-note T  (internal) text shown when the Launch tab reopens after an error
                  (set by the Launch tab)
   --binfmt       print the binfmt_misc rules that let Linux run DOS and
                  Win32 programs directly (./GAME.EXE), and how to install
@@ -215,6 +216,7 @@ fn main() -> ExitCode {
     let mut wav: Option<String> = None;
     let mut ui_script: Option<String> = None;
     let mut back_to: Option<String> = None;
+    let mut launch_note: Option<String> = None;
     let mut video: Option<String> = None;
     let mut stats = false;
     // `None` : HDPMI d'office pour un exécutable DJGPP sans CWSDPMI.EXE à côté (`is_djgpp`).
@@ -542,6 +544,7 @@ fn main() -> ExitCode {
                 args.next();
             }
             "--back-to" => back_to = args.next(),
+            "--launch-note" => launch_note = args.next(),
             "--mount" => match args.next() {
                 Some(d) => mount = Some(d.into()),
                 None => {
@@ -657,7 +660,7 @@ fn main() -> ExitCode {
         let dir = opts.program.as_deref().and_then(|p| std::path::Path::new(p).parent()).filter(|d| !d.as_os_str().is_empty());
         dir.unwrap_or(std::path::Path::new("")).join(library::PROFILE)
     });
-    let ui_ctx = ui::Context { settings, cli: cli.clone(), conf_path, open_launch };
+    let ui_ctx = ui::Context { settings, cli: cli.clone(), conf_path, open_launch, note: launch_note };
     // Interface pilotée par script : ni fenêtre ni machine.
     if let Some(script) = ui_script {
         let mut out = String::new();
@@ -671,6 +674,8 @@ fn main() -> ExitCode {
             }
         };
     }
+    // Nom du programme, pour dire à la liste Launch lequel s'est arrêté sur une erreur.
+    let program_name = opts.program.as_deref().map(|p| std::path::Path::new(p).file_name().map_or(p.to_string(), |n| n.to_string_lossy().into_owned()));
     let result = if window {
         let host_keys = keys;
         sdl::run("Bare86", menu, ui_ctx, !window_now, move |mut host| {
@@ -697,10 +702,14 @@ fn main() -> ExitCode {
     if let Some(dir) = back_to.filter(|_| window && !sdl::user_quit()) {
         use std::os::unix::process::CommandExt;
         if let Ok(exe) = std::env::current_exe() {
+            let mut cmd = std::process::Command::new(exe);
+            cmd.args(["--launcher", &dir]);
             if let Err(e) = &result {
                 eprintln!("error: {e}");
+                // La liste dit pourquoi le programme s'est arrêté.
+                cmd.args(["--launch-note", &format!("{}: {e}", program_name.unwrap_or_default())]);
             }
-            let e = std::process::Command::new(exe).args(["--launcher", &dir]).exec();
+            let e = cmd.exec();
             eprintln!("cannot reopen the Launch tab: {e}");
         }
     }

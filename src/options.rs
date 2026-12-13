@@ -186,7 +186,7 @@ pub const OPTIONS: &[Opt] = &[
 /// déjà en fenêtre), mesures.
 #[cfg(test)]
 pub const NOT_SETTINGS: &[&str] = &[
-    "--config", "--help", "-h", "--binfmt", "--install-runtime", "--launcher", "--back-to", "--ui-script", "--doc-options", "--window", "--window-auto", "--term", "--bench", "--throttle", "--remap",
+    "--config", "--help", "-h", "--binfmt", "--install-runtime", "--launcher", "--back-to", "--launch-note", "--ui-script", "--doc-options", "--window", "--window-auto", "--term", "--bench", "--throttle", "--remap",
 ];
 
 /// Les options de l'onglet `tab` en tableau Markdown (pour le wiki : `bare86 --doc-options`).
@@ -283,7 +283,7 @@ mod tests {
 
     #[test]
     fn value_options_agree_with_the_argument_scanner() {
-        let mut from_table: Vec<&str> = OPTIONS.iter().filter(|o| o.takes_value()).map(|o| o.name).chain(["--config", "--ui-script", "--back-to"]).collect();
+        let mut from_table: Vec<&str> = OPTIONS.iter().filter(|o| o.takes_value()).map(|o| o.name).chain(["--config", "--ui-script", "--back-to", "--launch-note"]).collect();
         from_table.sort_unstable();
         let mut known = crate::profiles::VALUE_OPTIONS.to_vec();
         known.sort_unstable();

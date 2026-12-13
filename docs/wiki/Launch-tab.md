@@ -19,8 +19,9 @@ remains it runs; if several do, a list lets you choose. An archive that holds no
 Old compression methods (implode, shrink) need `unzip`, `7z` or `bsdtar` on the system; `.lha`, `.arj`
 and `.rar` archives are not read.
 
-**Coming back.** When the program ends by itself, the list comes back. Closing the window, or quitting
-with Q, does not. Running a program from a session already in progress asks first, since that session is lost.
+**Coming back.** When the program ends by itself, the list comes back. If the program stopped on an error (a processor shutdown after a crash, for instance),
+the list says so in a box, once. Closing the window, or quitting
+with Q, does not bring the list back. Running a program from a session already in progress asks first, since that session is lost.
 
 | Key | Action |
 |---|---|

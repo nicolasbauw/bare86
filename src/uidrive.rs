@@ -132,7 +132,7 @@ mod tests {
 
     fn ctx(cli: &[&str]) -> Context {
         let cli: Vec<String> = cli.iter().map(|s| s.to_string()).collect();
-        Context { settings: Settings::from_layers(&[], &[], &cli), cli, conf_path: "bare86.conf".into(), open_launch: false }
+        Context { settings: Settings::from_layers(&[], &[], &cli), cli, conf_path: "bare86.conf".into(), open_launch: false, note: None }
     }
 
     fn run(script: &str, cli: &[&str]) -> Result<String, String> {
