@@ -1,13 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Menu de Bare86 (Ctrl+Alt+M dans la fenêtre, lettre réglable) : changement de disquette et
-//! de CD, vitesse, plein écran, capture, rappel des raccourcis. Jamais
-//! affiché sans être demandé ; l'invité continue de tourner dessous (il ne
-//! reçoit plus le clavier tant que le menu est ouvert).
-//!
-//! Indépendant de SDL : la fenêtre traduit ses touches en `Key`, exécute
-//! les `Action` rendues et affiche les pixels de `rasterize` par-dessus
-//! l'image. Rendu en mode texte façon DOS (cellules CP437, palette CGA,
-//! police intégrée).
+//! Briques communes de l'interface : `State` et `Action` échangés avec la fenêtre (voir `ui.rs`), et, pour
+//! le lanceur (`launcher.rs`) jusqu'à sa fusion dans l'interface, l'explorateur de fichiers, la grille 64×20
+//! en cellules CP437 (palette CGA, police intégrée) et sa rastérisation.
 
 use std::path::{Path, PathBuf};
 
@@ -66,18 +60,6 @@ pub struct State {
 
 pub const COLS: usize = 64;
 pub const ROWS: usize = 20;
-
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-enum Item {
-    Floppy,
-    Cd,
-    Eject,
-    Speed,
-    Fullscreen,
-    Screenshot,
-    Keys,
-    Quit,
-}
 
 /// Ce que cherche l'explorateur de fichiers.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -242,176 +224,8 @@ impl Browser {
     }
 }
 
-enum Page {
-    Main,
-    Keys,
-    Browse(Browser),
-}
-
-pub struct Menu {
-    sel: usize,
-    page: Page,
-}
-
 /// Lignes visibles de la liste de fichiers.
 const LIST_ROWS: usize = ROWS - 6;
-
-fn start_dir(current: Option<&Path>) -> PathBuf {
-    current
-        .and_then(Path::parent)
-        .filter(|p| !p.as_os_str().is_empty())
-        .map(Path::to_path_buf)
-        .or_else(|| std::env::current_dir().ok())
-        .and_then(|p| p.canonicalize().ok())
-        .unwrap_or_else(|| PathBuf::from("/"))
-}
-
-fn name_of(p: Option<&Path>) -> String {
-    p.and_then(Path::file_name).map_or("(none)".into(), |n| n.to_string_lossy().into_owned())
-}
-
-impl Default for Menu {
-    fn default() -> Self {
-        Self::new()
-    }
-}
-
-impl Menu {
-    pub fn new() -> Self {
-        Self { sel: 0, page: Page::Main }
-    }
-
-    fn items(st: &State) -> Vec<Item> {
-        let mut v = vec![Item::Floppy, Item::Cd];
-        if st.cd_drive && st.cd.is_some() {
-            v.push(Item::Eject);
-        }
-        v.extend([Item::Speed, Item::Fullscreen, Item::Screenshot, Item::Keys, Item::Quit]);
-        v
-    }
-
-    pub fn key(&mut self, key: Key, st: &State) -> Action {
-        match &mut self.page {
-            Page::Keys => {
-                if matches!(key, Key::Esc | Key::Enter | Key::Backspace) {
-                    self.page = Page::Main;
-                }
-                Action::None
-            }
-            Page::Browse(b) => match b.key(key) {
-                Browsed::Pending => Action::None,
-                Browsed::Cancelled => {
-                    self.page = Page::Main;
-                    Action::None
-                }
-                Browsed::Chosen(path) => {
-                    let target = b.target;
-                    self.page = Page::Main;
-                    match target {
-                        Target::Cd => Action::Cd(Some(path)),
-                        _ => Action::Floppy(path),
-                    }
-                }
-            },
-            Page::Main => {
-                let items = Self::items(st);
-                self.sel = self.sel.min(items.len() - 1);
-                let item = items[self.sel];
-                match key {
-                    Key::Esc => Action::Close,
-                    Key::Up => {
-                        self.sel = (self.sel + items.len() - 1) % items.len();
-                        Action::None
-                    }
-                    Key::Down => {
-                        self.sel = (self.sel + 1) % items.len();
-                        Action::None
-                    }
-                    Key::Home => {
-                        self.sel = 0;
-                        Action::None
-                    }
-                    Key::End => {
-                        self.sel = items.len() - 1;
-                        Action::None
-                    }
-                    Key::Left | Key::Right if item == Item::Speed => Action::Speed(crate::sdl::step_speed(st.speed, key == Key::Right)),
-                    Key::Enter => match item {
-                        Item::Floppy => {
-                            self.page = Page::Browse(Browser::open(Target::Floppy, start_dir(st.floppy.as_deref()), st.floppy.as_deref()));
-                            Action::None
-                        }
-                        Item::Cd if st.cd_drive => {
-                            self.page = Page::Browse(Browser::open(Target::Cd, start_dir(st.cd.as_deref()), st.cd.as_deref()));
-                            Action::None
-                        }
-                        Item::Cd => Action::None,
-                        Item::Eject => Action::Cd(None),
-                        Item::Speed => Action::Speed(crate::sdl::step_speed(st.speed, true)),
-                        Item::Fullscreen => Action::Fullscreen,
-                        Item::Screenshot => Action::Screenshot,
-                        Item::Keys => {
-                            self.page = Page::Keys;
-                            Action::None
-                        }
-                        Item::Quit => Action::Quit,
-                    },
-                    _ => Action::None,
-                }
-            }
-        }
-    }
-
-    /// Cellules (caractère CP437, attribut) de la boîte, `COLS` × `ROWS`.
-    pub fn render(&self, st: &State) -> Vec<(u8, u8)> {
-        let mut s = Screen::new();
-        match &self.page {
-            Page::Main => {
-                s.frame("Bare86");
-                let speed = st.speed.map_or("unthrottled".into(), |m| format!("{m} MIPS"));
-                for (i, item) in Self::items(st).into_iter().enumerate() {
-                    let text = match item {
-                        Item::Floppy => format!("Floppy A:         {}", name_of(st.floppy.as_deref())),
-                        Item::Cd if st.cd_drive => format!("CD-ROM            {}", name_of(st.cd.as_deref())),
-                        Item::Cd => "CD-ROM            (no drive: --cdrom option)".into(),
-                        Item::Eject => "Eject the CD".into(),
-                        Item::Speed => format!("Speed             ◄ {speed} ►"),
-                        Item::Fullscreen => format!("Full screen       {}", if st.fullscreen { "yes" } else { "no" }),
-                        Item::Screenshot => "Screenshot".into(),
-                        Item::Keys => "Keyboard shortcuts".into(),
-                        Item::Quit => "Quit Bare86".into(),
-                    };
-                    s.item(2 + i, &text, i == self.sel);
-                }
-                s.footer("↑↓ select   Enter confirm   ←→ adjust   Esc close");
-            }
-            Page::Keys => {
-                s.frame("Keyboard shortcuts");
-                let menu = format!("Ctrl+Alt+{}        this menu", st.menu_letter);
-                let lines = [
-                    menu.as_str(),
-                    "Alt+Enter         full screen (also Ctrl+Alt+F)",
-                    "Ctrl+Alt+D        next floppy (repeated --fda)",
-                    "Ctrl+Alt+S        screenshot (bare86_NNN.png)",
-                    "Ctrl+Alt+G        release the mouse (or middle button)",
-                    "Ctrl+Alt+−        slower",
-                    "Ctrl+Alt++        faster",
-                    "",
-                    "A click in the window captures the mouse.",
-                ];
-                for (i, l) in lines.iter().enumerate() {
-                    s.text(2 + i, 3, l, ATTR_TEXT);
-                }
-                s.footer("Esc back");
-            }
-            Page::Browse(b) => b.draw(&mut s),
-        }
-        if let Some(m) = &st.message {
-            s.text(ROWS - 3, 3, m, ATTR_MESSAGE);
-        }
-        s.cells
-    }
-}
 
 /// Liste plein cadre (lanceur) : titre, lignes, ligne choisie, pied ;
 /// défile pour garder la ligne choisie visible.
@@ -434,7 +248,6 @@ const ATTR_BOX: u8 = 0x1F;
 const ATTR_TEXT: u8 = 0x17;
 const ATTR_TITLE: u8 = 0x1E;
 const ATTR_SEL: u8 = 0x70;
-const ATTR_MESSAGE: u8 = 0x1C;
 
 /// CP437 d'un caractère ; lettre sans accent à défaut.
 pub(crate) fn cp437_of(c: char) -> u8 {
@@ -547,24 +360,10 @@ mod tests {
         cells.chunks(COLS).map(|r| r.iter().map(|&(c, _)| crate::bios::cp437(c)).collect::<String>() + "\n").collect()
     }
 
-    #[test]
-    fn main_page_actions() {
-        let st = State { cd_drive: true, cd: Some("/jeux/a.iso".into()), speed: Some(50.0), ..State::default() };
-        let mut m = Menu::new();
-        let t = text_of(&m.render(&st));
-        assert!(t.contains("a.iso") && t.contains("Eject the CD") && t.contains("◄ 50 MIPS ►"), "{t}");
-        // Ordre : disquette, CD, éjecter, vitesse…
-        assert_eq!(m.key(Key::Down, &st), Action::None);
-        assert_eq!(m.key(Key::Down, &st), Action::None);
-        assert_eq!(m.key(Key::Enter, &st), Action::Cd(None));
-        m.key(Key::Down, &st);
-        assert_eq!(m.key(Key::Right, &st), Action::Speed(Some(100.0)));
-        assert_eq!(m.key(Key::Up, &st), Action::None);
-        assert_eq!(m.key(Key::Esc, &st), Action::Close);
-        // Remonter depuis le haut : dernière ligne (Quitter).
-        let mut m = Menu::new();
-        m.key(Key::Up, &st);
-        assert_eq!(m.key(Key::Enter, &st), Action::Quit);
+    fn screen_of(b: &Browser) -> String {
+        let mut s = Screen::new();
+        b.draw(&mut s);
+        text_of(&s.cells)
     }
 
     #[test]
@@ -575,32 +374,26 @@ mod tests {
             std::fs::write(dir.join(f), b"").unwrap();
         }
         std::fs::write(dir.join("Jeux/c.iso"), b"").unwrap();
-        let st = State { cd_drive: true, cd: Some(dir.join("b.ISO")), ..State::default() };
-        let mut m = Menu::new();
-        m.key(Key::Down, &st);
-        m.key(Key::Enter, &st);
-        let t = text_of(&m.render(&st));
+        let base = dir.canonicalize().unwrap();
+        let mut b = Browser::open(Target::Cd, base.clone(), Some(&base.join("b.ISO")));
+        let t = screen_of(&b);
         assert!(t.contains("Jeux/") && t.contains("a.cue") && t.contains("b.ISO"), "{t}");
         assert!(!t.contains("a.bin") && !t.contains("notes.txt") && !t.contains(".cache"), "{t}");
         // « .. », Jeux/, a.cue, b.ISO : le disque en cours est présélectionné.
-        let base = dir.canonicalize().unwrap();
-        assert_eq!(m.key(Key::Enter, &st), Action::Cd(Some(base.join("b.ISO"))));
-        // De retour au menu (sur « CD-ROM ») : rouvrir, entrer dans Jeux, choisir c.iso.
-        m.key(Key::Enter, &st);
-        m.key(Key::Home, &st);
-        m.key(Key::Down, &st);
-        m.key(Key::Enter, &st);
-        m.key(Key::Down, &st);
-        assert_eq!(m.key(Key::Enter, &st), Action::Cd(Some(base.join("Jeux/c.iso"))));
-        // Retour au menu principal après le choix.
-        assert!(text_of(&m.render(&st)).contains("Quit Bare86"));
+        assert_eq!(b.key(Key::Enter), Browsed::Chosen(base.join("b.ISO")));
+        // Entrer dans Jeux, choisir c.iso.
+        let mut b = Browser::open(Target::Cd, base.clone(), None);
+        b.key(Key::Home);
+        b.key(Key::Down);
+        assert_eq!(b.key(Key::Enter), Browsed::Pending);
+        b.key(Key::Down);
+        assert_eq!(b.key(Key::Enter), Browsed::Chosen(base.join("Jeux/c.iso")));
         std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]
     fn rasterize_size_and_colours() {
-        let st = State::default();
-        let cells = Menu::new().render(&st);
+        let cells = list_page("Games", &["one".into(), "two".into()], 0, "", "Esc");
         let font = Font::builtin();
         let (w, h, px) = rasterize(&cells, &font);
         assert_eq!((w, h, px.len()), (COLS * 8, ROWS * 16, COLS * 8 * ROWS * 16));

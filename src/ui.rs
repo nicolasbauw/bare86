@@ -163,6 +163,31 @@ impl Ui {
         self.notice = None;
     }
 
+    /// Choisit l'onglet de ce titre (sans tenir compte de la casse) ; `false` s'il n'existe pas.
+    pub fn select_tab(&mut self, title: &str, st: &State) -> bool {
+        self.sync(st);
+        match self.pages.iter().position(|p| p.title.eq_ignore_ascii_case(title)) {
+            Some(i) => {
+                self.tabs.select(i);
+                true
+            }
+            None => false,
+        }
+    }
+
+    /// Place la sélection sur la ligne de cette étiquette, dans l'onglet courant ; `false` s'il n'y en a pas.
+    pub fn select_row(&mut self, label: &str, st: &State) -> bool {
+        self.sync(st);
+        let page = self.page_index();
+        match self.pages[page].form.rows.iter().position(|r| r.label.eq_ignore_ascii_case(label)) {
+            Some(i) => {
+                self.pages[page].form.select(i);
+                true
+            }
+            None => false,
+        }
+    }
+
     fn page_index(&self) -> usize {
         self.tabs.sel()
     }

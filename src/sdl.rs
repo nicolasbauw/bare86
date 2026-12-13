@@ -339,12 +339,9 @@ where
     let mut swallowed: Vec<Scancode> = Vec::new();
     let mut speed = menu_state.speed;
     let mut fullscreen = menu_state.fullscreen;
-    // Menu (Ctrl+Alt+M) : ouvert ou non, et touches enfoncées côté invité (leur
-    // relâchement lui est transmis même menu ouvert).
-    let mut menu: Option<crate::menu::Menu> = None;
+    // Interface (Ctrl+Alt+M) : ouverte ou non ; les touches enfoncées côté invité voient leur
+    // relâchement transmis même interface ouverte.
     let menu_font = crate::font::Font::builtin();
-    // Nouvelle interface à onglets (en cours de mise en place : BARE86_UI=1 l'essaie à la place du menu).
-    let use_ui = std::env::var_os("BARE86_UI").is_some();
     let mut ui: Option<crate::ui::Ui> = None;
     // Interface fermée : ses réglages en attente se gardent pour la prochaine ouverture.
     let mut ui_saved: Option<crate::ui::Ui> = None;
@@ -365,13 +362,12 @@ where
         set_title(canvas, on, speed);
     };
     set_capture(&mut canvas, false, &mut captured, speed);
-    // Action rendue par le menu ou par l'interface : exécutée ici, où sont la fenêtre et la machine.
+    // Action rendue par l'interface : exécutée ici, où sont la fenêtre et la machine.
     macro_rules! apply_action {
         ($action:expr) => {
                     match $action {
                         crate::menu::Action::None => {}
                         crate::menu::Action::Close => {
-                            menu = None;
                             if let Some(u) = ui.take() {
                                 ui_saved = Some(u);
                                 text_input.stop(canvas.window());
@@ -449,8 +445,7 @@ where
                     swallowed.push(sc);
                     match host_shortcut(layout_scancode(sc, keycode), keymod, menu_hotkey) {
                         Some(Shortcut::Menu) if !repeat => {
-                            let was_open = menu.is_some() || ui.is_some();
-                            menu = None;
+                            let was_open = ui.is_some();
                             if let Some(u) = ui.take() {
                                 ui_saved = Some(u);
                                 text_input.stop(canvas.window());
@@ -460,18 +455,14 @@ where
                                     set_capture(&mut canvas, false, &mut captured, speed);
                                 }
                                 menu_state.message = None;
-                                if use_ui {
-                                    text_input.start(canvas.window());
-                                    ui = Some(match ui_saved.take() {
-                                        Some(mut u) => {
-                                            u.reopen();
-                                            u
-                                        }
-                                        None => crate::ui::Ui::new(ui_ctx.clone()),
-                                    });
-                                } else {
-                                    menu = Some(crate::menu::Menu::new());
-                                }
+                                text_input.start(canvas.window());
+                                ui = Some(match ui_saved.take() {
+                                    Some(mut u) => {
+                                        u.reopen();
+                                        u
+                                    }
+                                    None => crate::ui::Ui::new(ui_ctx.clone()),
+                                });
                             }
                             redraw = true;
                         }
@@ -499,18 +490,6 @@ where
                         _ => {}
                     }
                 }
-                Event::KeyDown { scancode: Some(sc), .. } if menu.is_some() => {
-                    let Some(key) = menu_key(sc) else { continue };
-                    let m = menu.as_mut().expect("menu open");
-                    menu_state.speed = speed;
-                    menu_state.fullscreen = fullscreen;
-                    menu_state.message = None;
-                    redraw = true;
-                    let action = m.key(key, &menu_state);
-                    apply_action!(action);
-                    menu_state.speed = speed;
-                    menu_state.fullscreen = fullscreen;
-                }
                 Event::KeyDown { scancode: Some(sc), keymod, .. } if ui.is_some() => {
                     if let Some(key) = ui_key(sc, keymod) {
                         ui_press!(key);
@@ -521,7 +500,7 @@ where
                         ui_press!(crate::tui::Key::Char(c));
                     }
                 }
-                Event::KeyUp { scancode: Some(sc), .. } if menu.is_some() || ui.is_some() => {
+                Event::KeyUp { scancode: Some(sc), .. } if ui.is_some() => {
                     if held.contains(&sc) {
                         held.retain(|&h| h != sc);
                         send_key(&tx, Some(sc), true);
@@ -559,7 +538,7 @@ where
                     swallow_middle = false;
                 }
                 // Menu ouvert : la souris reste libre.
-                Event::MouseButtonDown { .. } | Event::MouseButtonUp { .. } | Event::MouseMotion { .. } if menu.is_some() || ui.is_some() => {}
+                Event::MouseButtonDown { .. } | Event::MouseButtonUp { .. } | Event::MouseMotion { .. } if ui.is_some() => {}
                 Event::MouseButtonDown { .. } if !captured => set_capture(&mut canvas, true, &mut captured, speed),
                 Event::MouseMotion { .. } | Event::MouseButtonDown { .. } | Event::MouseButtonUp { .. } if !captured => {}
                 Event::KeyDown { scancode, repeat, .. } => {
@@ -657,9 +636,6 @@ where
             canvas.set_draw_color(sdl3::pixels::Color::RGB(0, 0, 0));
             canvas.clear();
             canvas.copy(up, None, FRect::new((ww - dw) / 2.0, (wh - dh) / 2.0, dw, dh)).map_err(|e| e.to_string())?;
-            if let Some(m) = &menu {
-                draw_menu(&mut canvas, &creator, crate::menu::rasterize(&m.render(&menu_state), &menu_font), (ww, wh))?;
-            }
             if let Some(u) = &mut ui {
                 let grid = u.render(&menu_state, (ww, wh), (menu_font.width, menu_font.height));
                 draw_menu(&mut canvas, &creator, crate::tui::rasterize(&grid, &menu_font), (ww, wh))?;

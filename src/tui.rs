@@ -438,6 +438,12 @@ impl Form {
         self.sel
     }
 
+    /// Place la sélection sur la ligne `i` (pilotage par script).
+    pub fn select(&mut self, i: usize) {
+        self.sel = i.min(self.rows.len().saturating_sub(1));
+        self.scroll();
+    }
+
     /// Une saisie est en cours : toutes les touches lui reviennent (Échap l'abandonne).
     pub fn is_editing(&self) -> bool {
         self.editing.is_some()

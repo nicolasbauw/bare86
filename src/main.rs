@@ -56,6 +56,7 @@ mod term;
 mod throttle;
 mod tui;
 mod ui;
+mod uidrive;
 mod timer;
 mod vga;
 mod xms;
@@ -174,6 +175,10 @@ usage: bare86 [options] [program [arguments…]]
                  button) releases the mouse, Ctrl+Alt+D next floppy in A:,
                  Ctrl+Alt+- slower, Ctrl+Alt++ faster
   --menu-key L   letter of the menu shortcut (Ctrl+Alt+L, default M)
+  --ui-script S  drive the window interface from a script (S, or @FILE), with
+                 no window and no machine: keys (up enter a ...), tab:NAME,
+                 row:LABEL, text:abc, dump, png:FILE, expect:TEXT; see
+                 src/uidrive.rs. For tests and automation
   --launcher [DIR]  list the games of DIR (default: current directory),
                  each a subdirectory with a bare86.conf, run the chosen one,
                  create or edit their profiles
@@ -234,6 +239,7 @@ fn main() -> ExitCode {
     // `--window` explicite : fenêtre montrée d'emblée, même avec `--window-auto`.
     let mut window_now = false;
     let mut wav: Option<String> = None;
+    let mut ui_script: Option<String> = None;
     let mut video: Option<String> = None;
     let mut stats = false;
     // `None` : HDPMI d'office pour un exécutable DJGPP sans CWSDPMI.EXE à côté (`is_djgpp`).
@@ -518,6 +524,7 @@ fn main() -> ExitCode {
             "--term" => term = true,
             "--shot" => shot = args.next(),
             "--wav" => wav = args.next(),
+            "--ui-script" => ui_script = args.next(),
             "--video" => video = args.next(),
             "--window" => {
                 window = true;
@@ -655,24 +662,37 @@ fn main() -> ExitCode {
     // Arguments à traduire : ceux de la ligne de commande seulement.
     let program_args = if host_paths { Some(program_args) } else { None };
     let opts = RunOptions { cfg, program, mount, tail, program_args, debug, screen, shot, video, font, stats, boot, dpmi, shot_every };
+    let menu = menu::State {
+        floppy: opts.cfg.disks[0].first().cloned(),
+        floppies: opts.cfg.disks[0].clone(),
+        cd_drive: opts.cfg.cdrom.is_some(),
+        cd: opts.cfg.cdrom.clone(),
+        speed: opts.cfg.mips,
+        fullscreen,
+        menu_letter,
+        message: None,
+    };
+    // « Enregistrer » écrit dans le fichier lu, sinon dans le dossier du programme (ou le dossier courant).
+    let conf_path = conf_path.unwrap_or_else(|| {
+        let dir = opts.program.as_deref().and_then(|p| std::path::Path::new(p).parent()).filter(|d| !d.as_os_str().is_empty());
+        dir.unwrap_or(std::path::Path::new("")).join(launcher::PROFILE)
+    });
+    let ui_ctx = ui::Context { settings, cli: cli.clone(), conf_path };
+    // Interface pilotée par script : ni fenêtre ni machine.
+    if let Some(script) = ui_script {
+        let mut out = String::new();
+        let played = uidrive::load(&script).and_then(|s| uidrive::play(&s, menu, ui_ctx, &mut out));
+        print!("{out}");
+        return match played {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(e) => {
+                eprintln!("ui-script: {e}");
+                ExitCode::from(1)
+            }
+        };
+    }
     let result = if window {
         let host_keys = keys;
-        let menu = menu::State {
-            floppy: opts.cfg.disks[0].first().cloned(),
-            floppies: opts.cfg.disks[0].clone(),
-            cd_drive: opts.cfg.cdrom.is_some(),
-            cd: opts.cfg.cdrom.clone(),
-            speed: opts.cfg.mips,
-            fullscreen,
-            menu_letter,
-            message: None,
-        };
-        // « Enregistrer » écrit dans le fichier lu, sinon dans le dossier du programme (ou le dossier courant).
-        let conf_path = conf_path.unwrap_or_else(|| {
-            let dir = opts.program.as_deref().and_then(|p| std::path::Path::new(p).parent()).filter(|d| !d.as_os_str().is_empty());
-            dir.unwrap_or(std::path::Path::new("")).join(launcher::PROFILE)
-        });
-        let ui_ctx = ui::Context { settings, cli: cli.clone(), conf_path };
         sdl::run("Bare86", menu, ui_ctx, !window_now, move |mut host| {
             if let Some(ev) = host_keys {
                 host.input = Box::new(host::ScriptedInput(ev.into()));

@@ -38,12 +38,12 @@ Suite de `docs/INTERFACE-CAHIER-DES-CHARGES.md` (décisions : TUI maison étendu
 - Navigation : ←→ ou Ctrl+PgUp/PgDn (onglets), ↑↓ (champs), Entrée (modifier), Espace (cocher), Échap (fermer), lettre d'accès à un onglet.
 - Tests de logique + **captures PNG de référence** de quelques écrans (cases, onglets, boîte).
 
-### Étape 4 — Interface en fenêtre, premiers onglets · ~1–2 séances — **FAIT (2026-12-13), à essayer par `BARE86_UI=1 bare86 --window …`**
+### Étape 4 — Interface en fenêtre, premiers onglets · ~1–2 séances — **FAIT (2026-12-13)**
 - Nouveau module d'interface (`src/ui.rs`) bâti sur les étapes 1 à 3, ouvert par Ctrl+Alt+M **à la place** de l'ancien menu une fois la parité atteinte (d'ici là, activé par une option cachée pour comparer).
 - Onglets livrés en premier, tous à chaud, pour retrouver ce que fait le menu actuel : **Supports** (disquettes A:/B:, CD, éjection), **Machine** (vitesse), **Vidéo** (plein écran), **Capture** (capture d'écran), **Aide** (raccourcis).
 - Actions rendues à `sdl.rs` comme aujourd'hui (`InsertFloppy`, `InsertCd`, `Speed`…) : pas de changement du noyau.
 
-### Étape 5 — Appliquer et relancer · ~1 séance — **FAIT (2026-12-13), à essayer par `BARE86_UI=1 bare86 --window …` ; les onglets de l'étape 7 sont déjà générés depuis la table d'options**
+### Étape 5 — Appliquer et relancer · ~1 séance — **FAIT (2026-12-13) ; les onglets de l'étape 7 sont déjà générés depuis la table d'options**
 - Mémoriser les arguments d'origine au démarrage ; bouton **Appliquer** : si une option « R » est modifiée, confirmation, puis **re-exécution du processus** (`exec` de `bare86` avec les arguments recomposés par l'étape 2). Fermeture propre de la fenêtre et de la machine avant l'`exec`.
 - Boutons **Enregistrer dans bare86.conf** (voir §1) et **Rétablir**. Marque visible sur les réglages non appliqués ; pied de page « R : relance nécessaire ».
 - Cas à couvrir : `--window-auto` (la fenêtre devient explicite après relance), programme lancé par `--binfmt`, `--keys` (script : pas de relance), session sans programme (shell intégré).
@@ -51,7 +51,7 @@ Suite de `docs/INTERFACE-CAHIER-DES-CHARGES.md` (décisions : TUI maison étendu
 
 **Note pour le wiki (étape 9)** : `--gus` remplace la Sound Blaster, sauf avec `--also-sb` (trois profils seulement : `check`, `heresy`, CNT-OOC). L'onglet Sound le présente comme une seule liste « Sound card » (Sound Blaster / GUS only / GUS + Sound Blaster). Inverser le défaut de la ligne de commande demanderait un balayage de non-régression, décidé plus tard.
 
-### Étape 6 — Parité et bascule · ~½ séance
+### Étape 6 — Parité et bascule · ~½ séance — **FAIT (2026-12-13)** : l'interface est le défaut (`BARE86_UI` supprimée), `Menu` retiré de `menu.rs` (il reste `State`, `Action`, l'explorateur et `Screen` pour le lanceur, jusqu'à l'étape 8) ; pilotage par script `--ui-script` (`src/uidrive.rs`)
 - Vérifier qu'aucune fonction de `menu.rs` ne manque ; ancien menu retiré (le module reste le temps de sortir `Browser` et `Screen` si ce n'est pas déjà fait). Les raccourcis directs restent.
 
 ### Étape 7 — Onglets complets · ~2 séances

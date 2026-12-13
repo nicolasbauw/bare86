@@ -184,7 +184,7 @@ pub const OPTIONS: &[Opt] = &[
 /// actions qui impriment puis quittent, mode d'affichage (l'interface existe
 /// déjà en fenêtre), mesures.
 pub const NOT_SETTINGS: &[&str] = &[
-    "--config", "--help", "-h", "--binfmt", "--install-runtime", "--launcher", "--window", "--window-auto", "--term", "--bench", "--throttle", "--remap",
+    "--config", "--help", "-h", "--binfmt", "--install-runtime", "--launcher", "--ui-script", "--window", "--window-auto", "--term", "--bench", "--throttle", "--remap",
 ];
 
 pub fn find(name: &str) -> Option<&'static Opt> {
@@ -243,7 +243,7 @@ mod tests {
 
     #[test]
     fn value_options_agree_with_the_argument_scanner() {
-        let mut from_table: Vec<&str> = OPTIONS.iter().filter(|o| o.takes_value()).map(|o| o.name).chain(["--config"]).collect();
+        let mut from_table: Vec<&str> = OPTIONS.iter().filter(|o| o.takes_value()).map(|o| o.name).chain(["--config", "--ui-script"]).collect();
         from_table.sort_unstable();
         let mut known = crate::profiles::VALUE_OPTIONS.to_vec();
         known.sort_unstable();
