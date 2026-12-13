@@ -4,15 +4,16 @@
 `--launcher`, the tab is the first of the [window interface](The-window-interface) (Ctrl+Alt+M) and lists
 `--launch-dir`, or the current directory. `bare86` alone still starts the built-in DOS directly.
 
-The list holds three kinds of entries:
+The list holds four kinds of entries:
 
 | Entry | What it is | What **Enter** does |
 |---|---|---|
 | **game** | A subfolder with a `bare86.conf` (its profile; paths are relative to the folder) | Runs the profile, in a window |
+| **folder** | A subfolder without a profile that holds a program (a demo already unpacked) | Finds the program in it, as for an archive, and runs it. **E** makes it a game, with a profile |
 | **archive** | A `.zip`, a downloaded demo for instance | Unpacks it once into `~/.cache/bare86/archives`, finds the program in it and runs it |
 | **program** | An `.EXE`, `.COM` or `.BAT` in the folder | Runs it; its settings come from the [program profiles](Configuration-and-profiles#program-profiles) |
 
-**Which program of an archive.** The programs that the profile database knows by their fingerprint
+**Which program of an archive or folder.** The programs that the profile database knows by their fingerprint
 come first; then the executables that are not tools (setup, install, extenders, readmes). If one
 remains it runs; if several do, a list lets you choose. An archive that holds no program says so.
 Old compression methods (implode, shrink) need `unzip`, `7z` or `bsdtar` on the system; `.lha`, `.arj`

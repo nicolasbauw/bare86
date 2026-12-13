@@ -660,6 +660,12 @@ impl Ui {
                 let entry = self.launch.entries.get(self.launch.list.sel()).cloned();
                 Some(match entry {
                     Some(e) if e.kind == library::Kind::Game => self.edit_profile(e.path, e.name, None),
+                    // Un dossier de démo : son programme devient un jeu, avec un profil à modifier.
+                    Some(e) if e.kind == library::Kind::Folder => match library::plan(&e, &library::cache_dir()) {
+                        Ok(Plan::Run(args)) => self.new_game(Path::new(args.last().map_or("", String::as_str))),
+                        Ok(Plan::Pick(_)) => self.say("Several programs here: N chooses the one that gets a profile".into()),
+                        Err(e) => self.info("Cannot make a profile", &[e]),
+                    },
                     Some(_) => self.say("Only a game folder has a profile to edit (N makes one for a program)".into()),
                     None => Action::None,
                 })
@@ -955,6 +961,7 @@ impl Ui {
         let help = match self.launch.entries.get(self.launch.list.sel()).map(|e| e.kind) {
             Some(library::Kind::Game) => "Enter runs the game's profile   E edits it",
             Some(library::Kind::Archive) => "Enter unpacks the archive (once) and runs the demo found in it",
+            Some(library::Kind::Folder) => "Enter runs the program found in the folder   E makes it a game with a profile",
             Some(library::Kind::Program) => "Enter runs the program (its settings come from the profile database)",
             None => "",
         };

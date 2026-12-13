@@ -4,6 +4,7 @@
 //! - un **jeu** : un sous-dossier qui a un `bare86.conf` (son profil, chemins relatifs à ce dossier) ;
 //! - une **archive** `.zip` (une démo téléchargée, par exemple) : décompressée une fois dans le cache, puis le
 //!   programme à lancer est choisi parmi ses exécutables, de préférence ceux que la base de profils reconnaît ;
+//! - un **dossier** de démo déjà décompressée (sans profil) : le programme à lancer y est choisi comme dans une archive ;
 //! - un **programme** (`.EXE`, `.COM`, `.BAT`) posé dans le dossier.
 //!
 //! Lancer une entrée, c'est donner à `bare86` les arguments de `Plan` : le profil du jeu (`--config`), ou le
@@ -18,6 +19,7 @@ pub const PROFILE: &str = "bare86.conf";
 pub enum Kind {
     Game,
     Archive,
+    Folder,
     Program,
 }
 
@@ -36,6 +38,7 @@ impl Entry {
         let what = match self.kind {
             Kind::Game => "game",
             Kind::Archive => "archive",
+            Kind::Folder => "folder",
             Kind::Program => "program",
         };
         let name_w = width.saturating_sub(10).max(8);
@@ -56,6 +59,15 @@ fn ext(name: &str) -> String {
     Path::new(name).extension().map(|e| e.to_string_lossy().to_ascii_lowercase()).unwrap_or_default()
 }
 
+/// Le dossier contient un programme (sous-dossiers compris, jusqu'à 4 niveaux) : de quoi le proposer.
+fn has_program(dir: &Path, depth: usize) -> bool {
+    let Ok(rd) = std::fs::read_dir(dir) else { return false };
+    rd.filter_map(|e| e.ok()).any(|e| {
+        let p = e.path();
+        if p.is_dir() { depth < 4 && has_program(&p, depth + 1) } else { is_program(&e.file_name().to_string_lossy()) }
+    })
+}
+
 /// Ce que le dossier offre : jeux, archives et programmes, triés par nom (sans tenir compte de la casse).
 pub fn scan(root: &Path) -> Vec<Entry> {
     let Ok(rd) = std::fs::read_dir(root) else { return Vec::new() };
@@ -69,7 +81,10 @@ pub fn scan(root: &Path) -> Vec<Entry> {
             }
             if path.is_dir() {
                 let conf = path.join(PROFILE);
-                return conf.is_file().then_some(Entry { name, path: conf, kind: Kind::Game });
+                if conf.is_file() {
+                    return Some(Entry { name, path: conf, kind: Kind::Game });
+                }
+                return has_program(&path, 0).then_some(Entry { name, path, kind: Kind::Folder });
             }
             match ext(&name).as_str() {
                 "zip" => Some(Entry { name, path, kind: Kind::Archive }),
@@ -211,6 +226,7 @@ pub fn plan(entry: &Entry, cache: &Path) -> Result<Plan, String> {
             let programs = programs_in(&dir);
             choose(&dir, &programs, &|p| crate::profiles::lookup(p).is_some())
         }
+        Kind::Folder => choose(&entry.path, &programs_in(&entry.path), &|p| crate::profiles::lookup(p).is_some()),
     }
 }
 
@@ -269,14 +285,22 @@ mod tests {
         std::fs::create_dir_all(root.join("Doom")).unwrap();
         std::fs::write(root.join("Doom/bare86.conf"), "program = DOOM.EXE\n").unwrap();
         std::fs::create_dir_all(root.join("empty")).unwrap();
+        std::fs::create_dir_all(root.join("Smegma/data")).unwrap();
+        std::fs::write(root.join("Smegma/SMEGMA.EXE"), b"MZ").unwrap();
+        std::fs::write(root.join("Smegma/data/x.dat"), b"x").unwrap();
+        std::fs::create_dir_all(root.join("docs_only")).unwrap();
+        std::fs::write(root.join("docs_only/readme.txt"), b"x").unwrap();
         std::fs::create_dir_all(root.join(".hidden")).unwrap();
         std::fs::write(root.join(".hidden/bare86.conf"), "").unwrap();
         for f in ["b_demo.ZIP", "a.exe", "notes.txt", "c.tar"] {
             std::fs::write(root.join(f), b"x").unwrap();
         }
         let got: Vec<(String, Kind)> = scan(&root).into_iter().map(|e| (e.name, e.kind)).collect();
-        assert_eq!(got, vec![("a.exe".into(), Kind::Program), ("b_demo.ZIP".into(), Kind::Archive), ("Doom".into(), Kind::Game)]);
-        assert!(scan(&root)[2].line(40).contains("game") && scan(&root)[1].line(40).starts_with("b_demo.ZIP"));
+        assert_eq!(got, vec![("a.exe".into(), Kind::Program), ("b_demo.ZIP".into(), Kind::Archive), ("Doom".into(), Kind::Game), ("Smegma".into(), Kind::Folder)]);
+        assert!(scan(&root)[2].line(40).contains("game") && scan(&root)[3].line(40).contains("folder") && scan(&root)[1].line(40).starts_with("b_demo.ZIP"));
+        // Un dossier de démo décompressée se lance comme une archive.
+        let Plan::Run(args) = plan(&scan(&root)[3], Path::new("/nope")).unwrap() else { panic!("one program expected") };
+        assert!(args[1].ends_with("Smegma/SMEGMA.EXE"), "{args:?}");
         std::fs::remove_dir_all(&root).unwrap();
     }
 
