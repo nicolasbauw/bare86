@@ -38,6 +38,8 @@ def best_results(pc):
                 continue
             if not r.get("item") or not r.get("exe"):
                 continue
+            if str(r.get("dossier", "")).startswith("_hors"):  # rangé hors périmètre (diaporama, magazine…)
+                continue
             k = (r["item"], r.get("only"))
             kept = int(r.get("kept") or 0)
             if k not in best or kept >= best[k][0]:  # à égalité, le plus récent
@@ -101,8 +103,11 @@ def quote(w):
     return f'"{w}"' if any(c.isspace() for c in w) or not w else w
 
 
-def name_of(item, exe, profile):
+def name_of(item, exe, profile, label=""):
     parts = item.split("/")
+    if len(parts) == 1:
+        # Archive hors des CD (dossier d'un groupe, `--extra`) : le nom du dossier tient lieu de CD.
+        return f"{os.path.basename(exe)} — {item} ({label or 'hors CD'})".replace("#", "")
     cd = parts[0].replace("pcteam_cd", "PC Team ")
     party = parts[1] if len(parts) > 2 else ""
     label = f"{os.path.basename(exe)} — {parts[-1]} ({party + ', ' if party else ''}{cd})"
@@ -117,10 +122,18 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--pc", required=True, help="dossier « CD PC Team » (dos-demos/, scan*/, profiles.json)")
     ap.add_argument("--min-scenes", type=int, default=1, help="scènes minimales du meilleur essai (défaut 1)")
+    ap.add_argument("--extra", action="append", default=[], metavar="DOSSIER[=ÉTIQUETTE]",
+                    help="dossier d'archives hors de dos-demos/ (répétable) ; « Pulse » à côté de dos-demos/ est pris d'office")
     ap.add_argument("--items-out", help="fichier : un élément DOS profilé avec --gus par ligne (pour le balayage GUS seule)")
     args = ap.parse_args()
     gus_items = set()
     src = os.path.join(args.pc, "dos-demos")
+    extras = []  # (dossier, étiquette)
+    for e in args.extra:
+        d, _, label = e.partition("=")
+        extras.append((d, label or os.path.basename(d.rstrip("/"))))
+    if not extras and os.path.isdir(os.path.join(args.pc, "Pulse")):
+        extras.append((os.path.join(args.pc, "Pulse"), "Pulse"))
     profiles = json.load(open(os.path.join(args.pc, "profiles.json")))
     best = best_results(args.pc)
     entries = {}  # (taille, empreinte) -> (scènes, ligne)
@@ -131,7 +144,12 @@ def main():
             if kept >= args.min_scenes:
                 by_item.setdefault(item, []).append((only, kept, r))
         for n, (item, runs) in enumerate(sorted(by_item.items()), 1):
-            path = os.path.join(src, item)
+            path, label = os.path.join(src, item), ""
+            if not os.path.exists(path):
+                for d, lab in extras:
+                    if os.path.exists(os.path.join(d, item)):
+                        path, label = os.path.join(d, item), lab
+                        break
             if os.path.isdir(path):
                 root = path
             else:
@@ -154,7 +172,7 @@ def main():
                 cmd = command(r, shared)
                 if cmd:
                     line += " | " + " ".join(quote(w) for w in cmd)
-                line += f" # {name_of(item, r['exe'], profile)}"
+                line += f" # {name_of(item, r['exe'], profile, label)}"
                 if "--gus" in line.split(" # ")[0].split() and not only:
                     gus_items.add(item)
                 if key not in entries or kept > entries[key][0]:
