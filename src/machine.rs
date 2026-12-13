@@ -2441,6 +2441,12 @@ impl<B: Backend> Pc<B> {
                 cpu.seg[0].selector,
                 cpu.gpr[7] & 0xFFFF
             );
+            if vector == 0x21 && matches!((cpu.gpr[0] >> 8) & 0xFF, 0x3C | 0x3D | 0x41 | 0x43 | 0x4B | 0x4E | 0x56) {
+                // Nom de fichier (ASCIZ en DS:DX) des appels DOS qui en prennent un.
+                let at = (cpu.seg[3].base as usize).wrapping_add((cpu.gpr[2] & 0xFFFF) as usize);
+                let name: String = (0..80).map(|i| mem.read_u8(at + i)).take_while(|&b| b != 0).map(|b| if (32..127).contains(&b) { b as char } else { '?' }).collect();
+                eprintln!("      file: {name}");
+            }
             self.trace_vbe_info = (vector == 0x10 && (cpu.gpr[0] & 0xFFFF) == 0x4F01).then_some(());
             if vector == 0x06 {
                 // Opcode invalide : les octets de l'instruction fautive.
