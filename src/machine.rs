@@ -695,6 +695,8 @@ pub struct Pc<B: Backend = KvmVm> {
     text_ui: bool,
     /// Enregistrement vidéo (`--video`).
     video: Option<crate::video::VideoOut>,
+    /// Durée d'un rendu d'image (`frame`) : monte vite au plus grand récent, redescend lentement. `render_now` en tient compte.
+    render_cost: std::cell::Cell<Duration>,
     /// Branchement du son de la session sur l'enregistrement vidéo.
     audio_tap: crate::audio::AudioTap,
     /// Captures périodiques (`--shot-every`) : base du nom (sans `.png`),
@@ -995,6 +997,7 @@ impl<B: Backend> Pc<B> {
             text_shadow: None,
             text_ui: false,
             video: None,
+            render_cost: std::cell::Cell::new(Duration::from_micros(300)),
             audio_tap,
             shots: None,
             input_paused_until: None,
@@ -2748,6 +2751,14 @@ impl<B: Backend> Pc<B> {
 
     /// Image de l'écran : mode graphique, ou texte si une police est chargée.
     pub fn frame(&self) -> Option<(usize, usize, Vec<u32>)> {
+        let t0 = Instant::now();
+        let f = self.frame_inner();
+        let (took, cost) = (t0.elapsed(), self.render_cost.get());
+        self.render_cost.set(if took > cost { took } else { cost - (cost - took) / 16 });
+        f
+    }
+
+    fn frame_inner(&self) -> Option<(usize, usize, Vec<u32>)> {
         // Contexte OpenGL courant : son image remplace celle de la VGA.
         if let Some(g) = self.opengl.borrow_mut().as_mut()
             && let Some(f) = g.frame()
@@ -2806,7 +2817,18 @@ impl<B: Backend> Pc<B> {
         if !(PRESENT_AFTER..=PRESENT_BEFORE).contains(&self.vga.borrow().until_vblank()) {
             return false;
         }
-        late >= FRAME_PERIOD / 4 || self.next_timer_irq().is_none_or(|t| t.saturating_duration_since(now) >= RENDER_CLEAR)
+        // Passé FRAME_PERIOD / 4 de retard, plus de marge de 2 ms (horloge trop rapide pour la laisser), mais toujours
+        // celle du rendu lui-même : Sunflower en 640×480 met 0,25 ms en médiane, jusqu'à 1,2 ms, et un rendu forcé à
+        // quelques dizaines de µs d'une IRQ 0 la retardait de plus de 500 µs (une fois sur 20 environ, 2026-12-13).
+        // Au-delà d'une période de retard, le rendu a lieu quoi qu'il en soit.
+        // Une IRQ déjà levée et pas encore injectée (le programme a IF à 0, ou une fenêtre d'injection est demandée) n'est plus la
+        // « prochaine » : le rendu qui commence alors la retarde de toute sa durée (mesuré le 2026-12-13 : les 100 retards d'IRQ 0
+        // de 40 s de Sunflower en enregistrement avaient leur échéance avant le début d'un rendu ; 3 à 7 après ce correctif).
+        if late < FRAME_PERIOD && self.pic.borrow().pending().is_some() {
+            return false;
+        }
+        let clear = if late >= FRAME_PERIOD { Duration::ZERO } else if late >= FRAME_PERIOD / 4 { self.render_cost.get() * 3 / 2 + Duration::from_micros(50) } else { RENDER_CLEAR };
+        self.next_timer_irq().is_none_or(|t| t.saturating_duration_since(now) >= clear)
     }
 
     /// Image envoyée à l'affichage de l'hôte, à 70 Hz.
