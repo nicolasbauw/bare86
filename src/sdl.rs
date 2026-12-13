@@ -104,7 +104,13 @@ impl InputSource for ChannelInput {
         self.0.try_recv().ok()
     }
     fn wait(&mut self) -> Option<InputEvent> {
-        self.0.recv().ok()
+        // Attente bornée : sans événement, rend `Wait(0)` pour que l'appelant (invite du shell)
+        // redessine quand même, sinon le curseur ne clignote que si la souris bouge.
+        match self.0.recv_timeout(Duration::from_millis(100)) {
+            Ok(ev) => Some(ev),
+            Err(std::sync::mpsc::RecvTimeoutError::Timeout) => Some(InputEvent::Wait(0)),
+            Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => None,
+        }
     }
 }
 
