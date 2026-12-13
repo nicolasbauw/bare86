@@ -47,6 +47,14 @@ const LIVE: &[&str] = &["--fda", "--cdrom", "--mips", "--fullscreen"];
 /// Options réunies dans la ligne « Sound card » (une seule liste au lieu de `--gus` et `--also-sb`).
 const FOLDED: &[&str] = &["--gus", "--also-sb"];
 
+/// Valeurs proposées pour une option hexadécimale réglée aux flèches (les cavaliers d'une vraie GUS).
+fn presets(opt: &Opt) -> Option<&'static [&'static str]> {
+    match opt.name {
+        "--gus-base" => Some(&["210", "220", "230", "240", "250", "260"]),
+        _ => None,
+    }
+}
+
 const CARDS: [&str; 3] = ["Sound Blaster", "GUS only", "GUS + Sound Blaster"];
 
 /// Lignes de corps d'une page, au moins (la page d'aide en a besoin).
@@ -218,6 +226,17 @@ impl Ui {
                 let sel = list.iter().position(|c| *c == it.first()).map_or(0, |i| i + 1);
                 Editor::Cycle { choices, sel }
             }
+            Kind::Hex { .. } if presets(opt).is_some() => {
+                let mut choices = vec![default_text.clone()];
+                choices.extend(presets(opt).unwrap_or_default().iter().map(|s| s.to_string()));
+                // Une valeur hors liste (posée dans le fichier) reste visible et choisissable.
+                let cur = it.first();
+                if !cur.is_empty() && !choices.contains(&cur) {
+                    choices.push(cur.clone());
+                }
+                let sel = choices.iter().skip(1).position(|c| *c == cur).map_or(0, |i| i + 1);
+                Editor::Cycle { choices, sel }
+            }
             Kind::Path(PathKind::Output) | Kind::Number { .. } | Kind::Hex { .. } | Kind::Text => {
                 let value = match &it.val {
                     Val::Values(v) => v.join(LIST_SEP),
@@ -329,7 +348,7 @@ impl Ui {
                 (2, Some(_)) => Val::Off,
                 _ => Val::Default,
             },
-            (Editor::Cycle { choices, sel }, Kind::Choice(_)) if *sel > 0 => Val::Values(vec![choices[*sel].clone()]),
+            (Editor::Cycle { choices, sel }, Kind::Choice(_) | Kind::Hex { .. }) if *sel > 0 => Val::Values(vec![choices[*sel].clone()]),
             (Editor::Text { value, .. } | Editor::Path { value, .. }, _) if !value.trim().is_empty() => {
                 if opt.repeat {
                     Val::Values(value.split(LIST_SEP.trim()).map(|x| x.trim().to_string()).filter(|x| !x.is_empty()).collect())
@@ -1019,6 +1038,26 @@ mod tests {
         ui.key(Key::Left, &st);
         ui.key(Key::Char('a'), &st);
         assert_eq!(ui.key(Key::Enter, &st), Action::Relaunch(v(&["--no-gus", "GAME.EXE"])));
+    }
+
+    #[test]
+    fn gus_base_is_picked_with_the_arrows() {
+        let mut ui = ui_with(&[], &[], &["GAME.EXE"], "bare86.conf");
+        let st = plain();
+        go_to(&mut ui, &st, "Sound");
+        go_to_row(&mut ui, &st, "gus-base");
+        let t = text(&mut ui, &st);
+        assert!(t.contains("default (240)"), "{t}");
+        ui.key(Key::Right, &st); // 210
+        ui.key(Key::Right, &st); // 220
+        assert!(text(&mut ui, &st).contains("◄ 220 ►"));
+        ui.key(Key::Char('a'), &st);
+        assert_eq!(ui.key(Key::Enter, &st), Action::Relaunch(v(&["--gus-base", "220", "GAME.EXE"])));
+        // Une valeur du fichier hors liste reste choisissable.
+        let mut ui = ui_with(&[], &["--gus-base", "2A0"], &["GAME.EXE"], "bare86.conf");
+        go_to(&mut ui, &st, "Sound");
+        go_to_row(&mut ui, &st, "gus-base");
+        assert!(text(&mut ui, &st).contains("◄ 2A0 ►"));
     }
 
     #[test]
