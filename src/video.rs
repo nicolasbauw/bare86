@@ -85,7 +85,14 @@ impl Profile {
             Self::Youtube4k => vec!["-c:v", "libx264", "-preset", "fast", "-crf", "18", "-bf", "2", "-g", &gop, "-c:a", "aac", "-b:a", "320k"],
             Self::Lossless => vec!["-c:v", "ffv1", "-level", "3", "-coder", "1", "-context", "1", "-g", "1", "-slicecrc", "1", "-pix_fmt", "bgr0", "-c:a", "flac"],
         };
-        v.into_iter().map(String::from).collect()
+        let mut v: Vec<String> = v.into_iter().map(String::from).collect();
+        // Mesures (étape 5 du plan) : BARE86_VIDEO_PRESET=veryfast|fast|medium|slow remplace le préréglage x264 du profil.
+        if let Some(p) = std::env::var_os("BARE86_VIDEO_PRESET").and_then(|p| p.into_string().ok())
+            && let Some(i) = v.iter().position(|a| a == "-preset")
+        {
+            v[i + 1] = p;
+        }
+        v
     }
 
     /// Le profil de comparaison garde la conversion de couleur par défaut de ffmpeg (inchangée depuis le début : `tools/compare.py`) ;
