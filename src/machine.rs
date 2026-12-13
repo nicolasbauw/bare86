@@ -695,6 +695,8 @@ pub struct Pc<B: Backend = KvmVm> {
     text_ui: bool,
     /// Enregistrement vidéo (`--video`).
     video: Option<crate::video::VideoOut>,
+    /// Branchement du son de la session sur l'enregistrement vidéo.
+    audio_tap: crate::audio::AudioTap,
     /// Captures périodiques (`--shot-every`) : base du nom (sans `.png`),
     /// période, prochaine échéance.
     shots: Option<(String, Duration, Instant)>,
@@ -791,7 +793,9 @@ impl Pc<KvmVm> {
 
 impl<B: Backend> Pc<B> {
     pub fn with_backend(vm: B, cfg: &Config, mut host: Host) -> Result<Self> {
-        let mixer = crate::audio::Mixer::new(std::mem::replace(&mut host.audio, Box::new(crate::host::NullAudio::default())), cfg.opl);
+        let audio_tap = crate::audio::AudioTap::default();
+        let sink = crate::audio::TeeSink { inner: std::mem::replace(&mut host.audio, Box::new(crate::host::NullAudio::default())), tap: audio_tap.clone() };
+        let mixer = crate::audio::Mixer::new(Box::new(sink), cfg.opl);
         let vga = Rc::new(RefCell::new(Vga::new()?));
         let mut bios = Bios::new(cfg.extended_kb, vga.clone());
         bios.vbe2 = cfg.vbe2;
@@ -991,6 +995,7 @@ impl<B: Backend> Pc<B> {
             text_shadow: None,
             text_ui: false,
             video: None,
+            audio_tap,
             shots: None,
             input_paused_until: None,
             until_text: None,
@@ -2766,8 +2771,8 @@ impl<B: Backend> Pc<B> {
     }
 
     /// Enregistre la session en vidéo (`--video`).
-    pub fn record_video(&mut self, path: &str) -> std::result::Result<(), String> {
-        self.video = Some(crate::video::VideoOut::start(path)?);
+    pub fn record_video(&mut self, settings: &crate::video::Settings) -> std::result::Result<(), String> {
+        self.video = Some(crate::video::VideoOut::start(settings, &self.audio_tap)?);
         Ok(())
     }
 

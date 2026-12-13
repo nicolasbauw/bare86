@@ -170,7 +170,10 @@ pub const OPTIONS: &[Opt] = &[
     opt("--shot", Path(Output), Tab::Capture, Restart, "none", "Screenshot when the program ends (.png)", "s.png"),
     opt("--shot-every", Number { min: 0.001, max: 86_400.0 }, Tab::Capture, Restart, "off", "With --shot: also a screenshot every S seconds", "5"),
     opt("--wav", Path(Output), Tab::Capture, Restart, "none", "Record the sound to a file (without a window)", "s.wav"),
-    opt("--video", Path(Output), Tab::Capture, Restart, "none", "Record the screen at 70 frames per second (needs ffmpeg)", "v.mkv"),
+    opt("--video", Path(Output), Tab::Capture, Restart, "none", "Record the screen and sound to a video file (needs ffmpeg)", "v.mkv"),
+    opt("--video-profile", Choice(&["debug", "standard", "youtube-1080", "youtube-1440", "youtube-4k", "lossless"]), Tab::Capture, Restart, "debug", "Video size and quality: debug, youtube-4k, lossless", ""),
+    opt("--video-fps", Choice(&["70", "60", "30"]), Tab::Capture, Restart, "70", "Video frames per second (70: the speed of VGA 320x200)", ""),
+    opt("--video-scale", Choice(&["sharp", "smooth"]), Tab::Capture, Restart, "sharp", "Video enlargement: sharp whole pixels, or smooth (bicubic)", ""),
     opt("--screen", Flag, Tab::Capture, Restart, "off", "Print the text screen when the program ends", ""),
     opt("--stats", Flag, Tab::Capture, Restart, "off", "Machine counters at the end (exits, emulated VRAM…)", ""),
     // — Advanced —

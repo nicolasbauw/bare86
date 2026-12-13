@@ -59,7 +59,10 @@ The same options, grouped by tab of the window interface and with the values the
 | `--screen` | Print the text screen when the program ends |
 | `--shot F.png` | Screenshot when the program ends |
 | `--wav F.wav` | Record the sound to a file (without a window) |
-| `--video F.mkv` | Record the screen at 70 frames per second, 640×480, through `ffmpeg` (to compare with a reference with `tools/compare.py`) |
+| `--video F.mkv` | Record the screen and the sound through `ffmpeg`. By default 70 frames per second at 640×480 (to compare with a reference with `tools/compare.py`); the options below choose a size and a quality for videos to publish |
+| `--video-profile P` | `debug` (default, 640×480, the fastest x264), `standard` (1440×1080), `youtube-1080`, `youtube-1440` (1920×1440), `youtube-4k` (2880×2160, the 4:3 size that YouTube sorts as 2160p), or `lossless` (FFV1 and FLAC). Key frame every 2 s, BT.709 colours, AAC audio for the publishing profiles |
+| `--video-fps N` | `70` (default: the speed of the VGA 320×200 modes), `60` or `30` |
+| `--video-scale S` | `sharp` (default: whole pixels, neighbour enlargement) or `smooth` (bicubic) |
 
 **Scripting and diagnostics**
 

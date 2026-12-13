@@ -323,6 +323,38 @@ impl Drop for WavSink {
     }
 }
 
+/// Copie du son vers l'enregistrement vidéo (`--video`), branchable à tout moment.
+#[derive(Clone, Default)]
+pub struct AudioTap(std::sync::Arc<std::sync::Mutex<Option<Sender<(Instant, Vec<i16>)>>>>);
+
+impl AudioTap {
+    pub fn set(&self, tx: Option<Sender<(Instant, Vec<i16>)>>) {
+        if let Ok(mut g) = self.0.lock() {
+            *g = tx;
+        }
+    }
+}
+
+/// Sortie réelle (fenêtre, WAV…) doublée d'une copie pour l'enregistrement vidéo.
+pub struct TeeSink {
+    pub inner: Box<dyn AudioSink + Send>,
+    pub tap: AudioTap,
+}
+
+impl AudioSink for TeeSink {
+    fn sample_rate(&self) -> u32 {
+        self.inner.sample_rate()
+    }
+    fn push(&mut self, samples: &[i16]) {
+        if let Ok(g) = self.tap.0.try_lock()
+            && let Some(tx) = g.as_ref()
+        {
+            let _ = tx.send((Instant::now(), samples.to_vec()));
+        }
+        self.inner.push(samples);
+    }
+}
+
 /// File partagée avec le thread de la fenêtre, qui la verse dans le flux SDL.
 pub struct QueueSink(pub std::sync::Arc<std::sync::Mutex<std::collections::VecDeque<i16>>>);
 

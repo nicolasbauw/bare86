@@ -139,8 +139,13 @@ usage: bare86 [options] [program [arguments…]]
   --shot-every S with --shot F.png: also F-SSSS.png every S seconds
                  (SSSS: seconds since the start), for unattended surveys
   --wav F.wav    record the sound to a file (without a window)
-  --video F.mkv  record the screen at 70 frames per second, 640×480 (needs
-                 ffmpeg), for comparisons with a reference (tools/compare.py)
+  --video F.mkv  record the screen and the sound (needs ffmpeg); 70 frames per
+                 second, 640×480, for comparisons with a reference
+                 (tools/compare.py), unless a profile says otherwise
+  --video-profile P  debug (default), standard, youtube-1080, youtube-1440,
+                 youtube-4k (2880×2160) or lossless: size, codec and quality
+  --video-fps N  70 (default, the speed of VGA 320×200), 60 or 30
+  --video-scale S  sharp (default: whole pixels) or smooth (bicubic)
   --window       SDL3 window (vCPU on its own thread)
   --window-auto  window shown at the first graphics mode (VGA, VESA, Glide,
                  OpenGL) or at the first text screen the program draws
@@ -218,6 +223,9 @@ fn main() -> ExitCode {
     let mut back_to: Option<String> = None;
     let mut launch_note: Option<String> = None;
     let mut video: Option<String> = None;
+    let mut video_profile = video::Profile::Debug;
+    let mut video_fps = 70u32;
+    let mut video_smooth = false;
     let mut stats = false;
     // `None` : HDPMI d'office pour un exécutable DJGPP sans CWSDPMI.EXE à côté (`is_djgpp`).
     let mut dpmi: Option<bool> = None;
@@ -504,6 +512,28 @@ fn main() -> ExitCode {
             "--wav" => wav = args.next(),
             "--ui-script" => ui_script = args.next(),
             "--video" => video = args.next(),
+            "--video-profile" => match args.next().as_deref().and_then(video::Profile::parse) {
+                Some(p) => video_profile = p,
+                None => {
+                    eprintln!("--video-profile: {} expected", video::PROFILE_NAMES.join(", "));
+                    return ExitCode::from(2);
+                }
+            },
+            "--video-fps" => match args.next().as_deref() {
+                Some(v) if video::FPS_CHOICES.contains(&v) => video_fps = v.parse().unwrap_or(70),
+                _ => {
+                    eprintln!("--video-fps: {} expected", video::FPS_CHOICES.join(", "));
+                    return ExitCode::from(2);
+                }
+            },
+            "--video-scale" => match args.next().as_deref() {
+                Some("sharp") => video_smooth = false,
+                Some("smooth") => video_smooth = true,
+                _ => {
+                    eprintln!("--video-scale: sharp or smooth expected");
+                    return ExitCode::from(2);
+                }
+            },
             "--window" => {
                 window = true;
                 window_now = true;
@@ -644,6 +674,7 @@ fn main() -> ExitCode {
     }
     // Arguments à traduire : ceux de la ligne de commande seulement.
     let program_args = if host_paths { Some(program_args) } else { None };
+    let video = video.map(|path| video::Settings { path, profile: video_profile, fps: video_fps, smooth: video_smooth });
     let opts = RunOptions { cfg, program, mount, tail, program_args, debug, screen, shot, video, font, stats, boot, dpmi, shot_every };
     let menu = menu::State {
         floppy: opts.cfg.disks[0].first().cloned(),
@@ -738,7 +769,7 @@ struct RunOptions {
     /// Hôte DPMI de HX (HDPMI32) chargé en résident avant le programme (`None` : selon `is_djgpp`).
     dpmi: Option<bool>,
     shot: Option<String>,
-    video: Option<String>,
+    video: Option<video::Settings>,
     font: Option<std::path::PathBuf>,
     stats: bool,
     boot: bool,

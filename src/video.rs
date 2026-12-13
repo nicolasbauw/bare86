@@ -1,10 +1,19 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Enregistrement vidéo de la session (`--video F.mkv`), pour comparer avec
-//! une référence (`tools/compare.py`) : une image toutes les 1/70 s de temps
-//! réel, la dernière répétée si la machine n'en a pas rendu de nouvelle,
-//! toujours en 640×480 (mise à l'échelle au plus proche), encodée par
-//! `ffmpeg` (x264, sans perte visible). La cadence fixe permet de compter les
-//! images distinctes par seconde, c'est-à-dire la fluidité réelle.
+//! Enregistrement vidéo de la session (`--video F.mkv`) : une image toutes les
+//! 1/70 s de temps réel (ou 1/60, 1/30), la dernière répétée si la machine
+//! n'en a pas rendu de nouvelle, encodée par `ffmpeg` avec le son de la
+//! session. La cadence fixe permet de compter les images distinctes par
+//! seconde, c'est-à-dire la fluidité réelle (`tools/compare.py`).
+//!
+//! Le profil (`--video-profile`) règle la taille de l'image, le codec et la
+//! qualité : `debug` (640×480, x264 le plus rapide : comparaisons), les
+//! profils de publication (1080, 1440, 4K en 4:3, x264 plus lent) et `lossless`
+//! (FFV1 et FLAC). Bare86 met l'image à l'échelle au plus proche vers une
+//! petite toile (`Profile::canvas`) ; ffmpeg l'agrandit ensuite d'un facteur
+//! entier (pixels nets) ou, avec `--video-scale smooth`, en bicubique.
+//! Le son arrive par un tube nommé : les échantillons sont complétés par du
+//! silence quand le mixeur a sauté du temps, pour que l'image et le son
+//! restent calés sur l'horloge réelle.
 //!
 //! Mise à l'échelle et écriture vers ffmpeg (≈ 86 Mo/s) dans un thread à
 //! part : faites dans le thread du vCPU, elles retardaient l'IRQ du
@@ -13,13 +22,100 @@
 
 use std::io::Write;
 use std::process::{Child, Command, Stdio};
-use std::sync::mpsc::{Receiver, SyncSender, TrySendError, sync_channel};
+use std::sync::mpsc::{Receiver, SyncSender, TrySendError, channel, sync_channel};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
-pub const WIDTH: usize = 640;
-pub const HEIGHT: usize = 480;
-pub const FPS: u32 = 70;
+use crate::audio::{AudioTap, RATE};
+
+/// Cadences proposées (images par seconde) ; 70 est celle des modes VGA 320×200.
+pub const FPS_CHOICES: [&str; 3] = ["70", "60", "30"];
+pub const PROFILE_NAMES: [&str; 6] = ["debug", "standard", "youtube-1080", "youtube-1440", "youtube-4k", "lossless"];
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Profile {
+    Debug,
+    Standard,
+    Youtube1080,
+    Youtube1440,
+    Youtube4k,
+    Lossless,
+}
+
+impl Profile {
+    pub fn parse(s: &str) -> Option<Self> {
+        Some(match s {
+            "debug" => Self::Debug,
+            "standard" => Self::Standard,
+            "youtube-1080" => Self::Youtube1080,
+            "youtube-1440" => Self::Youtube1440,
+            "youtube-4k" => Self::Youtube4k,
+            "lossless" => Self::Lossless,
+            _ => return None,
+        })
+    }
+
+    /// Taille du fichier (toujours 4:3, comme l'écran d'un PC de l'époque).
+    pub fn target(self) -> (usize, usize) {
+        match self {
+            Self::Debug | Self::Lossless => (640, 480),
+            Self::Standard | Self::Youtube1080 => (1440, 1080),
+            Self::Youtube1440 => (1920, 1440),
+            Self::Youtube4k => (2880, 2160),
+        }
+    }
+
+    /// Taille de l'image remise à ffmpeg : un diviseur entier de `target`, pour que l'agrandissement garde des pixels nets.
+    pub fn canvas(self) -> (usize, usize) {
+        match self {
+            Self::Debug | Self::Lossless | Self::Youtube1440 => (640, 480),
+            Self::Standard | Self::Youtube1080 => (720, 540),
+            Self::Youtube4k => (960, 720),
+        }
+    }
+
+    /// Codec vidéo et audio.
+    fn codec_args(self, fps: u32) -> Vec<String> {
+        let gop = (fps * 2).to_string(); // une image clé toutes les 2 s, comme le demande YouTube
+        let v: Vec<&str> = match self {
+            Self::Debug => vec!["-c:v", "libx264", "-preset", "ultrafast", "-crf", "16", "-pix_fmt", "yuv420p", "-c:a", "pcm_s16le"],
+            Self::Standard => vec!["-c:v", "libx264", "-preset", "fast", "-crf", "20", "-g", &gop, "-c:a", "aac", "-b:a", "192k"],
+            Self::Youtube1080 => vec!["-c:v", "libx264", "-preset", "slow", "-crf", "18", "-bf", "2", "-g", &gop, "-c:a", "aac", "-b:a", "320k"],
+            Self::Youtube1440 => vec!["-c:v", "libx264", "-preset", "medium", "-crf", "18", "-bf", "2", "-g", &gop, "-c:a", "aac", "-b:a", "320k"],
+            Self::Youtube4k => vec!["-c:v", "libx264", "-preset", "fast", "-crf", "18", "-bf", "2", "-g", &gop, "-c:a", "aac", "-b:a", "320k"],
+            Self::Lossless => vec!["-c:v", "ffv1", "-level", "3", "-coder", "1", "-context", "1", "-g", "1", "-slicecrc", "1", "-pix_fmt", "bgr0", "-c:a", "flac"],
+        };
+        v.into_iter().map(String::from).collect()
+    }
+
+    /// Le profil de comparaison garde la conversion de couleur par défaut de ffmpeg (inchangée depuis le début : `tools/compare.py`) ;
+    /// les autres convertissent en BT.709 et l'indiquent, pour que YouTube ne délave pas les couleurs.
+    fn filter(self, smooth: bool) -> Option<String> {
+        let (tw, th) = self.target();
+        match self {
+            Self::Debug | Self::Lossless => None,
+            _ => Some(format!(
+                "scale={tw}:{th}:flags={}:out_color_matrix=bt709:out_range=tv,format=yuv420p",
+                if smooth { "bicubic" } else { "neighbor" }
+            )),
+        }
+    }
+
+    fn color_args(self) -> &'static [&'static str] {
+        match self {
+            Self::Debug | Self::Lossless => &[],
+            _ => &["-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv"],
+        }
+    }
+}
+
+#[derive(Clone, Debug)]
+pub struct Settings {
+    pub path: String,
+    pub profile: Profile,
+    pub fps: u32,
+    pub smooth: bool,
+}
 
 /// Image de la machine (largeur, hauteur, pixels 0x00RRGGBB), ou `None` si
 /// la précédente reste ; nombre de fois qu'elle doit être écrite.
@@ -29,33 +125,71 @@ pub struct VideoOut {
     tx: Option<SyncSender<Job>>,
     writer: Option<JoinHandle<()>>,
     start: Instant,
+    fps: u32,
     frames: u64,
     /// Images pas encore remises à l'encodeur (file pleine) : envoyées avec les suivantes.
     pending: Option<Job>,
     /// Images écrites en double parce que l'encodeur était en retard.
     dropped: u64,
+    /// Son : arrêté (le tube se ferme) quand la vidéo s'arrête.
+    tap: AudioTap,
+    audio_writer: Option<JoinHandle<()>>,
+    fifo: Option<std::path::PathBuf>,
+}
+
+/// Tube nommé pour le son, dans le dossier d'exécution de l'utilisateur.
+fn make_fifo() -> Option<std::path::PathBuf> {
+    let dir = std::env::var_os("XDG_RUNTIME_DIR").map(std::path::PathBuf::from).unwrap_or_else(std::env::temp_dir);
+    let path = dir.join(format!("bare86-video-{}-{}.pcm", std::process::id(), std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.subsec_nanos()).unwrap_or(0)));
+    let c = std::ffi::CString::new(path.to_str()?).ok()?;
+    // SAFETY: chemin C valide ; mkfifo ne retient pas le pointeur.
+    (unsafe { libc::mkfifo(c.as_ptr(), 0o600) } == 0).then_some(path)
 }
 
 impl VideoOut {
-    pub fn start(path: &str) -> Result<Self, String> {
-        let child = Command::new("ffmpeg")
-            .args(["-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "bgr0", "-s"])
-            .arg(format!("{WIDTH}x{HEIGHT}"))
-            .args(["-r", &FPS.to_string(), "-i", "-", "-c:v", "libx264", "-preset", "ultrafast", "-crf", "16", "-pix_fmt", "yuv420p"])
-            .arg(path)
-            .stdin(Stdio::piped())
-            .spawn()
-            .map_err(|e| format!("--video: ffmpeg: {e}"))?;
+    pub fn start(s: &Settings, tap: &AudioTap) -> Result<Self, String> {
+        let (cw, ch) = s.profile.canvas();
+        let fifo = make_fifo();
+        let mut cmd = Command::new("ffmpeg");
+        cmd.args(["-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "bgr0", "-s"])
+            .arg(format!("{cw}x{ch}"))
+            .args(["-r", &s.fps.to_string(), "-i", "-"]);
+        if let Some(f) = &fifo {
+            cmd.args(["-f", "s16le", "-ar", &RATE.to_string(), "-ac", "2", "-i"]).arg(f);
+        } else {
+            eprintln!("--video: no named pipe available, recording without sound");
+        }
+        cmd.args(["-map", "0:v"]);
+        if fifo.is_some() {
+            cmd.args(["-map", "1:a"]);
+        }
+        if let Some(vf) = s.profile.filter(s.smooth) {
+            cmd.args(["-vf", &vf]);
+        }
+        cmd.args(s.profile.color_args()).args(s.profile.codec_args(s.fps));
+        if fifo.is_none() {
+            cmd.arg("-an");
+        }
+        let child = cmd.arg(&s.path).stdin(Stdio::piped()).spawn().map_err(|e| format!("--video: ffmpeg: {e}"))?;
+        let start = Instant::now();
+        // Son : un fil écrit dans le tube (l'ouverture attend que ffmpeg l'ouvre à son tour).
+        let mut audio_writer = None;
+        if let Some(f) = &fifo {
+            let (atx, arx) = channel::<(Instant, Vec<i16>)>();
+            let path = f.clone();
+            audio_writer = std::thread::Builder::new().name("video-audio".into()).spawn(move || write_audio(&path, arx, start)).ok();
+            tap.set(Some(atx));
+        }
         // File courte. Si l'encodage prend du retard, le vCPU n'attend PAS : il garde la dernière image en souffrance
         // et l'envoie plus tard avec son nombre de répétitions (la vidéo répète des images). Attendre retardait les IRQ du
         // minuteur et ralentissait la musique des démos dans les scènes lentes à encoder (AI-MELON, CD 29, 2026-12-12).
         let (tx, rx) = sync_channel(8);
-        let writer = std::thread::Builder::new().name("video".into()).spawn(move || write_frames(child, rx)).map_err(|e| format!("--video: {e}"))?;
-        Ok(Self { tx: Some(tx), writer: Some(writer), start: Instant::now(), frames: 0, pending: None, dropped: 0 })
+        let writer = std::thread::Builder::new().name("video".into()).spawn(move || write_frames(child, rx, (cw, ch))).map_err(|e| format!("--video: {e}"))?;
+        Ok(Self { tx: Some(tx), writer: Some(writer), start, fps: s.fps, frames: 0, pending: None, dropped: 0, tap: tap.clone(), audio_writer, fifo })
     }
 
     fn time_of(&self, n: u64) -> Instant {
-        self.start + Duration::from_nanos(n * 1_000_000_000 / u64::from(FPS))
+        self.start + Duration::from_nanos(n * 1_000_000_000 / u64::from(self.fps))
     }
 
     /// Une image est due.
@@ -101,18 +235,41 @@ impl VideoOut {
     }
 }
 
-fn write_frames(mut child: Child, rx: Receiver<Job>) {
+/// Écrit le son dans le tube. Le mixeur saute du temps quand il a trop de retard, et ne produit rien tant que la machine
+/// dort : le silence manquant est ajouté pour que le nombre d'échantillons suive l'horloge réelle, donc l'image.
+fn write_audio(path: &std::path::Path, rx: Receiver<(Instant, Vec<i16>)>, start: Instant) {
+    let Ok(mut f) = std::fs::OpenOptions::new().write(true).open(path) else { return };
+    let mut written: u64 = 0; // trames stéréo
+    for (at, block) in rx {
+        let frames = (block.len() / 2) as u64;
+        let expected = (at.saturating_duration_since(start).as_micros() as u64 * u64::from(RATE)) / 1_000_000;
+        if expected > written + frames + u64::from(RATE) / 50 {
+            let gap = (expected - written - frames) as usize;
+            if f.write_all(&vec![0u8; gap * 4]).is_err() {
+                return;
+            }
+            written += gap as u64;
+        }
+        let bytes: Vec<u8> = block.iter().flat_map(|s| s.to_le_bytes()).collect();
+        if f.write_all(&bytes).is_err() {
+            return;
+        }
+        written += frames;
+    }
+}
+
+fn write_frames(mut child: Child, rx: Receiver<Job>, (width, height): (usize, usize)) {
     let mut stdin = child.stdin.take();
-    let mut image = vec![0u8; WIDTH * HEIGHT * 4];
+    let mut image = vec![0u8; width * height * 4];
     for (frame, n) in rx {
         if let Some((w, h, px)) = frame
             && w > 0
             && h > 0
         {
-            for y in 0..HEIGHT {
-                let row = &px[(y * h / HEIGHT) * w..];
-                for x in 0..WIDTH {
-                    image[(y * WIDTH + x) * 4..][..4].copy_from_slice(&row[x * w / WIDTH].to_le_bytes());
+            for y in 0..height {
+                let row = &px[(y * h / height) * w..];
+                for x in 0..width {
+                    image[(y * width + x) * 4..][..4].copy_from_slice(&row[x * w / width].to_le_bytes());
                 }
             }
         }
@@ -138,8 +295,47 @@ impl Drop for VideoOut {
             eprintln!("--video: encoder behind, {} frame(s) of {} replaced by the next one", self.dropped, self.frames);
         }
         drop(self.tx.take());
+        self.tap.set(None); // ferme le canal du son : le fil du tube finit, ffmpeg voit la fin de l'entrée
+        if let Some(w) = self.audio_writer.take() {
+            let _ = w.join();
+        }
         if let Some(w) = self.writer.take() {
             let _ = w.join();
         }
+        if let Some(f) = self.fifo.take() {
+            let _ = std::fs::remove_file(f);
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn profiles_parse_and_enlarge_by_whole_factors() {
+        for name in PROFILE_NAMES {
+            let p = Profile::parse(name).unwrap_or_else(|| panic!("{name}"));
+            let ((tw, th), (cw, ch)) = (p.target(), p.canvas());
+            assert_eq!((tw % cw, th % ch), (0, 0), "{name}: the enlargement is not a whole factor");
+            assert_eq!(tw * 3, th * 4, "{name}: not 4:3");
+        }
+        assert!(Profile::parse("4k").is_none());
+        assert!(FPS_CHOICES.iter().all(|f| f.parse::<u32>().is_ok()));
+    }
+
+    #[test]
+    fn only_the_comparison_profiles_keep_the_default_colour_conversion() {
+        assert!(Profile::Debug.filter(false).is_none() && Profile::Lossless.filter(true).is_none());
+        let f = Profile::Youtube4k.filter(false).unwrap();
+        assert!(f.contains("2880:2160") && f.contains("neighbor") && f.contains("bt709"));
+        assert!(Profile::Youtube4k.filter(true).unwrap().contains("bicubic"));
+    }
+
+    #[test]
+    fn a_two_second_key_frame_interval_follows_the_frame_rate() {
+        let a = Profile::Youtube1080.codec_args(60);
+        let i = a.iter().position(|x| x == "-g").unwrap();
+        assert_eq!(a[i + 1], "120");
     }
 }
