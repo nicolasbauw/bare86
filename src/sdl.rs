@@ -821,14 +821,15 @@ fn draw_menu(
     (w, h, px): (usize, usize, Vec<u32>),
     (ww, wh): (f32, f32),
 ) -> Result<(), String> {
+    let k = crate::tui::scale((ww, wh), (w, h));
     let mut t = creator.create_texture_streaming(PixelFormat::XRGB8888, w as u32, h as u32).map_err(|e| e.to_string())?;
-    t.set_scale_mode(sdl3::render::ScaleMode::Nearest);
+    // Facteur entier : points nets ; fractionnaire : lissé (des points inégaux seraient pires à lire).
+    t.set_scale_mode(if k.fract() == 0.0 { sdl3::render::ScaleMode::Nearest } else { sdl3::render::ScaleMode::Linear });
     let bytes: Vec<u8> = px.iter().flat_map(|p| p.to_le_bytes()).collect();
     t.update(None, &bytes, w * 4).map_err(|e| e.to_string())?;
     canvas.set_blend_mode(sdl3::render::BlendMode::Blend);
     canvas.set_draw_color(sdl3::pixels::Color::RGBA(0, 0, 0, 140));
     canvas.fill_rect(FRect::new(0.0, 0.0, ww, wh)).map_err(|e| e.to_string())?;
-    let k = crate::tui::scale((ww, wh), (w, h));
     let (mw, mh) = (w as f32 * k, h as f32 * k);
     canvas.copy(&t, None, FRect::new(((ww - mw) / 2.0).floor(), ((wh - mh) / 2.0).floor(), mw, mh)).map_err(|e| e.to_string())
 }

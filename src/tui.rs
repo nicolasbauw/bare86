@@ -219,11 +219,16 @@ pub fn rasterize(g: &Grid, font: &Font) -> (usize, usize, Vec<u32>) {
     (w, h, px)
 }
 
-/// Facteur d'agrandissement dans une fenêtre `win` : entier tant que l'image tient au moins une
-/// fois (netteté), fractionnaire dans une petite fenêtre (plutôt que de rogner l'interface).
+/// Facteur d'agrandissement dans une fenêtre `win` : la plus grande taille qui tient (à 2 % de marge),
+/// arrondie au quart inférieur ; entière quand la place perdue serait faible (netteté), car un facteur
+/// fractionnaire se dessine lissé. Un facteur entier seul rendait l'interface minuscule dans une fenêtre
+/// qui ne tombait pas juste (×1 là où ×1,75 tenait).
 pub fn scale(win: (f32, f32), image: (usize, usize)) -> f32 {
-    let k = (win.0 * 0.92 / image.0 as f32).min(win.1 * 0.92 / image.1 as f32);
-    if k >= 1.0 { k.floor() } else { k.max(0.1) }
+    let fit = (win.0 * 0.98 / image.0 as f32).min(win.1 * 0.98 / image.1 as f32);
+    if fit < 1.0 {
+        return fit.max(0.1);
+    }
+    if fit - fit.floor() < 0.2 { fit.floor() } else { (fit * 4.0).floor() / 4.0 }
 }
 
 // ───────────────────────────── Onglets ─────────────────────────────
@@ -989,10 +994,14 @@ mod tests {
     }
 
     #[test]
-    fn scale_is_whole_when_it_fits_and_fractional_when_small() {
+    fn scale_fills_the_window_and_stays_sharp_when_it_can() {
         let img = (COLS * 8, ROWS * 16);
-        assert_eq!(scale((1280.0, 800.0), img), 1.0);
-        assert_eq!(scale((1920.0, 1200.0), img), 2.0);
+        // Juste un peu plus grand que ×2 : entier, net.
+        assert_eq!(scale((1400.0, 900.0), img), 2.0);
+        // Entre ×1 et ×2 : le quart inférieur plutôt que ×1 (interface minuscule).
+        assert_eq!(scale((1280.0, 800.0), img), 1.75);
+        assert_eq!(scale((960.0, 720.0), img), 1.25);
+        // Fenêtre plus petite que l'image : réduction.
         let k = scale((400.0, 300.0), img);
         assert!(k < 1.0 && k > 0.4, "{k}");
     }
