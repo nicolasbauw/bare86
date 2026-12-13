@@ -21,7 +21,7 @@ Suite de `docs/INTERFACE-CAHIER-DES-CHARGES.md` (décisions : TUI maison étendu
 
 ## 2. Étapes
 
-### Étape 1 — Table des options (`src/options.rs`) · ~1 séance
+### Étape 1 — Table des options (`src/options.rs`) · ~1 séance — **FAIT (2026-12-13)**
 - Une entrée par option : nom, type (case, choix, nombre borné, hexadécimal, texte, chemin, liste), valeurs permises, défaut, onglet, mode **C** (à chaud) ou **R** (relance), aide d'une ligne (anglais, reprise de `--help`).
 - **Test de cohérence** : toute option du texte d'aide de `main.rs` est dans la table, et inversement (sauf `--bench`, `--throttle`, `--remap`) ; chaque option de la table est acceptée par l'analyseur d'arguments.
 - Pas encore de changement de comportement. Livrable : le module et son test.

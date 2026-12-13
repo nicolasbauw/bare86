@@ -34,6 +34,7 @@ mod launcher;
 mod machine;
 mod mem;
 mod menu;
+mod options;
 mod mouse;
 mod midisynth;
 mod mpu401;
