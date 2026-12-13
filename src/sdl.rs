@@ -343,6 +343,10 @@ where
     // relâchement lui est transmis même menu ouvert).
     let mut menu: Option<crate::menu::Menu> = None;
     let menu_font = crate::font::Font::builtin();
+    // Nouvelle interface à onglets (en cours de mise en place : BARE86_UI=1 l'essaie à la place du menu).
+    let use_ui = std::env::var_os("BARE86_UI").is_some();
+    let mut ui: Option<crate::ui::Ui> = None;
+    let text_input = video.text_input();
     let mut held: Vec<Scancode> = Vec::new();
     let mut redraw = false;
     if fullscreen {
@@ -359,6 +363,63 @@ where
         set_title(canvas, on, speed);
     };
     set_capture(&mut canvas, false, &mut captured, speed);
+    // Action rendue par le menu ou par l'interface : exécutée ici, où sont la fenêtre et la machine.
+    macro_rules! apply_action {
+        ($action:expr) => {
+                    match $action {
+                        crate::menu::Action::None => {}
+                        crate::menu::Action::Close => {
+                            menu = None;
+                            if ui.take().is_some() {
+                                text_input.stop(canvas.window());
+                            }
+                        }
+                        crate::menu::Action::Quit => return Ok(0),
+                        crate::menu::Action::Speed(s) => {
+                            speed = s;
+                            let _ = tx.send(InputEvent::Speed(speed));
+                            set_title(&mut canvas, captured, speed);
+                        }
+                        crate::menu::Action::Fullscreen => {
+                            fullscreen = !fullscreen;
+                            let _ = canvas.window_mut().set_fullscreen(fullscreen);
+                        }
+                        crate::menu::Action::Screenshot => screenshot(&frame),
+                        crate::menu::Action::Floppy(p) => match crate::disk::Disk::open(&p, true) {
+                            Ok(_) => {
+                                let _ = tx.send(InputEvent::InsertFloppy(p.clone()));
+                                menu_state.message = Some(format!("A: = {}", p.file_name().unwrap_or_default().to_string_lossy()));
+                                menu_state.floppy = Some(p);
+                            }
+                            Err(e) => menu_state.message = Some(e),
+                        },
+                        crate::menu::Action::Cd(p) => match p.as_deref().map(crate::cdrom::Disc::open).transpose() {
+                            Ok(_) => {
+                                let _ = tx.send(InputEvent::InsertCd(p.clone()));
+                                menu_state.message = Some(match &p {
+                                    Some(p) => format!("CD = {}", p.file_name().unwrap_or_default().to_string_lossy()),
+                                    None => "CD ejected".into(),
+                                });
+                                menu_state.cd = p;
+                            }
+                            Err(e) => menu_state.message = Some(e),
+                        },
+                    }
+        };
+    }
+    // Touche pour l'interface à onglets, puis action rendue.
+    macro_rules! ui_press {
+        ($key:expr) => {
+            menu_state.speed = speed;
+            menu_state.fullscreen = fullscreen;
+            menu_state.message = None;
+            redraw = true;
+            let action = ui.as_mut().expect("ui open").key($key, &menu_state);
+            apply_action!(action);
+            menu_state.speed = speed;
+            menu_state.fullscreen = fullscreen;
+        };
+    }
     loop {
         while let Some(ev) = events.poll_event() {
             match ev {
@@ -374,16 +435,23 @@ where
                     swallowed.push(sc);
                     match host_shortcut(layout_scancode(sc, keycode), keymod, menu_hotkey) {
                         Some(Shortcut::Menu) if !repeat => {
-                            menu = match menu {
-                                Some(_) => None,
-                                None => {
-                                    if captured {
-                                        set_capture(&mut canvas, false, &mut captured, speed);
-                                    }
-                                    menu_state.message = None;
-                                    Some(crate::menu::Menu::new())
+                            let was_open = menu.is_some() || ui.is_some();
+                            menu = None;
+                            if ui.take().is_some() {
+                                text_input.stop(canvas.window());
+                            }
+                            if !was_open {
+                                if captured {
+                                    set_capture(&mut canvas, false, &mut captured, speed);
                                 }
-                            };
+                                menu_state.message = None;
+                                if use_ui {
+                                    text_input.start(canvas.window());
+                                    ui = Some(crate::ui::Ui::new());
+                                } else {
+                                    menu = Some(crate::menu::Menu::new());
+                                }
+                            }
                             redraw = true;
                         }
                         Some(Shortcut::ReleaseMouse) => set_capture(&mut canvas, false, &mut captured, speed),
@@ -417,44 +485,22 @@ where
                     menu_state.fullscreen = fullscreen;
                     menu_state.message = None;
                     redraw = true;
-                    match m.key(key, &menu_state) {
-                        crate::menu::Action::None => {}
-                        crate::menu::Action::Close => menu = None,
-                        crate::menu::Action::Quit => return Ok(0),
-                        crate::menu::Action::Speed(s) => {
-                            speed = s;
-                            let _ = tx.send(InputEvent::Speed(speed));
-                            set_title(&mut canvas, captured, speed);
-                        }
-                        crate::menu::Action::Fullscreen => {
-                            fullscreen = !fullscreen;
-                            let _ = canvas.window_mut().set_fullscreen(fullscreen);
-                        }
-                        crate::menu::Action::Screenshot => screenshot(&frame),
-                        crate::menu::Action::Floppy(p) => match crate::disk::Disk::open(&p, true) {
-                            Ok(_) => {
-                                let _ = tx.send(InputEvent::InsertFloppy(p.clone()));
-                                menu_state.message = Some(format!("A: = {}", p.file_name().unwrap_or_default().to_string_lossy()));
-                                menu_state.floppy = Some(p);
-                            }
-                            Err(e) => menu_state.message = Some(e),
-                        },
-                        crate::menu::Action::Cd(p) => match p.as_deref().map(crate::cdrom::Disc::open).transpose() {
-                            Ok(_) => {
-                                let _ = tx.send(InputEvent::InsertCd(p.clone()));
-                                menu_state.message = Some(match &p {
-                                    Some(p) => format!("CD = {}", p.file_name().unwrap_or_default().to_string_lossy()),
-                                    None => "CD ejected".into(),
-                                });
-                                menu_state.cd = p;
-                            }
-                            Err(e) => menu_state.message = Some(e),
-                        },
-                    }
+                    let action = m.key(key, &menu_state);
+                    apply_action!(action);
                     menu_state.speed = speed;
                     menu_state.fullscreen = fullscreen;
                 }
-                Event::KeyUp { scancode: Some(sc), .. } if menu.is_some() => {
+                Event::KeyDown { scancode: Some(sc), keymod, .. } if ui.is_some() => {
+                    if let Some(key) = ui_key(sc, keymod) {
+                        ui_press!(key);
+                    }
+                }
+                Event::TextInput { text, .. } if ui.is_some() => {
+                    for c in text.chars().filter(|c| !c.is_control()) {
+                        ui_press!(crate::tui::Key::Char(c));
+                    }
+                }
+                Event::KeyUp { scancode: Some(sc), .. } if menu.is_some() || ui.is_some() => {
                     if held.contains(&sc) {
                         held.retain(|&h| h != sc);
                         send_key(&tx, Some(sc), true);
@@ -492,7 +538,7 @@ where
                     swallow_middle = false;
                 }
                 // Menu ouvert : la souris reste libre.
-                Event::MouseButtonDown { .. } | Event::MouseButtonUp { .. } | Event::MouseMotion { .. } if menu.is_some() => {}
+                Event::MouseButtonDown { .. } | Event::MouseButtonUp { .. } | Event::MouseMotion { .. } if menu.is_some() || ui.is_some() => {}
                 Event::MouseButtonDown { .. } if !captured => set_capture(&mut canvas, true, &mut captured, speed),
                 Event::MouseMotion { .. } | Event::MouseButtonDown { .. } | Event::MouseButtonUp { .. } if !captured => {}
                 Event::KeyDown { scancode, repeat, .. } => {
@@ -591,7 +637,10 @@ where
             canvas.clear();
             canvas.copy(up, None, FRect::new((ww - dw) / 2.0, (wh - dh) / 2.0, dw, dh)).map_err(|e| e.to_string())?;
             if let Some(m) = &menu {
-                draw_menu(&mut canvas, &creator, m, &menu_state, &menu_font, (ww, wh))?;
+                draw_menu(&mut canvas, &creator, crate::menu::rasterize(&m.render(&menu_state), &menu_font), (ww, wh))?;
+            }
+            if let Some(u) = &mut ui {
+                draw_menu(&mut canvas, &creator, crate::tui::rasterize(&u.render(&menu_state), &menu_font), (ww, wh))?;
             }
             canvas.present();
         } else {
@@ -716,6 +765,33 @@ fn host_shortcut(sc: Scancode, m: sdl3::keyboard::Mod, menu: Scancode) -> Option
     })
 }
 
+/// Touche SDL → touche de l'interface à onglets (les caractères arrivent par `TextInput`).
+fn ui_key(sc: Scancode, m: sdl3::keyboard::Mod) -> Option<crate::tui::Key> {
+    use crate::tui::Key;
+    use sdl3::keyboard::Mod;
+    let ctrl = m.intersects(Mod::LCTRLMOD | Mod::RCTRLMOD);
+    let shift = m.intersects(Mod::LSHIFTMOD | Mod::RSHIFTMOD);
+    Some(match sc {
+        Scancode::Up => Key::Up,
+        Scancode::Down => Key::Down,
+        Scancode::Left => Key::Left,
+        Scancode::Right => Key::Right,
+        Scancode::Return | Scancode::KpEnter => Key::Enter,
+        Scancode::Escape => Key::Esc,
+        Scancode::PageUp if ctrl => Key::TabPrev,
+        Scancode::PageDown if ctrl => Key::TabNext,
+        Scancode::PageUp => Key::PageUp,
+        Scancode::PageDown => Key::PageDown,
+        Scancode::Home => Key::Home,
+        Scancode::End => Key::End,
+        Scancode::Backspace => Key::Backspace,
+        Scancode::Delete => Key::Delete,
+        Scancode::Tab if shift => Key::BackTab,
+        Scancode::Tab => Key::Tab,
+        _ => return None,
+    })
+}
+
 /// Touche SDL → touche du menu.
 fn menu_key(sc: Scancode) -> Option<crate::menu::Key> {
     use crate::menu::Key;
@@ -742,12 +818,9 @@ fn menu_key(sc: Scancode) -> Option<crate::menu::Key> {
 fn draw_menu(
     canvas: &mut sdl3::render::Canvas<sdl3::video::Window>,
     creator: &sdl3::render::TextureCreator<sdl3::video::WindowContext>,
-    menu: &crate::menu::Menu,
-    state: &crate::menu::State,
-    font: &crate::font::Font,
+    (w, h, px): (usize, usize, Vec<u32>),
     (ww, wh): (f32, f32),
 ) -> Result<(), String> {
-    let (w, h, px) = crate::menu::rasterize(&menu.render(state), font);
     let mut t = creator.create_texture_streaming(PixelFormat::XRGB8888, w as u32, h as u32).map_err(|e| e.to_string())?;
     t.set_scale_mode(sdl3::render::ScaleMode::Nearest);
     let bytes: Vec<u8> = px.iter().flat_map(|p| p.to_le_bytes()).collect();
@@ -755,7 +828,7 @@ fn draw_menu(
     canvas.set_blend_mode(sdl3::render::BlendMode::Blend);
     canvas.set_draw_color(sdl3::pixels::Color::RGBA(0, 0, 0, 140));
     canvas.fill_rect(FRect::new(0.0, 0.0, ww, wh)).map_err(|e| e.to_string())?;
-    let k = ((ww * 0.92 / w as f32).min(wh * 0.92 / h as f32)).floor().max(1.0);
+    let k = crate::tui::scale((ww, wh), (w, h));
     let (mw, mh) = (w as f32 * k, h as f32 * k);
     canvas.copy(&t, None, FRect::new(((ww - mw) / 2.0).floor(), ((wh - mh) / 2.0).floor(), mw, mh)).map_err(|e| e.to_string())
 }

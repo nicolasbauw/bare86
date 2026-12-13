@@ -55,6 +55,7 @@ mod sdl;
 mod term;
 mod throttle;
 mod tui;
+mod ui;
 mod timer;
 mod vga;
 mod xms;

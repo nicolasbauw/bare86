@@ -38,7 +38,7 @@ Suite de `docs/INTERFACE-CAHIER-DES-CHARGES.md` (décisions : TUI maison étendu
 - Navigation : ←→ ou Ctrl+PgUp/PgDn (onglets), ↑↓ (champs), Entrée (modifier), Espace (cocher), Échap (fermer), lettre d'accès à un onglet.
 - Tests de logique + **captures PNG de référence** de quelques écrans (cases, onglets, boîte).
 
-### Étape 4 — Interface en fenêtre, premiers onglets · ~1–2 séances
+### Étape 4 — Interface en fenêtre, premiers onglets · ~1–2 séances — **FAIT (2026-12-13), à essayer par `BARE86_UI=1 bare86 --window …`**
 - Nouveau module d'interface (`src/ui.rs`) bâti sur les étapes 1 à 3, ouvert par Ctrl+Alt+M **à la place** de l'ancien menu une fois la parité atteinte (d'ici là, activé par une option cachée pour comparer).
 - Onglets livrés en premier, tous à chaud, pour retrouver ce que fait le menu actuel : **Supports** (disquettes A:/B:, CD, éjection), **Machine** (vitesse), **Vidéo** (plein écran), **Capture** (capture d'écran), **Aide** (raccourcis).
 - Actions rendues à `sdl.rs` comme aujourd'hui (`InsertFloppy`, `InsertCd`, `Speed`…) : pas de changement du noyau.
