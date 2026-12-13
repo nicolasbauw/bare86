@@ -7,7 +7,6 @@
 //! vérifient qu'elle reste d'accord avec lui et avec le texte d'aide (`USAGE`).
 
 // Pas encore utilisée par l'interface (étape 2 du plan) : seuls les tests la lisent.
-#![allow(dead_code)]
 
 /// Onglet de l'interface où l'option est réglée.
 #[derive(Copy, Clone, Debug, Eq, PartialEq)]
@@ -91,6 +90,7 @@ pub struct Opt {
     /// Aide d'une ligne (76 caractères au plus : la grille fait 80 colonnes).
     pub help: &'static str,
     /// Une valeur valide, pour les essais (vide pour un drapeau, ou pour un choix : toutes sont essayées).
+    #[cfg_attr(not(test), allow(dead_code))]
     pub sample: &'static str,
 }
 
@@ -184,6 +184,7 @@ pub const OPTIONS: &[Opt] = &[
 /// Options de l'aide qui ne sont pas des réglages : fichier de configuration,
 /// actions qui impriment puis quittent, mode d'affichage (l'interface existe
 /// déjà en fenêtre), mesures.
+#[cfg(test)]
 pub const NOT_SETTINGS: &[&str] = &[
     "--config", "--help", "-h", "--binfmt", "--install-runtime", "--launcher", "--back-to", "--ui-script", "--doc-options", "--window", "--window-auto", "--term", "--bench", "--throttle", "--remap",
 ];
@@ -217,6 +218,7 @@ pub fn markdown() -> String {
     out
 }
 
+#[cfg(test)]
 pub fn find(name: &str) -> Option<&'static Opt> {
     OPTIONS.iter().find(|o| o.name == name || o.off == Some(name))
 }

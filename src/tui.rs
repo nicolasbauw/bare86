@@ -14,7 +14,6 @@
 //! aide d'une ligne (22), raccourcis (23).
 
 // Pas encore utilisée par la fenêtre (étape 4 du plan) : seuls les tests la lisent.
-#![allow(dead_code)]
 
 use std::path::{Path, PathBuf};
 
@@ -99,6 +98,7 @@ impl Grid {
         Self { cols, rows, cells: vec![(b' ', attr::TEXT); cols * rows] }
     }
 
+    #[cfg(test)]
     pub fn standard() -> Self {
         Self::new(COLS, ROWS)
     }
@@ -363,7 +363,11 @@ pub enum Editor {
     /// Texte ou nombre saisi ; vide : valeur par défaut. `check` refuse une saisie (message).
     Text { value: String, check: Option<Check> },
     /// Chemin : Entrée ouvre l'explorateur (`FormEvent::Browse`), Espace permet de le taper.
-    Path { value: String, kind: PathKind },
+    Path {
+        value: String,
+        #[allow(dead_code)] // la nature du chemin (fichier, dossier) est choisie par l'appelant
+        kind: PathKind,
+    },
 }
 
 impl Editor {
@@ -808,6 +812,7 @@ impl FilePicker {
         p
     }
 
+    #[cfg(test)]
     pub fn dir(&self) -> &Path {
         &self.dir
     }

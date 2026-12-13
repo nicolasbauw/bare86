@@ -359,7 +359,7 @@ impl Ui {
             (Val::On, _) => 1,
             _ => 0,
         };
-        let mut row = Row::new("Sound card", "GUS only replaces the Sound Blaster: a program that cannot use the GUS is silent [restart]", Editor::Cycle { choices: CARDS.iter().map(|c| c.to_string()).collect(), sel });
+        let mut row = Row::new("Sound card", "GUS only removes the Sound Blaster: no GUS support, no sound [restart]", Editor::Cycle { choices: CARDS.iter().map(|c| c.to_string()).collect(), sel });
         row.changed = s.get("--gus").modified() || s.get("--also-sb").modified();
         row.note = match (s.get("--gus").source, s.get("--also-sb").source) {
             (Source::Interface, _) | (_, Source::Interface) => "changed",
@@ -961,7 +961,7 @@ impl Ui {
         let help = match self.launch.entries.get(self.launch.list.sel()).map(|e| e.kind) {
             Some(library::Kind::Game) => "Enter runs the game's profile   E edits it",
             Some(library::Kind::Archive) => "Enter unpacks the archive (once) and runs the demo found in it",
-            Some(library::Kind::Folder) => "Enter runs the program found in the folder   E makes it a game with a profile",
+            Some(library::Kind::Folder) => "Enter runs the program found here   E makes it a game with a profile",
             Some(library::Kind::Program) => "Enter runs the program (its settings come from the profile database)",
             None => "",
         };
@@ -977,7 +977,7 @@ impl Ui {
             ("Ctrl+Alt+G, middle button", "release the mouse"),
             ("Ctrl+Alt+−  /  Ctrl+Alt++", "slower / faster"),
             ("Tab, Ctrl+PgUp/PgDn, 1-9, 0", "change tab"),
-            ("A / S / R / X", "apply (restart) / save / revert / leave a profile"),
+            ("A / S / R / X", "apply+restart / save / revert / leave profile"),
             ("Q", "quit Bare86"),
         ];
         let room = g.cols.saturating_sub(2);
@@ -1149,6 +1149,27 @@ mod tests {
             ui.key(Key::Char(c), &st);
         }
         assert_eq!(ui.key(Key::Enter, &st), Action::Floppy("/tmp/x.img".into()));
+    }
+
+    /// Aucune ligne d'aide (ni de pied de page) n'est tronquée dans la grande grille, quelle que soit la ligne choisie.
+    #[test]
+    fn no_help_line_is_cut_off_in_the_wide_grid() {
+        let st = st();
+        let mut ui = Ui::default();
+        let mut seen = 0;
+        for tab in ["Launch", "Media", "Machine", "Sound", "Video", "Input", "Network", "Capture", "Advanced", "Help"] {
+            go_to(&mut ui, &st, tab);
+            for _ in 0..80 {
+                let g = ui.render(&st, BIG, CELL);
+                assert!(g.cols >= 80);
+                for l in g.to_text().lines() {
+                    seen += 1;
+                    assert!(!l.contains("..."), "{tab}: truncated line: {l}");
+                }
+                ui.key(Key::Down, &st);
+            }
+        }
+        assert!(seen > 500);
     }
 
     #[test]

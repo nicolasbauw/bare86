@@ -14,7 +14,6 @@
 //! relance le signale, il faut d'abord l'enlever du fichier.
 
 // Pas encore utilisé par l'interface (étapes 4 et 5 du plan) : seuls les tests le lisent.
-#![allow(dead_code)]
 
 use crate::config::Document;
 use crate::options::{self, Kind, Opt, OPTIONS};
@@ -151,6 +150,7 @@ impl Settings {
         it.val = val;
     }
 
+    #[cfg(test)]
     /// Retour au comportement par défaut.
     pub fn reset(&mut self, name: &str) {
         self.set(name, Val::Default);
@@ -161,6 +161,7 @@ impl Settings {
         OPTIONS.iter().zip(&self.items).filter(|(_, it)| it.modified()).map(|(o, _)| o)
     }
 
+    #[cfg(test)]
     /// Une relance est nécessaire pour appliquer (au moins un réglage « R » modifié).
     pub fn needs_restart(&self) -> bool {
         self.pending() > 0

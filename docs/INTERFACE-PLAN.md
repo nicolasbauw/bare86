@@ -68,7 +68,7 @@ Suite de `docs/INTERFACE-CAHIER-DES-CHARGES.md` (décisions : TUI maison étendu
 - **Générateur de documentation** : une commande (`tools/` ou option cachée) écrit, à partir de la table, le tableau des options du wiki et le texte de `--help`.
 - **README court** (présentation, installation, premier lancement, liens) et **wiki GitHub** : une page par onglet, recettes, dépannage, aide d'entrée. Plan détaillé du wiki à écrire pendant les étapes 7–8.
 
-### Étape 10 — Recette et finitions · ~1 séance
+### Étape 10 — Recette et finitions · ~1 séance — **FAIT (2026-12-13)** : recette par `--ui-script` (10 onglets en 80 et 64 colonnes, relance, enregistrement avec confirmation de création, annulation, refus d'une option sans contraire, saisie invalide), test qui interdit toute aide tronquée en grille large, `allow(dead_code)` retirés ; recette en vraie fenêtre faite par l'utilisateur (Launch, dossiers décompressés, wiki)
 - Parcours manuel sous KDE (Wayland et X11) : ouverture, tous les onglets, relance, enregistrement, plein écran, petite fenêtre, manette.
 - Non-régression : tests Rust, quelques démos de la collection avant/après (le menu en jeu ne doit pas changer leur comportement).
 
