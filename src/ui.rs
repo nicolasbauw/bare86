@@ -74,6 +74,9 @@ const HDD_EXTS: &[&str] = &["img", "ima", "hdd", "vhd"];
 const FONT_EXTS: &[&str] = &["psf", "gz"];
 const PROGRAM_EXTS: &[&str] = &["exe", "com", "bat"];
 
+/// Où trouver le détail de chaque réglage.
+const WIKI: &str = "github.com/nicolasbauw/bare86/wiki";
+
 /// Séparateur des valeurs d'une option répétable dans une seule ligne (`--set`, `--net-fwd`).
 const LIST_SEP: &str = " | ";
 
@@ -960,22 +963,23 @@ impl Ui {
 
     fn draw_help(&self, g: &mut Grid, st: &State) {
         let menu = format!("Ctrl+Alt+{}", st.menu_letter);
-        let lines: [(&str, &str); 9] = [
+        let lines: [(&str, &str); 8] = [
             (menu.as_str(), "this window"),
             ("Alt+Enter, Ctrl+Alt+F", "full screen"),
-            ("Ctrl+Alt+D", "next floppy in A:"),
-            ("Ctrl+Alt+S", "screenshot"),
+            ("Ctrl+Alt+S  /  Ctrl+Alt+D", "screenshot  /  next floppy in A:"),
             ("Ctrl+Alt+G, middle button", "release the mouse"),
             ("Ctrl+Alt+−  /  Ctrl+Alt++", "slower / faster"),
-            ("Tab, Ctrl+PgUp/PgDn, 1-9", "change tab"),
-            ("A  /  S  /  R", "apply (restart) / save to bare86.conf / revert"),
+            ("Tab, Ctrl+PgUp/PgDn, 1-9, 0", "change tab"),
+            ("A / S / R / X", "apply (restart) / save / revert / leave a profile"),
             ("Q", "quit Bare86"),
         ];
         let room = g.cols.saturating_sub(2);
         for (i, (k, d)) in lines.iter().enumerate() {
-            g.field(tui::BODY_TOP + i, 4, 27, k, attr::VALUE);
-            g.field(tui::BODY_TOP + i, 32, room.saturating_sub(32), d, attr::TEXT);
+            g.field(tui::BODY_TOP + i, 3, 29, k, attr::VALUE);
+            g.field(tui::BODY_TOP + i, 33, room.saturating_sub(33), d, attr::TEXT);
         }
+        let about = format!("Bare86 {} - {WIKI}", env!("CARGO_PKG_VERSION"));
+        g.field(tui::BODY_TOP + lines.len() + 1, 3, room.saturating_sub(3), &about, attr::DIM);
     }
 }
 

@@ -175,6 +175,7 @@ usage: bare86 [options] [program [arguments…]]
                  button) releases the mouse, Ctrl+Alt+D next floppy in A:,
                  Ctrl+Alt+- slower, Ctrl+Alt++ faster
   --menu-key L   letter of the menu shortcut (Ctrl+Alt+L, default M)
+  --doc-options  print the options by interface tab, as Markdown (wiki)
   --ui-script S  drive the window interface from a script (S, or @FILE), with
                  no window and no machine: keys (up enter a ...), tab:NAME,
                  row:LABEL, text:abc, dump, png:FILE, expect:TEXT; see
@@ -494,6 +495,10 @@ fn main() -> ExitCode {
             "--screen" => screen = true,
             "--term" => term = true,
             "--shot" => shot = args.next(),
+            "--doc-options" => {
+                print!("{}", options::markdown());
+                return ExitCode::SUCCESS;
+            }
             "--wav" => wav = args.next(),
             "--ui-script" => ui_script = args.next(),
             "--video" => video = args.next(),

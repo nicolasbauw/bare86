@@ -185,8 +185,37 @@ pub const OPTIONS: &[Opt] = &[
 /// actions qui impriment puis quittent, mode d'affichage (l'interface existe
 /// déjà en fenêtre), mesures.
 pub const NOT_SETTINGS: &[&str] = &[
-    "--config", "--help", "-h", "--binfmt", "--install-runtime", "--launcher", "--back-to", "--ui-script", "--window", "--window-auto", "--term", "--bench", "--throttle", "--remap",
+    "--config", "--help", "-h", "--binfmt", "--install-runtime", "--launcher", "--back-to", "--ui-script", "--doc-options", "--window", "--window-auto", "--term", "--bench", "--throttle", "--remap",
 ];
+
+/// Les options de l'onglet `tab` en tableau Markdown (pour le wiki : `bare86 --doc-options`).
+pub fn markdown() -> String {
+    let mut out = String::new();
+    for tab in Tab::ALL {
+        out.push_str(&format!("### {}\n\n| Option | Value | Default | Applies | What it does |\n|---|---|---|---|---|\n", tab.title()));
+        for o in in_tab(tab) {
+            let name = match o.off {
+                Some(off) => format!("`{}`, `{off}`", o.name),
+                None => format!("`{}`", o.name),
+            };
+            let value = match o.kind {
+                Kind::Flag => "none".to_string(),
+                Kind::Choice(list) => list.iter().map(|c| format!("`{c}`")).collect::<Vec<_>>().join(" \\| "),
+                Kind::Number { min, max } => format!("number, {min} to {max}"),
+                Kind::Hex { min, max, .. } => format!("hexadecimal, {min:X} to {max:X}"),
+                Kind::Text => "text".to_string(),
+                Kind::Path(PathKind::Dir) => "folder".to_string(),
+                Kind::Path(PathKind::File) => "file".to_string(),
+                Kind::Path(PathKind::Output) => "file to create".to_string(),
+            };
+            let value = if o.repeat { format!("{value}, repeatable") } else { value };
+            let applies = if o.mode == Mode::Live { "at once" } else { "next start" };
+            out.push_str(&format!("| {name} | {value} | {} | {applies} | {} |\n", o.default, o.help));
+        }
+        out.push('\n');
+    }
+    out
+}
 
 pub fn find(name: &str) -> Option<&'static Opt> {
     OPTIONS.iter().find(|o| o.name == name || o.off == Some(name))
@@ -229,6 +258,14 @@ mod tests {
         let stale: Vec<_> = table.difference(&usage).collect();
         assert!(missing.is_empty(), "in the help, not in the table: {missing:?}");
         assert!(stale.is_empty(), "in the table, not in the help: {stale:?}");
+    }
+
+    /// La page « Options by tab » du wiki est engendrée par `bare86 --doc-options` : elle ne doit pas diverger.
+    #[test]
+    fn the_wiki_options_page_is_up_to_date() {
+        let page = include_str!("../docs/wiki/Options-by-tab.md");
+        let (a, b) = (page.find("<!-- options:begin -->\n").unwrap() + 23, page.find("\n<!-- options:end -->").unwrap());
+        assert_eq!(&page[a..b], markdown().trim_end_matches('\n'), "regenerate with: bare86 --doc-options");
     }
 
     #[test]

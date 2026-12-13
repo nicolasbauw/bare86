@@ -63,7 +63,7 @@ Suite de `docs/INTERFACE-CAHIER-DES-CHARGES.md` (décisions : TUI maison étendu
 - Liste des profils d'un dossier (code de `launcher.rs`), lancement par relance (au lieu du processus enfant), création et édition d'un profil avec l'éditeur de réglages de l'étape 7.
 - `--launcher [DIR]` devient un alias : ouvre l'interface sur l'onglet Jeux. Sans programme ni profil, `bare86 --window` ouvre aussi l'onglet Jeux. Retrait du code de lanceur devenu inutile.
 
-### Étape 9 — Aide et documentation · ~1–2 séances
+### Étape 9 — Aide et documentation · ~1–2 séances — **FAIT (2026-12-13)** : page Help (raccourcis, version, adresse du wiki), `bare86 --doc-options` (tableau Markdown des options par onglet, vérifié par un test contre `docs/wiki/Options-by-tab.md`), README ramené de 1073 à ~110 lignes, 19 pages de wiki dans `docs/wiki/` (à publier par `tools/publish-wiki.sh CLONE_DU_WIKI`) ; le texte de `--help` reste écrit à la main, gardé par le test de concordance avec la table
 - Aide d'une ligne par option (déjà dans la table) ; onglet Aide : raccourcis, légende C/R, version, lien vers le wiki.
 - **Générateur de documentation** : une commande (`tools/` ou option cachée) écrit, à partir de la table, le tableau des options du wiki et le texte de `--help`.
 - **README court** (présentation, installation, premier lancement, liens) et **wiki GitHub** : une page par onglet, recettes, dépannage, aide d'entrée. Plan détaillé du wiki à écrire pendant les étapes 7–8.
