@@ -173,6 +173,7 @@ pub const OPTIONS: &[Opt] = &[
     opt("--video", Path(Output), Tab::Capture, Restart, "none", "Record the screen and sound to a video file (needs ffmpeg)", "v.mkv"),
     opt("--video-profile", Choice(&["debug", "standard", "youtube-1080", "youtube-1440", "youtube-4k", "lossless"]), Tab::Capture, Restart, "debug", "Video size and quality: debug, youtube-4k, lossless", ""),
     opt("--video-fps", Choice(&["70", "60", "30"]), Tab::Capture, Restart, "70", "Video frames per second (70: the speed of VGA 320x200)", ""),
+    opt("--video-encoder", Choice(&["software", "hardware"]), Tab::Capture, Restart, "software", "Video encoder: software (x264) or the graphics card (VAAPI)", ""),
     opt("--video-scale", Choice(&["sharp", "smooth"]), Tab::Capture, Restart, "sharp", "Video enlargement: sharp whole pixels, or smooth (bicubic)", ""),
     opt("--screen", Flag, Tab::Capture, Restart, "off", "Print the text screen when the program ends", ""),
     opt("--stats", Flag, Tab::Capture, Restart, "off", "Machine counters at the end (exits, emulated VRAM…)", ""),

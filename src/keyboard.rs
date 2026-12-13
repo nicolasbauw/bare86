@@ -178,7 +178,7 @@ pub fn parse_script(spec: &str) -> Result<Vec<crate::host::InputEvent>, String> 
         }
         // Enregistrement vidéo en cours de session, avec les réglages par défaut (profil debug) : `{record:F.mkv}`, `{record-stop}`.
         if name.starts_with("record:") && raw.len() > "record:".len() {
-            out.push(crate::host::InputEvent::Record(Some(crate::video::Settings::from_values(&raw["record:".len()..], "", "", ""))));
+            out.push(crate::host::InputEvent::Record(Some(crate::video::Settings::from_values(&raw["record:".len()..], "", "", "", ""))));
             continue;
         }
         if name == "record-stop" {

@@ -719,7 +719,7 @@ impl Ui {
     /// Réglages d'enregistrement vidéo d'après les options de l'onglet Capture, vers `path`.
     pub fn video_settings(&self, path: &str) -> crate::video::Settings {
         let s = &self.ctx.settings;
-        crate::video::Settings::from_values(path, &s.get("--video-profile").first(), &s.get("--video-fps").first(), &s.get("--video-scale").first())
+        crate::video::Settings::from_values(path, &s.get("--video-profile").first(), &s.get("--video-fps").first(), &s.get("--video-scale").first(), &s.get("--video-encoder").first())
     }
 
     /// Démarrer ou arrêter l'enregistrement vidéo (Entrée sur la ligne, ou Ctrl+Alt+R).

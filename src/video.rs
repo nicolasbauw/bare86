@@ -30,6 +30,24 @@ use crate::audio::{AudioTap, RATE};
 
 /// Cadences proposées (images par seconde) ; 70 est celle des modes VGA 320×200.
 pub const FPS_CHOICES: [&str; 3] = ["70", "60", "30"];
+/// Premier nœud de rendu de la carte graphique (`/dev/dri/renderD128`…), s'il y en a un.
+fn render_node() -> Option<std::path::PathBuf> {
+    (128..136).map(|n| std::path::PathBuf::from(format!("/dev/dri/renderD{n}"))).find(|p| p.exists())
+}
+
+/// La carte graphique sait-elle encoder en H.264 (VAAPI) ? Un essai de 320×240 avec ffmpeg, une image (sous 128×128 environ le matériel refuse d encoder).
+fn hardware_available(node: &std::path::Path) -> bool {
+    Command::new("ffmpeg")
+        .args(["-v", "error", "-vaapi_device"])
+        .arg(node)
+        .args(["-f", "lavfi", "-i", "nullsrc=size=320x240", "-frames:v", "1", "-vf", "format=nv12,hwupload", "-c:v", "h264_vaapi", "-f", "null", "-"])
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .status()
+        .is_ok_and(|s| s.success())
+}
+
 pub const PROFILE_NAMES: [&str; 6] = ["debug", "standard", "youtube-1080", "youtube-1440", "youtube-4k", "lossless"];
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -74,9 +92,30 @@ impl Profile {
         }
     }
 
-    /// Codec vidéo et audio.
-    fn codec_args(self, fps: u32) -> Vec<String> {
+    /// Valeur de qualité (QP) de l'encodeur matériel : mesurée sur Sunflower (20 s, SSIM contre la source sans perte) ;
+    /// en 4K, QP 21 égale x264 `fast` CRF 18 en taille et en qualité, en 1080 il pèse environ 30 % de plus.
+    fn hardware_qp(self) -> &'static str {
+        match self {
+            Self::Debug => "18",
+            Self::Standard => "24",
+            _ => "21",
+        }
+    }
+
+    /// Le profil sans perte n'a pas d'encodeur matériel (FFV1).
+    pub fn has_hardware(self) -> bool {
+        self != Self::Lossless
+    }
+
+    /// Codec vidéo et audio ; `hardware` : H.264 par VAAPI (carte graphique), l'audio ne change pas.
+    fn codec_args(self, fps: u32, hardware: bool) -> Vec<String> {
         let gop = (fps * 2).to_string(); // une image clé toutes les 2 s, comme le demande YouTube
+        if hardware && self.has_hardware() {
+            let audio: &[&str] = if self == Self::Debug { &["-c:a", "pcm_s16le"] } else if self == Self::Standard { &["-c:a", "aac", "-b:a", "192k"] } else { &["-c:a", "aac", "-b:a", "320k"] };
+            let mut v: Vec<&str> = vec!["-c:v", "h264_vaapi", "-qp", self.hardware_qp(), "-g", &gop];
+            v.extend(audio);
+            return v.into_iter().map(String::from).collect();
+        }
         let v: Vec<&str> = match self {
             Self::Debug => vec!["-c:v", "libx264", "-preset", "ultrafast", "-crf", "16", "-pix_fmt", "yuv420p", "-c:a", "pcm_s16le"],
             Self::Standard => vec!["-c:v", "libx264", "-preset", "fast", "-crf", "20", "-g", &gop, "-c:a", "aac", "-b:a", "192k"],
@@ -97,13 +136,17 @@ impl Profile {
 
     /// Le profil de comparaison garde la conversion de couleur par défaut de ffmpeg (inchangée depuis le début : `tools/compare.py`) ;
     /// les autres convertissent en BT.709 et l'indiquent, pour que YouTube ne délave pas les couleurs.
-    fn filter(self, smooth: bool) -> Option<String> {
+    fn filter(self, smooth: bool, hardware: bool) -> Option<String> {
         let (tw, th) = self.target();
+        let hw = hardware && self.has_hardware();
         match self {
-            Self::Debug | Self::Lossless => None,
+            Self::Debug | Self::Lossless if !hw => None,
+            // Carte graphique : l'image est mise à l'échelle par le processeur (au plus proche, comme ci-dessus), puis envoyée à la carte.
+            Self::Debug => Some("format=nv12,hwupload".into()),
             _ => Some(format!(
-                "scale={tw}:{th}:flags={}:out_color_matrix=bt709:out_range=tv,format=yuv420p",
-                if smooth { "bicubic" } else { "neighbor" }
+                "scale={tw}:{th}:flags={}:out_color_matrix=bt709:out_range=tv,format={}",
+                if smooth { "bicubic" } else { "neighbor" },
+                if hw { "nv12,hwupload" } else { "yuv420p" }
             )),
         }
     }
@@ -122,16 +165,19 @@ pub struct Settings {
     pub profile: Profile,
     pub fps: u32,
     pub smooth: bool,
+    /// Encodeur de la carte graphique (VAAPI) au lieu de x264 ; repli sur x264 si elle ne peut pas encoder.
+    pub hardware: bool,
 }
 
 impl Settings {
     /// Réglages d'après les valeurs textuelles des options (`--video-profile`, `--video-fps`, `--video-scale` ; vide : le défaut).
-    pub fn from_values(path: &str, profile: &str, fps: &str, scale: &str) -> Self {
+    pub fn from_values(path: &str, profile: &str, fps: &str, scale: &str, encoder: &str) -> Self {
         Self {
             path: path.to_string(),
             profile: Profile::parse(profile).unwrap_or(Profile::Debug),
             fps: fps.parse().ok().filter(|f: &u32| FPS_CHOICES.contains(&f.to_string().as_str())).unwrap_or(70),
             smooth: scale == "smooth",
+            hardware: encoder == "hardware",
         }
     }
 
@@ -152,6 +198,8 @@ impl Settings {
             self.fps.to_string(),
             "--video-scale".into(),
             if self.smooth { "smooth" } else { "sharp" }.into(),
+            "--video-encoder".into(),
+            if self.hardware { "hardware" } else { "software" }.into(),
         ]
     }
 }
@@ -189,8 +237,23 @@ impl VideoOut {
     pub fn start(s: &Settings, tap: &AudioTap) -> Result<Self, String> {
         let (cw, ch) = s.profile.canvas();
         let fifo = make_fifo();
+        // Encodeur matériel demandé : seulement si la carte sait encoder, sinon x264 (et on le dit).
+        let node = if s.hardware && s.profile.has_hardware() {
+            let node = render_node().filter(|n| hardware_available(n));
+            if node.is_none() {
+                eprintln!("--video-encoder hardware: no graphics card can encode H.264 here (VAAPI), using x264");
+            }
+            node
+        } else {
+            None
+        };
+        let hardware = node.is_some();
         let mut cmd = Command::new("ffmpeg");
-        cmd.args(["-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "bgr0", "-s"])
+        cmd.args(["-y", "-loglevel", "error"]);
+        if let Some(n) = &node {
+            cmd.arg("-vaapi_device").arg(n);
+        }
+        cmd.args(["-f", "rawvideo", "-pix_fmt", "bgr0", "-s"])
             .arg(format!("{cw}x{ch}"))
             .args(["-r", &s.fps.to_string(), "-i", "-"]);
         if let Some(f) = &fifo {
@@ -202,10 +265,10 @@ impl VideoOut {
         if fifo.is_some() {
             cmd.args(["-map", "1:a"]);
         }
-        if let Some(vf) = s.profile.filter(s.smooth) {
+        if let Some(vf) = s.profile.filter(s.smooth, hardware) {
             cmd.args(["-vf", &vf]);
         }
-        cmd.args(s.profile.color_args()).args(s.profile.codec_args(s.fps));
+        cmd.args(s.profile.color_args()).args(s.profile.codec_args(s.fps, hardware));
         if fifo.is_none() {
             cmd.arg("-an");
         }
@@ -365,16 +428,30 @@ mod tests {
 
     #[test]
     fn only_the_comparison_profiles_keep_the_default_colour_conversion() {
-        assert!(Profile::Debug.filter(false).is_none() && Profile::Lossless.filter(true).is_none());
-        let f = Profile::Youtube4k.filter(false).unwrap();
+        assert!(Profile::Debug.filter(false, false).is_none() && Profile::Lossless.filter(true, false).is_none());
+        assert!(Profile::Lossless.filter(true, true).is_none(), "no hardware encoder for the lossless profile");
+        assert_eq!(Profile::Debug.filter(false, true).as_deref(), Some("format=nv12,hwupload"));
+        let f = Profile::Youtube4k.filter(false, false).unwrap();
         assert!(f.contains("2880:2160") && f.contains("neighbor") && f.contains("bt709"));
-        assert!(Profile::Youtube4k.filter(true).unwrap().contains("bicubic"));
+        assert!(Profile::Youtube4k.filter(true, false).unwrap().contains("bicubic"));
+        assert!(Profile::Youtube4k.filter(false, true).unwrap().ends_with("format=nv12,hwupload"));
     }
 
     #[test]
     fn a_two_second_key_frame_interval_follows_the_frame_rate() {
-        let a = Profile::Youtube1080.codec_args(60);
+        let a = Profile::Youtube1080.codec_args(60, false);
         let i = a.iter().position(|x| x == "-g").unwrap();
         assert_eq!(a[i + 1], "120");
+    }
+
+    #[test]
+    fn the_hardware_encoder_keeps_the_audio_and_spares_the_lossless_profile() {
+        let hw = Profile::Youtube4k.codec_args(70, true);
+        assert!(hw.iter().any(|a| a == "h264_vaapi") && !hw.iter().any(|a| a == "libx264") && hw.iter().any(|a| a == "aac"));
+        assert!(hw.windows(2).any(|w| w == ["-qp", "21"]) && hw.windows(2).any(|w| w == ["-g", "140"]));
+        assert!(Profile::Lossless.codec_args(70, true).iter().any(|a| a == "ffv1"));
+        let s = Settings::from_values("v.mkv", "youtube-1440", "60", "smooth", "hardware");
+        assert!(s.hardware && s.smooth && s.fps == 60);
+        assert!(s.args().windows(2).any(|w| w == ["--video-encoder", "hardware"]));
     }
 }

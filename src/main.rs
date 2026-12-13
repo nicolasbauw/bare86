@@ -146,6 +146,8 @@ usage: bare86 [options] [program [arguments…]]
                  youtube-4k (2880×2160) or lossless: size, codec and quality
   --video-fps N  70 (default, the speed of VGA 320×200), 60 or 30
   --video-scale S  sharp (default: whole pixels) or smooth (bicubic)
+  --video-encoder E  software (default: x264) or hardware (the graphics card,
+                 H.264 by VAAPI; x264 if it cannot encode)
   --window       SDL3 window (vCPU on its own thread)
   --window-auto  window shown at the first graphics mode (VGA, VESA, Glide,
                  OpenGL) or at the first text screen the program draws
@@ -227,6 +229,7 @@ fn main() -> ExitCode {
     let mut video_profile = video::Profile::Debug;
     let mut video_fps = 70u32;
     let mut video_smooth = false;
+    let mut video_hardware = false;
     let mut stats = false;
     // `None` : HDPMI d'office pour un exécutable DJGPP sans CWSDPMI.EXE à côté (`is_djgpp`).
     let mut dpmi: Option<bool> = None;
@@ -527,6 +530,14 @@ fn main() -> ExitCode {
                     return ExitCode::from(2);
                 }
             },
+            "--video-encoder" => match args.next().as_deref() {
+                Some("software") => video_hardware = false,
+                Some("hardware") => video_hardware = true,
+                _ => {
+                    eprintln!("--video-encoder: software or hardware expected");
+                    return ExitCode::from(2);
+                }
+            },
             "--video-scale" => match args.next().as_deref() {
                 Some("sharp") => video_smooth = false,
                 Some("smooth") => video_smooth = true,
@@ -675,7 +686,7 @@ fn main() -> ExitCode {
     }
     // Arguments à traduire : ceux de la ligne de commande seulement.
     let program_args = if host_paths { Some(program_args) } else { None };
-    let video = video.map(|path| video::Settings { path, profile: video_profile, fps: video_fps, smooth: video_smooth });
+    let video = video.map(|path| video::Settings { path, profile: video_profile, fps: video_fps, smooth: video_smooth, hardware: video_hardware });
     let opts = RunOptions { cfg, program, mount, tail, program_args, debug, screen, shot, video, font, stats, boot, dpmi, shot_every };
     let menu = menu::State {
         floppy: opts.cfg.disks[0].first().cloned(),

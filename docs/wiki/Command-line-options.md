@@ -62,6 +62,7 @@ The same options, grouped by tab of the window interface and with the values the
 | `--video F.mkv` | Record the screen and the sound through `ffmpeg`. By default 70 frames per second at 640×480 (to compare with a reference with `tools/compare.py`); the options below choose a size and a quality for videos to publish |
 | `--video-profile P` | `debug` (default, 640×480, the fastest x264), `standard` (1440×1080), `youtube-1080`, `youtube-1440` (1920×1440), `youtube-4k` (2880×2160, the 4:3 size that YouTube sorts as 2160p), or `lossless` (FFV1 and FLAC). Key frame every 2 s, BT.709 colours, AAC audio for the publishing profiles |
 | `--video-fps N` | `70` (default: the speed of the VGA 320×200 modes), `60` or `30` |
+| `--video-encoder E` | `software` (default: x264) or `hardware` (the graphics card, H.264 by VAAPI; x264 if it cannot encode, and the lossless profile always uses FFV1). At 4K it matches x264 `fast` in size and quality; at 1080 the files are about 30 % bigger. The processor is spared, which keeps the emulated machine's timer interrupts on time |
 | `--video-scale S` | `sharp` (default: whole pixels, neighbour enlargement) or `smooth` (bicubic) |
 
 **Scripting and diagnostics**
