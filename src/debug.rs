@@ -22,7 +22,10 @@ const HELP: &str = "\
   ul [lin] [n]   disassemble at a linear address, 16 or 32 bits as CS (default CS:EIP);
                  ul32 / ul16 force the code size (after the program ended, CS is real mode)
   dv <lin> [n]   like dl with the last CR3 even if paging is off (post-mortem);
-                 uv32 / uv16: like ul32 / ul16 through that CR3
+                 uv32 / uv16: like ul32 / ul16 through that CR3. The last CR3 is
+                 whatever the program left: DOS32, for one, writes the CR0 value
+                 (60000011h) into CR3 when it leaves protected mode, so after
+                 such a program these show ?? ; stop it while it runs (BARE86_HWBP)
   save <file>    write the whole physical memory to a file (raw)
   segs           segment registers: selector, base, limit, size
   g              run to the next hardware breakpoint (BARE86_HWBP=lin[,lin…] in the
