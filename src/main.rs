@@ -49,6 +49,7 @@ mod render;
 mod realtime;
 mod rtc;
 mod runtime;
+mod settings;
 mod sb16;
 mod sdl;
 mod term;

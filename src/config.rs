@@ -130,6 +130,21 @@ impl Document {
         }
     }
 
+    /// Option répétée (`fda`, `set`, `net-fwd`) : une ligne par valeur, à la
+    /// place de la première ancienne ; les autres anciennes sont retirées.
+    pub fn set_many(&mut self, key: &str, values: &[String]) {
+        let at = self.lines.iter().position(|l| line_key(l).as_deref() == Some(key));
+        self.lines.retain(|l| line_key(l).as_deref() != Some(key));
+        let new = values.iter().map(|v| format!("{key} = {v}"));
+        match at {
+            Some(i) => {
+                let i = i.min(self.lines.len());
+                self.lines.splice(i..i, new);
+            }
+            None => self.lines.extend(new),
+        }
+    }
+
     pub fn text(&self) -> String {
         let mut t = self.lines.join("\n");
         t.push('\n');
@@ -157,6 +172,16 @@ mod tests {
         assert_eq!(c.options, ["--no-jit"]);
         let c = parse("jit = on\n", Path::new(".")).unwrap();
         assert_eq!(c.options, ["--jit"]);
+    }
+
+    #[test]
+    fn document_writes_repeated_options_in_place() {
+        let mut d = Document::parse("# x\nfda = a.img\nmips = 5\nfda = b.img\n");
+        d.set_many("fda", &["1.img".into(), "2.img".into(), "3.img".into()]);
+        assert_eq!(d.text(), "# x\nfda = 1.img\nfda = 2.img\nfda = 3.img\nmips = 5\n");
+        d.set_many("fda", &[]);
+        d.set_many("set", &["A=B".into()]);
+        assert_eq!(d.text(), "# x\nmips = 5\nset = A=B\n");
     }
 
     #[test]
