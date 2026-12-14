@@ -92,6 +92,10 @@ Enter (or Ctrl+Alt+R anywhere). The file is `bare86_NNN.mkv` in the current dire
 session; the window title shows ● REC until it stops. **Record next launch** (Space) does the same for the next
 program started from the Launch tab, from its first image, once.
 
+Starting a program from the Launch tab, or applying a setting with **A**, restarts Bare86 and would lose a
+recording in progress, so it is refused while one runs: stop it first (Ctrl+Alt+R), or turn on **Record next
+launch** before choosing the program.
+
 The rows below set the look of the file (they are restart settings, applied to the next recording or launch
 with **A**):
 

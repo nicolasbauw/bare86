@@ -390,6 +390,10 @@ where
                             USER_QUIT.store(true, std::sync::atomic::Ordering::Relaxed);
                             return Ok(0);
                         }
+                        crate::menu::Action::Relaunch(_) if menu_state.recording.is_some() => {
+                            // Le processus est remplacé sans passer par la fin de l'enregistrement : la vidéo serait perdue.
+                            menu_state.message = Some("recording in progress: stop it first (Ctrl+Alt+R), or use Record next launch".into());
+                        }
                         crate::menu::Action::Relaunch(args) => {
                             // Même programme, nouveaux arguments : le processus est remplacé (la fenêtre se ferme et se rouvre).
                             use std::os::unix::process::CommandExt;
