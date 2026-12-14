@@ -114,6 +114,8 @@ const KEY_BIOS_WAIT: Duration = Duration::from_secs(2);
 /// Délai laissé à un programme qui scrute le clavier après la fin de l'entrée.
 const QUIT_GRACE: Duration = Duration::from_millis(300);
 /// Période des images envoyées à l'affichage (70 Hz, comme la VGA).
+/// Nombre d'INT 06h servis d'affilée au-delà duquel on arrête le programme (une boucle de fautes, pas une reprise).
+const UD_LOOP_LIMIT: u32 = 50_000;
 const FRAME_PERIOD: Duration = Duration::from_micros(14_286);
 /// Rendu de l'image quand le prochain blanc vertical est à au moins
 /// `PRESENT_AFTER` (et au plus `PRESENT_BEFORE` : pas pendant celui-ci).
@@ -722,6 +724,9 @@ pub struct Pc<B: Backend = KvmVm> {
     trace_vbe_info: Option<()>,
     /// Services non gérés déjà signalés (vecteur, AH).
     unhandled: BTreeSet<(u8, u8)>,
+    /// Opcodes invalides (INT 06h) servis d'affilée sans autre service : l'invité rejoue la même faute sans fin.
+    /// Remis à zéro dès qu'un autre vecteur est servi.
+    ud_streak: u32,
     /// État de la porte A20 appliqué aux slots mémoire.
     a20: Option<bool>,
     /// Scrutation du clavier à vide (INT 16h AH=01h/11h sans touche) : début
@@ -1018,6 +1023,7 @@ impl<B: Backend> Pc<B> {
             ),
             jit_backoff: 0,
             unhandled: BTreeSet::new(),
+            ud_streak: 0,
             a20: None,
             idle_polls: None,
             ip_profile: std::env::var_os("BARE86_PROFILE_IP").map(|_| BTreeMap::new()),
@@ -2429,6 +2435,17 @@ impl<B: Backend> Pc<B> {
         }
         self.stats.host_calls += 1;
         let vector = ((cpu.ip & 0xFFF) >> 4) as u8;
+        if vector == 0x06 {
+            self.ud_streak += 1;
+            if self.ud_streak >= UD_LOOP_LIMIT {
+                return Err(format!(
+                    "the program is stuck on an invalid instruction (INT 06h served {UD_LOOP_LIMIT} times in a row; see --trace-int)"
+                )
+                .into());
+            }
+        } else {
+            self.ud_streak = 0;
+        }
         if vector == 0x19 {
             return self.reboot();
         }
