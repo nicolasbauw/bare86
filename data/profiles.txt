@@ -1306,6 +1306,7 @@
 6666 0e1cb848b9e512cf --mips 200 --gus # scully.com — scully.zip (Millenium 2000, PC Team 59)
 1807809 a807f330f401864f --mips 200 --gus # SD_COL.EXE — SD_COLF (COV97, PC Team 28)
 40448 541ec6e3ecf0013d --mips 200 # sdi_hurt.exe — sdi_hurt.zip (Evoke 2002, PC Team 83)
+383844 68cc6de13f1d757f --mips 200 --gus --truecolor 32 | dos4gw.exe seasons.exe # seasons.exe — cmds_sns.zip (antiq00, sceneorg_cd61) ; tried after preparation (SETUP, files)
 185563 33fe3f4da4e3be3c --mips 200 # second.exe — second.zip (evoke99, sceneorg_cd51)
 62225 54e8f408205d7bb6 --mips 200 --dpmi # seeking.exe — seeking_.zip (assembly00, sceneorg_cd61)
 43520 7de774530a09361c --mips 200 # sekr-17.exe — sekr-17___dead__sea__scrollers_by_excess__kvasigen___nocturnal.zip (dreamhack01, sceneorg_cd76)
