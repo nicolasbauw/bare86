@@ -10,36 +10,65 @@ pub trait IoDevice {
     fn write(&mut self, port: u16, size: u8, value: u32);
 }
 
-#[derive(Default)]
 pub struct IoBus {
     devices: Vec<(RangeInclusive<u16>, Box<dyn IoDevice>)>,
+    /// Port → rang du premier périphérique qui le déclare, plus un (0 : aucun). Remplace un
+    /// parcours de `devices` à chaque accès (le premier déclaré l'emporte, comme avant).
+    owner: Box<[u16]>,
+    /// Port → `BURST_SERVES` (servi par l'interpréteur pendant une rafale, sans effet sur la
+    /// boucle de la machine) | `BURST_STARTS` (une sortie sur ce port en lance une).
+    burst_flags: Box<[u8]>,
     /// Ports sans périphérique déjà signalés.
     unmapped: BTreeSet<u16>,
     pub trace: bool,
-    /// Ports servis par l'interpréteur pendant une rafale (sans effet sur
-    /// la boucle de la machine) ; vrai : une sortie sur ce port en lance une.
-    burst: Vec<(RangeInclusive<u16>, bool)>,
+}
+
+const BURST_SERVES: u8 = 1;
+const BURST_STARTS: u8 = 2;
+
+impl Default for IoBus {
+    fn default() -> Self {
+        Self {
+            devices: Vec::new(),
+            owner: vec![0; 0x1_0000].into_boxed_slice(),
+            burst_flags: vec![0; 0x1_0000].into_boxed_slice(),
+            unmapped: BTreeSet::new(),
+            trace: false,
+        }
+    }
 }
 
 impl IoBus {
     pub fn map(&mut self, ports: RangeInclusive<u16>, dev: Box<dyn IoDevice>) {
-        self.devices.push((ports, dev));
+        self.devices.push((ports.clone(), dev));
+        let rank = u16::try_from(self.devices.len()).expect("fewer than 65536 devices");
+        for p in ports {
+            let o = &mut self.owner[usize::from(p)];
+            if *o == 0 {
+                *o = rank;
+            }
+        }
     }
 
     pub fn burst_on(&mut self, ports: RangeInclusive<u16>, starts: bool) {
-        self.burst.push((ports, starts));
+        for p in ports {
+            self.burst_flags[usize::from(p)] |= BURST_SERVES | if starts { BURST_STARTS } else { 0 };
+        }
     }
 
     pub fn serves_in_burst(&self, port: u16) -> bool {
-        self.burst.iter().any(|(r, _)| r.contains(&port))
+        self.burst_flags[usize::from(port)] & BURST_SERVES != 0
     }
 
     pub fn starts_burst(&self, port: u16) -> bool {
-        self.burst.iter().any(|(r, s)| *s && r.contains(&port))
+        self.burst_flags[usize::from(port)] & BURST_STARTS != 0
     }
 
     fn find(&mut self, port: u16) -> Option<&mut Box<dyn IoDevice>> {
-        self.devices.iter_mut().find(|(r, _)| r.contains(&port)).map(|(_, d)| d)
+        match self.owner[usize::from(port)] {
+            0 => None,
+            r => Some(&mut self.devices[usize::from(r) - 1].1),
+        }
     }
 
     fn note_unmapped(&mut self, port: u16, what: &str) {
