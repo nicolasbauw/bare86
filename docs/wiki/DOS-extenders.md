@@ -18,6 +18,10 @@ When a program fails under the extender it was given:
   tolerated (small overruns of allocated blocks). Put the real `DOS4GW.EXE`
   (1.97, from the game's own files or an old installation) in the program's
   directory: Bare86 then leaves it to it.
+- **"DOS/32A fatal (4006): 16bit fixup overflow"**, or "Not enough memory on exec"
+  right at the start, for a program bound to the DOS/4GW stub: same remedy, the
+  real `DOS4GW.EXE` next to the program, then `DOS4GW.EXE PROG.EXE` (or
+  `program = DOS4GW.EXE` and `args = PROG.EXE` in `bare86.conf`).
 - **A DJGPP program crashes under HDPMI**, or relies on x87 errors reaching
   IRQ 13: put `cwsdpmi.exe` (CWSDPMI r7) in its directory.
 - **"No DPMI host" or "DPMI not found"** from a program that brings no

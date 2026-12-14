@@ -23,6 +23,23 @@ linear frame buffer), `--dpmi` (loads a DPMI host before the program, for those 
 are timed to a period processor). The profile of a known program lists the settings that were found to work, and the
 [status](Status-and-limits) lists what is known not to.
 
+**A demo stops on a text screen, or seems frozen at the start.** Many demos wait for a key at a setup or
+menu screen (sound card, video mode, "press any key"). Press Enter or the key the screen asks for. In a
+scripted session, add it to `--keys` (for example `{wait:3000}{enter}`).
+
+**A demo crashes when it switches to a 640×480 true-colour mode.** Some demos draw 24-bit pixels through
+the 64 KB VESA window and overrun it, because 65 536 is not a multiple of 3. Many real cards of the period
+(S3, Matrox) give 32 bits in those modes: try `--truecolor 32` (Video tab).
+
+**A demo plays, then crashes after a while, and not every time.** A few demos fail at random moments, and
+the same demo can play to the end on the next run. Run it again; if it keeps failing, `--mips 200`,
+`--no-jit` or a different speed can change the timing enough to get past it. These cases are listed in
+[Status and limits](Status-and-limits) when they are known.
+
+**The video recording drops frames.** The encoder cannot keep up with the demo: Bare86 then repeats the
+last image (the number is printed at the end). Use a smaller profile (`standard` instead of `youtube-4k`),
+or switch **Video encoder** to hardware (VAAPI) in the Capture tab.
+
 **A program needs the original DOS/4GW or another extender.** See [DOS extenders](DOS-extenders).
 
 **The changes made in the interface are lost.** Settings changed there act at once (speed, floppy, CD, full
