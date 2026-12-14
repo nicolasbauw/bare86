@@ -2503,6 +2503,8 @@ impl<B: Backend> Pc<B> {
             (0x16, 0x01 | 0x11) => self.idle_poll(true),
             // Lecture de l'heure en boucle serrée (IMS, Statix) : même attente.
             (0x21, 0x2C | 0x2A) => self.idle_poll(false),
+            // Compteur de tics du BIOS (INT 1Ah AH=00h) en boucle : la 4K madman4k l'appelle 19 000 fois par seconde. Même attente.
+            (0x1A, 0x00) => self.idle_poll(false),
             // Lecture de la souris en boucle (Dune) : même attente.
             (0x33, 0x00) if cpu.gpr[0] as u8 == 3 => self.idle_poll(false),
             // « Libérer la tranche de temps » (INT 2Fh AX=1680h) : le programme dit qu'il n'a rien à faire. La boucle d'attente
@@ -2516,7 +2518,7 @@ impl<B: Backend> Pc<B> {
             (0x21, 0x06) if cpu.gpr[2] as u8 == 0xFF => self.idle_poll(true),
             (0x21, 0x44) if matches!(cpu.gpr[0] as u8, 0x00 | 0x06) && cpu.gpr[3] as u16 == 0 => self.idle_poll(true),
             // Compatibles avec une boucle d'attente : curseur, horloge, veille, attributs d'un autre périphérique (IOCTL).
-            (0x10, 0x02 | 0x03) | (0x1A, 0x00) | (0x28, _) | (0x21, 0x44) => {}
+            (0x10, 0x02 | 0x03) | (0x28, _) | (0x21, 0x44) => {}
             // Autre travail (disque, texte…) : ce n'est pas une attente. Le
             // noyau FreeDOS scrute le clavier (Ctrl-C) à chaque appel DOS.
             _ => self.idle_polls = None,
