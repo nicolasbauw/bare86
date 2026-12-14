@@ -2597,6 +2597,22 @@ pub fn continue_in_host<B: crate::backend::Backend, M: Mmio>(
             }
         }
     })?;
+    let mut cpu = vm.state()?;
+    // Code que le traducteur ne sert pas (mode réel, 16 bits, pagination) :
+    // la rafale passe à l'interpréteur, avec le même seuil d'inactivité
+    // (Second Reality, ville en 3D : un `out 3C5h` puis des écritures sur
+    // plusieurs plans par segment ; sans cela, deux sorties de VM chacun).
+    // Le journal des pages écrites attend la prochaine rafale traduite : il
+    // cumule jusqu'à sa lecture, comme les écritures de l'hôte (celles de
+    // l'interpréteur comprises).
+    if !eligible(&cpu) {
+        let burst = interp::run_burst(&mut cpu, vm.mem(), mmio, idle, interp_budget);
+        vm.set_state(&cpu)?;
+        if burst.shadow != 0 {
+            vm.set_interrupt_shadow(burst.shadow)?;
+        }
+        return Ok(burst);
+    }
     // Le code a-t-il pu changer depuis la rafale précédente (invité en
     // natif, écritures de l'hôte) ? Sinon, enchaînements et table de
     // répartition restent valables.
@@ -2608,19 +2624,6 @@ pub fn continue_in_host<B: crate::backend::Backend, M: Mmio>(
     if !watched || (!written.is_empty() && jit.changed_on(vm.mem(), &written)) {
         jit.stats.external_touches += 1;
         jit.touch();
-    }
-    let mut cpu = vm.state()?;
-    // Code que le traducteur ne sert pas (mode réel, 16 bits, pagination) :
-    // la rafale passe à l'interpréteur, avec le même seuil d'inactivité
-    // (Second Reality, ville en 3D : un `out 3C5h` puis des écritures sur
-    // plusieurs plans par segment ; sans cela, deux sorties de VM chacun).
-    if !eligible(&cpu) {
-        let burst = interp::run_burst(&mut cpu, vm.mem(), mmio, idle, interp_budget);
-        vm.set_state(&cpu)?;
-        if burst.shadow != 0 {
-            vm.set_interrupt_shadow(burst.shadow)?;
-        }
-        return Ok(burst);
     }
     let (instructions, reason) = jit.run(&mut cpu, vm.mem(), mmio, budget, idle);
     vm.set_state(&cpu)?;

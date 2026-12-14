@@ -299,8 +299,9 @@ fn walk(cpu: &Cpu, mem: &GuestMem, lin: u32, write: bool, mark: bool) -> Option<
         if !allowed(pde) {
             return None;
         }
-        if mark {
-            mem.write_u32(pde_at as usize, pde | 0x20 | if write { 0x40 } else { 0 });
+        let marked = pde | 0x20 | if write { 0x40 } else { 0 };
+        if mark && marked != pde {
+            mem.write_u32(pde_at as usize, marked);
         }
         return Some((pde & 0xFFC0_0000) | (lin & 0x003F_FFFF));
     }
@@ -310,9 +311,16 @@ fn walk(cpu: &Cpu, mem: &GuestMem, lin: u32, write: bool, mark: bool) -> Option<
     if pde & 1 == 0 || !allowed(pte) || !allowed(pde | 1) {
         return None;
     }
+    // Bits A et D posés comme par le processeur ; rien à écrire s'ils le
+    // sont déjà (le cas courant : une écriture par accès coûtait).
     if mark {
-        mem.write_u32(pde_at as usize, pde | 0x20);
-        mem.write_u32(pte_at as usize, pte | 0x20 | if write { 0x40 } else { 0 });
+        if pde & 0x20 == 0 {
+            mem.write_u32(pde_at as usize, pde | 0x20);
+        }
+        let marked = pte | 0x20 | if write { 0x40 } else { 0 };
+        if marked != pte {
+            mem.write_u32(pte_at as usize, marked);
+        }
     }
     Some((pte & !0xFFF) | (lin & 0xFFF))
 }

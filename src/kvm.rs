@@ -677,9 +677,14 @@ impl Backend for KvmVm {
 
     fn set_state(&mut self, cpu: &Cpu) -> Result<()> {
         let mut regs = self.vcpu.get_regs()?;
-        let mut sregs = self.vcpu.get_sregs()?;
-        if cpu.to_kvm(&mut regs, &mut sregs) {
+        // Registres système relus seulement s'ils changent (segments) : la
+        // plupart des rafales n'en chargent aucun, et KVM_GET_SREGS coûte.
+        if cpu.seg_dirty {
+            let mut sregs = self.vcpu.get_sregs()?;
+            cpu.to_kvm(&mut regs, &mut sregs);
             self.vcpu.set_sregs(&sregs)?;
+        } else {
+            cpu.to_kvm(&mut regs, &mut kvm_bindings::kvm_sregs::default());
         }
         self.vcpu.set_regs(&regs)?;
         self.host_if = Some(cpu.flags & (1 << 9) != 0);
