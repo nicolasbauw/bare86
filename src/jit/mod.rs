@@ -298,7 +298,7 @@ struct Block {
 /// Hachage d'une adresse 32 bits (le SipHash par défaut coûte trop cher
 /// par bloc).
 #[derive(Default, Clone, Copy)]
-struct AddrHash(u64);
+pub(crate) struct AddrHash(u64);
 
 impl std::hash::Hasher for AddrHash {
     fn finish(&self) -> u64 {

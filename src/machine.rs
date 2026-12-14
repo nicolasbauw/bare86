@@ -1438,21 +1438,22 @@ impl<B: Backend> Pc<B> {
             self.short_transfer_burst()?;
         }
         let mut sb = self.sb.borrow_mut();
-        let mut cd = self.cd.as_ref().map(|(_, p)| p.borrow_mut());
-        let mut midi = self.midi.as_ref().map(|m| m.borrow_mut());
-        let mut sources: Vec<&mut dyn crate::audio::AudioSource> = Vec::new();
-        if let Some(c) = cd.as_deref_mut() {
-            sources.push(c);
-        }
-        if let Some(m) = midi.as_deref_mut() {
-            sources.push(m);
-        }
         let mut gus = self.gus.as_ref().map(|g| g.borrow_mut());
-        if let Some(g) = gus.as_deref_mut() {
-            sources.push(g);
+        if self.mixer.due(now) {
+            let mut cd = self.cd.as_ref().map(|(_, p)| p.borrow_mut());
+            let mut midi = self.midi.as_ref().map(|m| m.borrow_mut());
+            let mut sources: Vec<&mut dyn crate::audio::AudioSource> = Vec::new();
+            if let Some(c) = cd.as_deref_mut() {
+                sources.push(c);
+            }
+            if let Some(m) = midi.as_deref_mut() {
+                sources.push(m);
+            }
+            if let Some(g) = gus.as_deref_mut() {
+                sources.push(g);
+            }
+            self.mixer.advance(now, &mut sb, &mut self.opl.borrow_mut(), &mut self.dma.borrow_mut(), self.vm.mem(), speaker, &mut sources);
         }
-        self.mixer.advance(now, &mut sb, &mut self.opl.borrow_mut(), &mut self.dma.borrow_mut(), self.vm.mem(), speaker, &mut sources);
-        drop(sources);
         // IRQ de la carte : un front par événement, demande retirée si la
         // ligne retombe avant d'être servie.
         if let Some(g) = gus.as_deref_mut() {
@@ -1464,7 +1465,6 @@ impl<B: Backend> Pc<B> {
             }
         }
         drop(gus);
-        drop((cd, midi));
         if sb.take_irq() {
             self.pic.borrow_mut().raise(crate::sb16::IRQ);
         }
@@ -1875,7 +1875,7 @@ impl<B: Backend> Pc<B> {
                 self.stats.fast_exits += 1;
             } else {
                 self.last_full = now;
-                self.loop_top()?;
+                self.loop_top(now)?;
             }
             self.stats.exits += 1;
             let mut host_call = false;
@@ -1992,7 +1992,7 @@ impl<B: Backend> Pc<B> {
                         self.stats.pit_yields += 1;
                     }
                     if matches!(port, 0x3BA | 0x3DA)
-                        && Self::vga_poll(&mut self.vga_polls, &self.vga.borrow(), next_timer_irq(&self.pit, &self.rtc, self.gus.as_ref()), port)
+                        && Self::vga_poll(&mut self.vga_polls, &self.vga.borrow(), || next_timer_irq(&self.pit, &self.rtc, self.gus.as_ref()), port)
                     {
                         self.stats.vga_yields += 1;
                     }
@@ -2000,7 +2000,7 @@ impl<B: Backend> Pc<B> {
                         && Self::kbd_poll(
                             &mut self.kbd_polls,
                             self.keys.is_empty() && self.kbc.borrow().is_empty(),
-                            next_timer_irq(&self.pit, &self.rtc, self.gus.as_ref()),
+                            || next_timer_irq(&self.pit, &self.rtc, self.gus.as_ref()),
                         )
                     {
                         self.stats.kbd_yields += 1;
@@ -2241,10 +2241,12 @@ impl<B: Backend> Pc<B> {
     }
 
     /// Tour complet du haut de la boucle : limite de temps, minuteries,
-    /// fenêtre, entrées, affichage, bridage, IRQ.
-    fn loop_top(&mut self) -> Result<()> {
-        if self.last_trim.elapsed() >= Duration::from_secs(1) {
-            self.last_trim = Instant::now();
+    /// fenêtre, entrées, affichage, bridage, IRQ. `now` : l'heure lue en tête de tour, pour la
+    /// tenue de l'hôte (allègement, limite, respiration, politique du traducteur) ; les minuteries
+    /// et les entrées relisent l'horloge.
+    fn loop_top(&mut self, now: Instant) -> Result<()> {
+        if now.saturating_duration_since(self.last_trim) >= Duration::from_secs(1) {
+            self.last_trim = now;
             // Seulement si la mémoire partagée a grossi : l'allègement arrête le vCPU 0,6 à 0,9 ms (KVM
             // invalide ses tables de pages), assez pour qu'une IRQ 0 manque la synchronisation verticale
             // de SPRINGFX, qui ne s'en remet pas.
@@ -2254,7 +2256,7 @@ impl<B: Backend> Pc<B> {
                 self.trim_shared = shared_resident().unwrap_or(0);
             }
         }
-        if self.limit.is_some_and(|l| self.started.elapsed() >= l) {
+        if self.limit.is_some_and(|l| now.saturating_duration_since(self.started) >= l) {
             let cpu = self.vm.state()?;
             // Code protégé : adresse linéaire et taille du segment (CS:IP tronqué à 16 bits
             // désassemblerait ailleurs).
@@ -2276,10 +2278,10 @@ impl<B: Backend> Pc<B> {
             .into());
         }
         self.service_timers()?;
-        crate::realtime::breathe(Instant::now());
+        crate::realtime::breathe(now);
         self.update_window()?;
         self.jit_policy.tick(
-            Instant::now(),
+            now,
             crate::jit::policy::Sample {
                 vga_exits: self.stats.plane_exits + self.stats.mmio_exits,
                 interpreted: self.stats.interpreted,
@@ -2302,7 +2304,7 @@ impl<B: Backend> Pc<B> {
         // impulsion de synchronisation manquée, trame perdue, et la démo
         // enregistrée tournait au quart de sa vitesse (15 IRQ par seconde au
         // lieu de 60).
-        let now = Instant::now();
+        let now = if self.video.is_some() || self.shots.is_some() { Instant::now() } else { now };
         if self.video.as_ref().is_some_and(|v| v.due(now) && self.render_now(now, v.late(now))) {
             let frame = self.frame();
             if let Some(v) = &mut self.video {
@@ -2670,8 +2672,8 @@ impl<B: Backend> Pc<B> {
     /// palette ou un registre entre deux attentes), le vCPU dort jusqu'à
     /// `VBLANK_MARGIN` avant le prochain blanc vertical, sans dépasser la
     /// prochaine interruption d'horloge (`next_irq`) : le programme voit des
-    /// échantillons plus espacés d'un signal exact.
-    fn vga_poll(polls: &mut Option<(Instant, Instant)>, vga: &Vga, next_irq: Option<Instant>, port: u16) -> bool {
+    /// échantillons plus espacés d'un signal exact. `next_irq` n'est évalué qu'avant un sommeil.
+    fn vga_poll(polls: &mut Option<(Instant, Instant)>, vga: &Vga, next_irq: impl FnOnce() -> Option<Instant>, port: u16) -> bool {
         let now = Instant::now();
         if !vga.is_status_port(port) {
             return false;
@@ -2683,7 +2685,7 @@ impl<B: Backend> Pc<B> {
         let mut slept = false;
         if now - start > VGA_POLL_AFTER {
             let mut d = vga.until_vblank().saturating_sub(VBLANK_MARGIN);
-            if let Some(irq) = next_irq {
+            if let Some(irq) = next_irq() {
                 d = d.min(irq.saturating_duration_since(now));
             }
             if d >= PIT_POLL_SLEEP {
@@ -2691,7 +2693,8 @@ impl<B: Backend> Pc<B> {
                 slept = true;
             }
         }
-        *polls = Some((start, Instant::now()));
+        // Heure relue seulement après un sommeil : sinon quelques dizaines de ns après `now`.
+        *polls = Some((start, if slept { Instant::now() } else { now }));
         slept
     }
 
@@ -2699,7 +2702,7 @@ impl<B: Backend> Pc<B> {
     /// dans ses interruptions (TMDC2 AD_BAD : Échap guetté ainsi, un cœur entier). Au-delà de 20 ms de lectures rapprochées
     /// (moins de 1 ms entre deux), chaque lecture cède jusqu'à 1 ms à l'hôte, sans dépasser la prochaine IRQ d'horloge. Un jeu
     /// qui lit 60h une fois par image, ou dans son gestionnaire d'IRQ 1, n'est pas concerné.
-    fn kbd_poll(polls: &mut Option<(Instant, Instant)>, idle: bool, next_irq: Option<Instant>) -> bool {
+    fn kbd_poll(polls: &mut Option<(Instant, Instant)>, idle: bool, next_irq: impl FnOnce() -> Option<Instant>) -> bool {
         let now = Instant::now();
         if !idle {
             *polls = None;
@@ -2712,7 +2715,7 @@ impl<B: Backend> Pc<B> {
         let mut slept = false;
         if now - start > Duration::from_millis(20) {
             let mut until = now + Duration::from_millis(1);
-            if let Some(irq) = next_irq {
+            if let Some(irq) = next_irq() {
                 until = until.min(irq);
             }
             if until >= now + PIT_POLL_SLEEP {

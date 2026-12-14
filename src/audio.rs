@@ -165,8 +165,13 @@ impl Mixer {
         self.start + Duration::from_nanos(frame * 1_000_000_000 / u64::from(RATE))
     }
 
+    /// Des trames sont-elles dues à `now` ? Sinon `advance` ne ferait rien : l'appelant s'épargne
+    /// d'y préparer les sources (une allocation à chaque sortie de VM).
+    pub fn due(&self, now: Instant) -> bool {
+        now >= self.next_due
+    }
+
     /// Produit les trames dues à `now`.
-    #[allow(clippy::too_many_arguments)]
     #[allow(clippy::too_many_arguments)]
     pub fn advance(&mut self, now: Instant, sb: &mut Sb16, opl: &mut Opl, dma: &mut Dma, mem: &GuestMem, speaker: Option<f64>, sources: &mut [&mut dyn AudioSource]) {
         if now < self.next_due {

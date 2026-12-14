@@ -511,7 +511,7 @@ pub fn probe_spin<M: Mmio>(start: &Cpu, mem: &GuestMem, mmio: &mut M, max: u64) 
     let mut cpu = start.clone();
     let mut overlay = exec::Overlay::default();
     // État au début du tour en cours (après le premier passage au départ).
-    let mut lap: Option<(Cpu, std::collections::HashMap<u32, u8>)> = None;
+    let mut lap: Option<(Cpu, exec::OverlayBytes)> = None;
     let mut laps = 0;
     for _ in 0..max {
         let Some((ins, addr32, _)) = fetch(&cpu, mem) else { return false };

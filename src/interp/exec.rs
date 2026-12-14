@@ -270,10 +270,13 @@ pub(super) struct Exec<'a, B: Mmio> {
 }
 
 /// Mémoire superposée d'une exécution à blanc : octets dont la valeur
-/// écrite diffère de la mémoire de l'invité.
+/// écrite diffère de la mémoire de l'invité. Hachage des adresses par
+/// multiplication (celui du traducteur) : SipHash pesait à chaque accès de la sonde.
+pub type OverlayBytes = std::collections::HashMap<u32, u8, std::hash::BuildHasherDefault<crate::jit::AddrHash>>;
+
 #[derive(Default)]
 pub struct Overlay {
-    pub bytes: std::collections::HashMap<u32, u8>,
+    pub bytes: OverlayBytes,
 }
 
 /// Traduction linéaire → physique par la table de pages de l'invité (pages
