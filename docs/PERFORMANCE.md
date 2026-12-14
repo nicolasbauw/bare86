@@ -145,6 +145,33 @@ and sleeps until the next interrupt:
 Quake at rest went from 99 % to about 32 % of a core, Doom playing its
 demos from 102 % to about 54 %, Commander Keen 4 from 90 % to 31 %.
 
+### What a "quiet" demo still costs (audit of 2026-12-14)
+
+A 1997 demo that mostly waits (Markku) still keeps about 20 % of one core
+busy. Measured, not guessed:
+
+- The cost does not depend on `--mips` (21 to 31 % from 25 to 1000 MIPS):
+  the guest computes little. About 16,000 VM exits per second, 78 % of them
+  reads of 3DAh that the demo makes itself, at roughly 4.6 µs each, of
+  which about 3.9 µs is the kernel and KVM (IBPB on VM exit, FPU state
+  switch) and cannot be reduced from user space.
+- Done: a GUS timer whose expiry nobody can see no longer drives the
+  heartbeat (10,000 signals per second removed), port lookup in 64K
+  tables, one clock read per exit, no mixer allocation per exit
+  (4.93 to 4.57 µs per exit, about 5 % less CPU on Markku). Measure with
+  the process pinned to one core (`taskset -c N`): unpinned runs are
+  bimodal and misled a first A/B by 19 %.
+- Tried and not kept: serving 3DAh inside interpreter/JIT bursts (exits
+  drop from 290,000 to 40,000 per 20 s, but the CPU stays at 20 %: the
+  time moves from the kernel to the interpreter; without the sleep it
+  rises to 85 %, with a sleep that ignores the next IRQ the IRQ 0 latency
+  gets 10 to 20 times worse); a per-burst address translation cache (89 %
+  hits, interpreter 30 to 43 % faster on paged code, no measurable gain on
+  any demo); the translator for paged and 16-bit code, and `KVM_CAP_SYNC_REGS`
+  (risk too high for the gain).
+- The Win32 list of November (55 "hot" demos) is down to 3; DOS intros
+  that were really Windows executables are now run under HX.
+
 ## 5. Slowing down: `--mips`
 
 Some programs need a slower processor: games that run as fast as they can,
