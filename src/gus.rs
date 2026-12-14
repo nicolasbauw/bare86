@@ -348,9 +348,19 @@ impl Gus {
         self.timers.iter().filter(|t| t.raise).filter_map(|t| t.due).min()
     }
 
-    /// Plus courte période des minuteries qui comptent (battement).
+    /// Plus courte période des minuteries qui comptent (battement). Seules comptent celles dont
+    /// l'échéance change ce que l'invité voit : une IRQ, ou le drapeau « échue » qui n'est ni masqué
+    /// ni déjà levé. Markku laisse la 1 compter à 80 µs, IRQ coupée et drapeau levé : 12 500
+    /// signaux par seconde pour rien (`tick` n'y changeait que l'échéance). Une écriture de port
+    /// qui la rend de nouveau visible passe par une sortie, après laquelle la période est recalculée.
     pub fn timer_period(&self) -> Option<Duration> {
-        (0..2).filter(|&t| self.timers[t].counting).map(|t| self.timers[t].delay(t)).min()
+        (0..2)
+            .filter(|&t| {
+                let x = &self.timers[t];
+                x.counting && (x.raise || (!x.masked && !x.expired))
+            })
+            .map(|t| self.timers[t].delay(t))
+            .min()
     }
 
     /// Minuteries échues jusqu'à `now`.
@@ -899,5 +909,25 @@ mod tests {
         g.write_port(BASE + 0x009, 1, false);
         assert!(g.next_due().is_some());
         assert_eq!(g.next_irq_due(), None);
+    }
+
+    /// Minuterie sans IRQ dont le drapeau « échue » est levé (Markku) : son échéance ne change
+    /// rien de visible, elle ne règle pas le battement ; drapeau effacé, elle le règle de nouveau.
+    #[test]
+    fn expired_timer_without_irq_sets_no_heartbeat() {
+        let mut g = Gus::new();
+        reg(&mut g, 0x4C, 0x0700);
+        reg(&mut g, 0x46, 0xFF << 8);
+        reg(&mut g, 0x45, 0);
+        g.write_port(BASE + 0x008, 4, false);
+        g.write_port(BASE + 0x009, 1, false);
+        g.write_port(BASE + 0x009, 0x80, false);
+        assert_eq!(g.timer_period(), Some(TIMER_STEP[0]));
+        g.tick(g.next_due().unwrap());
+        assert_eq!(g.timer_period(), None);
+        // Masquée : le drapeau ne se lève pas, rien de visible non plus.
+        g.write_port(BASE + 0x009, 0x80, false);
+        g.write_port(BASE + 0x009, 0x41, false);
+        assert_eq!(g.timer_period(), None);
     }
 }
