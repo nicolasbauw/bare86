@@ -24,8 +24,6 @@ WIR97_GAME100K_4	a-etudier	NFF.EXE : XMS corrigé (plafond 32 Mo) puis « Intern
 cd37_takeover98_demo_soepkip3.zip	defectueux	archive incomplète : FRAME.EXE réclame 3TXT.PCX, absent de l'archive (« File not found: 3txt.pcx »)
 cd47_PROXY99_demo_milleniumfever.zip	defectueux	archive incomplète : MFEVER.EXE ouvre mfever.xm, absent de l'archive (« MIDAS error: File does not exist »)
 cd49_TKOVER99_IN64	a-etudier	dossier contenant des archives auto-extractibles Windows (AXIA_SW.EXE…) : à extraire autrement
-cd64_Lobotomia_Demos_korruptio_by_wamma.zip	a-etudier	PMODE/W (LE) : s'arrête juste après la bannière, sans capture (triple faute sous tryitem)
-cd66_demo_wamma_-_hei_lopeta_et_saa.zip	a-etudier	idem : PMODE/W (LE), aucune capture
 cd30_DST97_DEMO_ATMOZ2.ZIP	a-etudier	Credex PI-mode : après le choix de la carte, « INT 6Ch AH=00h not handled » puis arrêt
 cd67_MindSource_2001_demo_ride.zip	a-etudier	survey/tryitem ne trouvent pas d'exécutable (pick() rend None)
 cd46_Volcanic99_demo_past.zip	a-etudier	« video mode does not exist » (verdict utilisateur) ; past32.exe est la version Windows
@@ -33,8 +31,6 @@ cd38_WIR98_DEMO_REHASH.ZIP__rtm.exe	outil	RTM.EXE : extendeur DPMI de Borland (l
 cd37_takeover98_demo_immort.zip__rtm.exe	outil	RTM.EXE : extendeur DPMI de Borland (la démo est une autre exécutable de l'archive)
 cd73_paradox2001_in64_nicht	a-corriger	Zurenava DOS extender 0.42 : n'affiche rien et sort sans hôte DPMI ; OK avec --dpmi (HDPMI32 résident) : réessai automatique ajouté à survey.py
 cd73_paradox2001_in64_nicht.zip__nicht_sb.exe	variante	version Sound Blaster de nicht.exe : même démo, seule la carte son diffère (décision de l'utilisateur : inutile de s'acharner)
-cd64_Lobotomia_Demos_korruptio_by_wamma.zip	a-etudier	PMODE/W + usmp (Useless Sound System) : sans HDPMI, triple faute juste après « usmp/parts » ; avec --dpmi, exception 0E dans son propre code (strcmp sur une table de pointeurs d'options dont une entrée contient le texte de l'argument : « -set » avec -setup, « \0C:\ » sans argument) ; avec l'argument « x » le menu de configuration USS s'affiche puis la démo sort après 2 Entrées sans rien afficher. Cause non élucidée (BSS non initialisé ? analyse de ligne de commande ?)
-cd66_demo_wamma_-_hei_lopeta_et_saa.zip	a-etudier	même moteur que korruptio (Wamma) : même symptôme
 cd30_DST97_DEMO_ATMOZ2.ZIP	a-etudier	Credex PI-mode : après le choix de la carte, « Can not unpack samples » (touche 1 : « Base I/O address autodetection failure ») ; appelle INT 6Ch AX=0005 juste avant (vecteur jamais installé par la démo : service attendu d'un résident absent de l'archive ?) ; indépendant de --mem/--ems
 cd46_Volcanic99_demo_past.zip	a-etudier	« Video mode does not exist » : cherche un mode 512x256 en 15/16 bits (« Resolution 512*256 » dans past.nfo) ; modes 512x256 ajoutés à la liste VBE (13Ch–140h, placés dans les 24 premiers car la démo ne lit pas plus) et vus par la démo, mais elle les refuse encore : critère inconnu
 cd67_MindSource_2001_demo_ride.zip	setup	MIDAS 1.1.1 : Entrée (Accept) puis menu vidéo : 3 = 640x480 16 bits → 16 scènes distinctes (profil posé)
