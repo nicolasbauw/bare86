@@ -414,9 +414,10 @@ where
                         crate::menu::Action::Record(Some(s)) => {
                             if std::process::Command::new("ffmpeg").arg("-version").stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null()).status().is_ok_and(|s| s.success()) {
                                 let _ = tx.send(InputEvent::Record(Some(s.clone())));
-                                eprintln!("recording: {}", s.path);
-                                menu_state.message = Some(format!("recording {}", s.path));
-                                menu_state.recording = Some(s.path);
+                                let full = std::env::current_dir().map_or_else(|_| s.path.clone(), |d| d.join(&s.path).to_string_lossy().into_owned());
+                                eprintln!("recording: {full}");
+                                menu_state.message = Some(format!("recording {full}"));
+                                menu_state.recording = Some(full);
                                 recording.set(true);
                             } else {
                                 menu_state.message = Some("cannot record: ffmpeg not found".into());
