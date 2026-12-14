@@ -390,6 +390,8 @@ fn write_frames(mut child: Child, rx: Receiver<Job>, (width, height): (usize, us
 
 impl Drop for VideoOut {
     fn drop(&mut self) {
+        // L'image courante dure jusqu'à l'arrêt : sans cela, l'attente d'une touche au shell raccourcit la vidéo.
+        self.push(None, Instant::now());
         if let (Some(tx), Some(job)) = (&self.tx, self.pending.take()) {
             let _ = tx.send(job);
         }

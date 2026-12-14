@@ -38,6 +38,23 @@ const HALT_MAX: Duration = Duration::from_millis(10);
 
 /// Image de l'écran : mode graphique, ou texte si une police est fournie
 /// (clignotement à environ 1,9 Hz depuis `started`).
+/// Image de la vidéo (`--video`) prise depuis le shell, quand aucun programme ne tourne : le shell attend les
+/// touches sans repasser par la boucle de la machine, qui rend ces images pendant un programme.
+fn shell_video(
+    video: &mut Option<crate::video::VideoOut>,
+    vga: &crate::vga::Vga,
+    mem: &crate::mem::GuestMem,
+    font: Option<&crate::font::Font>,
+    started: Instant,
+) {
+    let Some(v) = video else { return };
+    let now = Instant::now();
+    if v.due(now) {
+        let frame = frame_of(vga, mem, font, started);
+        v.push(frame.as_ref().map(|(w, h, px)| (*w, *h, &px[..])), now);
+    }
+}
+
 /// Capture périodique (`--shot-every`) prise depuis le shell, quand aucun programme ne tourne.
 fn shell_shot(
     shots: &mut Option<(String, Duration, Instant)>,
@@ -1232,12 +1249,13 @@ impl<B: Backend> Pc<B> {
             // pour ne pas garder `self` emprunté.
             macro_rules! redraw {
                 () => {{
-                    let (vga, font, started, shots) = (&self.vga, &self.font, self.started, &mut self.shots);
+                    let (vga, font, started, shots, video) = (&self.vga, &self.font, self.started, &mut self.shots, &mut self.video);
                     move |mem: &crate::mem::GuestMem, host: &mut Host| {
                         if let Some(t) = &mut host.term {
                             t.render(mem);
                         }
                         shell_shot(shots, &vga.borrow(), mem, font.as_ref(), started);
+                        shell_video(video, &vga.borrow(), mem, font.as_ref(), started);
                         if host.wants_frames
                             && let Some((width, height, pixels)) = frame_of(&vga.borrow(), mem, font.as_ref(), started)
                         {
