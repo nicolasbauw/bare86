@@ -1232,7 +1232,8 @@ def main():
             with open(results, "a") as f:
                 f.write(json.dumps(r, ensure_ascii=False) + "\n")
             count[0] += 1
-            print(f"[{count[0]}/{len(items)}] {r['status']:11} {r['id']}", flush=True)
+            cpu = f" cpu {r['cpu']:.2f}/{r['cpu_peak']:.2f}" + (" HOT" if r.get("cpu_hot", 0) >= 0.5 else "") if "cpu" in r else ""
+            print(f"[{count[0]}/{len(items)}] {r['status']:11} {r['id']}{cpu}", flush=True)
 
     with ThreadPoolExecutor(max_workers=args.jobs) as ex:
         list(ex.map(job, items))
