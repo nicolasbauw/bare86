@@ -409,6 +409,9 @@ mod tests {
             cr4,
             tr_base: 0,
             tr_limit: 0,
+            idt_limit: 0x3FF,
+            gdt_base: 0,
+            gdt_limit: 0,
             seg_dirty: false,
         }
     }

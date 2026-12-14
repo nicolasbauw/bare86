@@ -130,6 +130,11 @@ pub struct Cpu {
     /// TSS (base linéaire, limite) : bitmap des ports en mode protégé et V86.
     pub tr_base: u32,
     pub tr_limit: u32,
+    /// Limite de l'IDT ; GDT (base linéaire, limite) : lues par l'exécution à
+    /// blanc des portes d'interruption et des chargements de segment en mode protégé.
+    pub idt_limit: u16,
+    pub gdt_base: u32,
+    pub gdt_limit: u16,
     pub(crate) seg_dirty: bool,
 }
 
@@ -199,6 +204,9 @@ impl Cpu {
             cr4: s.cr4 as u32,
             tr_base: s.tr.base as u32,
             tr_limit: s.tr.limit,
+            idt_limit: s.idt.limit,
+            gdt_base: s.gdt.base as u32,
+            gdt_limit: s.gdt.limit,
             seg_dirty: false,
         }
     }
@@ -208,7 +216,7 @@ impl Cpu {
         let mut gpr = [0; 8];
         gpr[4] = sp.into();
         let s = Seg::real(seg);
-        Self { gpr, ip: ip.into(), flags: 0x202, seg: [s; 6], stack32: false, idt_base: 0, cr0: 0, cr2: 0, cr3: 0, cr4: 0, tr_base: 0, tr_limit: 0, seg_dirty: true }
+        Self { gpr, ip: ip.into(), flags: 0x202, seg: [s; 6], stack32: false, idt_base: 0, cr0: 0, cr2: 0, cr3: 0, cr4: 0, tr_base: 0, tr_limit: 0, idt_limit: 0x3FF, gdt_base: 0, gdt_limit: 0, seg_dirty: true }
     }
 
     /// Mode protégé (CR0.PE).
@@ -594,6 +602,9 @@ mod spin_tests {
             cr4: 0,
             tr_base: 0,
             tr_limit: 0,
+            idt_limit: 0x3FF,
+            gdt_base: 0,
+            gdt_limit: 0,
             seg_dirty: false,
         };
         let before = mem.read_u32(0x20000 + 0xFC);
@@ -624,5 +635,114 @@ mod spin_tests {
         assert!(!probe(&[0x49, 0x75, 0xFD], 0x100));
         // l: in al,dx ; test al,8 ; jz l (scrutation d'un port)
         assert!(!probe(&[0xEC, 0xA8, 0x08, 0x74, 0xFB], 0));
+    }
+
+    /// Mode protégé 32 bits, à la manière de l'extendeur EOS (sulfur) : la boucle
+    /// `l: mov ah,21h / int 61h / sub eax,[700h] / cmp eax,1 / jle l` en 0008:00010000 ; la porte 61h
+    /// (attributs `gate`) mène à `handler`, en 0018:00000000 (base 5000h), qui trouve en cs:[40h] le
+    /// sélecteur 0020h (descriptor haut `data_hi`). Pile en 0010:00030000. `cpl3` : code et pile de
+    /// niveau 3 (0028h, 0030h). `paging` : identité par une table de pages aux bits A et D nuls.
+    /// Vérifie que la mémoire de l'invité (pile, GDT, IDT, tables de pages) est intacte.
+    fn pm_probe(handler: &[u8], gate: u32, data_hi: u32, cpl3: bool, paging: bool) -> bool {
+        const SIZE: usize = 0x40000;
+        let mem = GuestMem::new(SIZE).unwrap();
+        let gdt: [(u32, u32); 7] = [
+            (0, 0),
+            (0x0000_FFFF, 0x00CF_9B00),
+            (0x0000_FFFF, 0x00CF_9300),
+            (0x5000_FFFF, 0x00CF_9B00),
+            (0x0000_FFFF, data_hi),
+            (0x0000_FFFF, 0x00CF_FB00),
+            (0x0000_FFFF, 0x00CF_F300),
+        ];
+        for (i, (lo, hi)) in gdt.iter().enumerate() {
+            mem.write_u32(0x1000 + 8 * i, *lo);
+            mem.write_u32(0x1004 + 8 * i, *hi);
+        }
+        mem.write_u32(0x2000 + 8 * 0x61, 0x0018_0000);
+        mem.write_u32(0x2004 + 8 * 0x61, gate);
+        mem.write(0x5000, handler);
+        mem.write(0x5040, &[0x20, 0x00]);
+        // mov ah,21h ; int 61h ; sub eax,[700h] ; cmp eax,1 ; jle l
+        mem.write(0x10000, &[0xB4, 0x21, 0xCD, 0x61, 0x2B, 0x05, 0x00, 0x07, 0x00, 0x00, 0x83, 0xF8, 0x01, 0x7E, 0xF1]);
+        if paging {
+            mem.write_u32(0x3000, 0x4000 | 7);
+            for i in 0..(SIZE >> 12) {
+                mem.write_u32(0x4000 + 4 * i, ((i as u32) << 12) | 7);
+            }
+        }
+        let flat = |selector: u16, typ: u8, dpl: u8| Seg { selector, base: 0, limit: u32::MAX, typ, s: true, dpl, present: true, db: true, g: true, unusable: false };
+        let (code, data) = if cpl3 { (flat(0x2B, 0xB, 3), flat(0x33, 3, 3)) } else { (flat(0x08, 0xB, 0), flat(0x10, 3, 0)) };
+        let mut gpr = [0u32; 8];
+        gpr[4] = 0x30000;
+        let cpu = Cpu {
+            gpr,
+            ip: 0x10000,
+            flags: 0x202,
+            seg: [data, code, data, data, data, data],
+            stack32: true,
+            idt_base: 0x2000,
+            cr0: if paging { 0x8000_0011 } else { 0x11 },
+            cr2: 0,
+            cr3: 0x3000,
+            cr4: 0,
+            tr_base: 0,
+            tr_limit: 0,
+            idt_limit: 0x7FF,
+            gdt_base: 0x1000,
+            gdt_limit: 0x37,
+            seg_dirty: false,
+        };
+        let mut before = vec![0u8; SIZE];
+        mem.read(0, &mut before);
+        let spin = probe_spin(&cpu, &mem, &mut NoMmio, 1024);
+        let mut after = vec![0u8; SIZE];
+        mem.read(0, &mut after);
+        assert!(before == after, "exécution à blanc : mémoire de l'invité modifiée");
+        spin
+    }
+
+    /// push ds ; mov ds,cs:[40h] ; `body` ; mov eax,[600h] ; pop ds ; iretd
+    fn handler(body: &[u8]) -> Vec<u8> {
+        let mut h = vec![0x1E, 0x2E, 0x8E, 0x1D, 0x40, 0x00, 0x00, 0x00];
+        h.extend_from_slice(body);
+        h.extend_from_slice(&[0xA1, 0x00, 0x06, 0x00, 0x00, 0x1F, 0xCF]);
+        h
+    }
+
+    const INT_GATE: u32 = 0x0000_8E00;
+    const DATA: u32 = 0x00CF_9300;
+
+    #[test]
+    fn pm_wait_through_an_extender_service_is_a_spin() {
+        assert!(pm_probe(&handler(&[]), INT_GATE, DATA, false, false));
+        // Porte de trappe, et sous pagination (bits A et D des tables laissés à zéro).
+        assert!(pm_probe(&handler(&[]), 0x0000_8F00, DATA, false, false));
+        assert!(pm_probe(&handler(&[]), INT_GATE, DATA, false, true));
+    }
+
+    #[test]
+    fn pm_service_with_side_effects_is_not_a_spin() {
+        // inc dword [600h] : le service fait progresser l'état.
+        assert!(!pm_probe(&handler(&[0xFF, 0x05, 0x00, 0x06, 0x00, 0x00]), INT_GATE, DATA, false, false));
+        // in al,40h : le service lit un port.
+        assert!(!pm_probe(&handler(&[0xE4, 0x40]), INT_GATE, DATA, false, true));
+    }
+
+    #[test]
+    fn pm_int_refuses_other_gates_and_privilege_changes() {
+        let h = handler(&[]);
+        // Porte de tâche, porte 16 bits, porte absente.
+        for gate in [0x0000_8500, 0x0000_8600, 0x0000_0E00] {
+            assert!(!pm_probe(&h, gate, DATA, false, false), "porte {gate:08X}");
+        }
+        // Niveau 3 : porte de DPL 0 (#GP), puis porte de DPL 3 vers un code de niveau 0 (changement de pile).
+        assert!(!pm_probe(&h, INT_GATE, DATA, true, false));
+        assert!(!pm_probe(&h, 0x0000_EE00, DATA, true, false));
+    }
+
+    #[test]
+    fn pm_segment_load_that_would_set_the_accessed_bit_is_refused() {
+        assert!(!pm_probe(&handler(&[]), INT_GATE, 0x00CF_9200, false, false));
     }
 }

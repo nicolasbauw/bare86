@@ -330,7 +330,8 @@ impl<B: Mmio> Exec<'_, B> {
 
     /// Adresse physique d'un octet déjà contrôlé par `lin` (pagination).
     fn phys(&self, addr: u32, write: bool) -> Option<u32> {
-        translate(self.cpu, self.mem, addr, write, true)
+        // À blanc : bits A et D de l'invité intacts.
+        translate(self.cpu, self.mem, addr, write, self.dry.is_none())
     }
 
     fn read8(&mut self, addr: u32) -> u8 {
@@ -668,7 +669,9 @@ impl<B: Mmio> Exec<'_, B> {
         let next = if self.cpu.code32() { ins.next_ip() as u32 } else { ins.next_ip() as u32 & 0xFFFF };
         let mn = ins.mnemonic();
         if self.cpu.pm() && !self.protected_mode_ok(ins) {
-            return Err(Bail);
+            // À blanc (`probe_spin`) : INT n, IRETD et chargements de DS/ES/FS/GS au même niveau de
+            // privilège, pour reconnaître une attente qui passe par un service de l'extendeur.
+            return if self.dry.is_some() { self.pm_dry(ins, next) } else { Err(Bail) };
         }
         // V86 : INT passe par l'IDT du superviseur ; CLI, STI, PUSHF, POPF et
         // IRET sont sensibles à IOPL (le superviseur les intercepte, ou ne
@@ -1344,6 +1347,164 @@ impl<B: Mmio> Exec<'_, B> {
                 ins.mnemonic(),
                 Mn::Int | Mn::Int3 | Mn::Into | Mn::Iret | Mn::Iretd | Mn::Retf | Mn::Lds | Mn::Les | Mn::Lfs | Mn::Lgs | Mn::Lss
             ))
+    }
+
+    // --- Mode protégé, exécution à blanc seulement -----------------------
+    //
+    // Ces chemins ne servent qu'à `probe_spin` : écritures dans la mémoire superposée, tables de
+    // l'invité (IDT, GDT) lues sans être modifiées. Tout ce qui changerait de niveau de privilège,
+    // de pile ou de tâche, ou poserait un bit « accédé » dans un descripteur, est refusé.
+
+    /// `n` octets (au plus 8) d'une table système à l'adresse linéaire `lin`, à travers la mémoire
+    /// superposée ; refus si une page manque (la faute reviendrait au processeur).
+    fn sys_read(&mut self, lin: u32, n: u32) -> X<u64> {
+        let mut v = 0u64;
+        for i in 0..n {
+            let a = lin.wrapping_add(i);
+            if translate(self.cpu, self.mem, a, false, false).is_none() {
+                return Err(Bail);
+            }
+            v |= u64::from(self.read8(a)) << (8 * i);
+        }
+        Ok(v)
+    }
+
+    /// Descripteur de segment de la GDT (l'LDT est refusée), en cache comme le processeur le
+    /// chargerait. Refus si le bit « accédé » n'est pas posé : le processeur l'écrirait.
+    fn gdt_seg(&mut self, sel: u16) -> X<super::Seg> {
+        if sel & 4 != 0 || sel & !7 == 0 || u32::from(sel | 7) > u32::from(self.cpu.gdt_limit) {
+            return Err(Bail);
+        }
+        let d = self.sys_read(self.cpu.gdt_base.wrapping_add(u32::from(sel & !7)), 8)?;
+        let (lo, hi) = (d as u32, (d >> 32) as u32);
+        let raw_limit = (lo & 0xFFFF) | (hi & 0xF_0000);
+        let g = hi & (1 << 23) != 0;
+        let seg = super::Seg {
+            selector: sel,
+            base: (lo >> 16) | ((hi & 0xFF) << 16) | (hi & 0xFF00_0000),
+            limit: if g { (raw_limit << 12) | 0xFFF } else { raw_limit },
+            typ: ((hi >> 8) & 0xF) as u8,
+            s: hi & (1 << 12) != 0,
+            dpl: ((hi >> 13) & 3) as u8,
+            present: hi & (1 << 15) != 0,
+            db: hi & (1 << 22) != 0,
+            g,
+            unusable: false,
+        };
+        if !seg.s || !seg.present || seg.typ & 1 == 0 {
+            return Err(Bail);
+        }
+        Ok(seg)
+    }
+
+    /// Segment de code cible d'une porte ou d'un IRETD au niveau courant : non conforme, DPL = CPL.
+    fn same_level_code(&mut self, sel: u16, ip: u32) -> X<super::Seg> {
+        let cpl = self.cpu.cpl();
+        let seg = self.gdt_seg(sel)?;
+        if seg.typ & 0xC != 0x8 || seg.dpl != cpl || ip > seg.limit {
+            return Err(Bail);
+        }
+        Ok(seg)
+    }
+
+    fn pm_dry(&mut self, ins: &Instruction, next: u32) -> X {
+        let data_sreg = |r: R| matches!(r, R::DS | R::ES | R::FS | R::GS);
+        match ins.code() {
+            Code::Int_imm8 => self.pm_int(u32::from(ins.immediate8()), next),
+            Code::Iretd => self.pm_iretd(),
+            Code::Mov_Sreg_rm16 | Code::Mov_Sreg_r32m16 | Code::Mov_Sreg_r64m16 if data_sreg(ins.op_register(0)) => {
+                let src = self.loc(ins, 1)?;
+                let sel = self.get(src, 2)? as u16;
+                self.load_data_seg(ins.op_register(0), sel)?;
+                self.cpu.ip = next;
+                Ok(())
+            }
+            Code::Popw_DS | Code::Popw_ES | Code::Popw_FS | Code::Popw_GS | Code::Popd_DS | Code::Popd_ES | Code::Popd_FS | Code::Popd_GS => {
+                let n = if matches!(ins.code(), Code::Popw_DS | Code::Popw_ES | Code::Popw_FS | Code::Popw_GS) { 2 } else { 4 };
+                let sel = self.peek(0, 2)? as u16;
+                self.load_data_seg(ins.op_register(0), sel)?;
+                self.drop_stack(n);
+                self.cpu.ip = next;
+                Ok(())
+            }
+            _ => Err(Bail),
+        }
+    }
+
+    /// DS, ES, FS ou GS ← descripteur de données (ou de code lisible) accessible au niveau courant ;
+    /// le sélecteur nul est refusé.
+    fn load_data_seg(&mut self, r: R, sel: u16) -> X {
+        let seg = self.gdt_seg(sel)?;
+        let conforming_code = seg.typ & 0xC == 0xC;
+        let readable = seg.typ & 8 == 0 || seg.typ & 2 != 0;
+        if !readable || (!conforming_code && seg.dpl < self.cpu.cpl().max((sel & 3) as u8)) {
+            return Err(Bail);
+        }
+        self.cpu.seg[seg_idx(r)] = seg;
+        self.cpu.seg_dirty = true;
+        Ok(())
+    }
+
+    /// INT n par une porte d'interruption ou de trappe 32 bits vers un code de même niveau (pas de
+    /// changement de pile, pas de tâche).
+    fn pm_int(&mut self, vector: u32, next: u32) -> X {
+        let cpl = self.cpu.cpl();
+        if vector * 8 + 7 > u32::from(self.cpu.idt_limit) {
+            return Err(Bail);
+        }
+        let gate = self.sys_read(self.cpu.idt_base.wrapping_add(vector * 8), 8)?;
+        let (lo, hi) = (gate as u32, (gate >> 32) as u32);
+        let kind = (hi >> 8) & 0x1F;
+        let (present, dpl) = (hi & (1 << 15) != 0, ((hi >> 13) & 3) as u8);
+        if !matches!(kind, 0xE | 0xF) || !present || dpl < cpl {
+            return Err(Bail);
+        }
+        let ip = (lo & 0xFFFF) | (hi & 0xFFFF_0000);
+        let sel = ((lo >> 16) as u16 & !3) | u16::from(cpl);
+        let cs = self.same_level_code(sel, ip)?;
+        let old_cs = u32::from(self.cpu.seg[1].selector);
+        self.push_all(&[(self.cpu.flags, 4), (old_cs, 4), (next, 4)])?;
+        self.cpu.flags &= !(TF | NT | RF | if kind == 0xE { IF } else { 0 });
+        self.cpu.seg[1] = cs;
+        self.cpu.seg_dirty = true;
+        self.cpu.ip = ip;
+        Ok(())
+    }
+
+    /// IRETD vers le même niveau (pas de retour de tâche, ni vers le V86, ni vers un niveau
+    /// moins privilégié, qui dépilerait SS:ESP).
+    fn pm_iretd(&mut self) -> X {
+        let cpl = self.cpu.cpl();
+        if self.cpu.flags & NT != 0 {
+            return Err(Bail);
+        }
+        let ip = self.peek(0, 4)?;
+        let sel = self.peek(4, 4)? as u16;
+        let fl = self.peek(8, 4)?;
+        if fl & VM != 0 || (sel & 3) as u8 != cpl {
+            return Err(Bail);
+        }
+        let cs = self.same_level_code(sel, ip)?;
+        let iopl = ((self.cpu.flags >> 12) & 3) as u8;
+        let mut m = POPF32_MASK;
+        if cpl == 0 {
+            m |= VIF | VIP;
+        } else {
+            m &= !IOPL;
+            if cpl > iopl {
+                m &= !IF;
+            }
+        }
+        let new = ((self.cpu.flags & !m) | (fl & m) | 2) & !RF;
+        if new & TF != 0 {
+            return Err(Bail);
+        }
+        self.cpu.flags = new;
+        self.cpu.seg[1] = cs;
+        self.cpu.seg_dirty = true;
+        self.cpu.ip = ip;
+        self.drop_stack(12);
+        Ok(())
     }
 
     fn branch(&mut self, ins: &Instruction, next: u32) -> X {

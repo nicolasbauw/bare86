@@ -12,6 +12,11 @@ pub const DF: u32 = 1 << 10;
 pub const OF: u32 = 1 << 11;
 pub const RF: u32 = 1 << 16;
 pub const AC: u32 = 1 << 18;
+pub const NT: u32 = 1 << 14;
+pub const IOPL: u32 = 3 << 12;
+pub const VM: u32 = 1 << 17;
+pub const VIF: u32 = 1 << 19;
+pub const VIP: u32 = 1 << 20;
 pub const ARITH: u32 = CF | PF | AF | ZF | SF | OF;
 /// Bits modifiables par POPF 16 bits en mode réel (CF…OF, IOPL, NT).
 pub const POPF16_MASK: u32 = 0x7FD5;

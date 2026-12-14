@@ -295,6 +295,9 @@ fn random_real_cpu(rng: &mut Rng) -> Cpu {
         cr4: 0,
         tr_base: 0,
         tr_limit: 0,
+        idt_limit: 0x3FF,
+        gdt_base: 0,
+        gdt_limit: 0,
         seg_dirty: false,
     }
 }
@@ -349,6 +352,9 @@ fn random_protected_cpu(rng: &mut Rng) -> Cpu {
         cr4: 0,
         tr_base: 0,
         tr_limit: 0,
+        idt_limit: 0x3FF,
+        gdt_base: 0,
+        gdt_limit: 0,
         seg_dirty: false,
     }
 }
@@ -511,6 +517,9 @@ fn int_pushes_and_vectors() {
         cr4: 0,
         tr_base: 0,
         tr_limit: 0,
+        idt_limit: 0x3FF,
+        gdt_base: 0,
+        gdt_limit: 0,
         seg_dirty: false,
     };
     mem.write(0x10010, &[0xCD, 0x21]);
@@ -566,6 +575,9 @@ fn port_cpu(flags: u32, cr0: u32) -> Cpu {
         cr4: 0,
         tr_base: 0,
         tr_limit: 0,
+        idt_limit: 0x3FF,
+        gdt_base: 0,
+        gdt_limit: 0,
         seg_dirty: false,
     }
 }
