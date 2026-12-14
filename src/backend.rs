@@ -128,6 +128,10 @@ pub trait Backend {
     fn inject(&mut self, vector: u8) -> Result<()>;
     /// Demande une sortie dès que l'invité pourra recevoir une interruption.
     fn request_irq_window(&mut self, on: bool);
+    /// Journal de diagnostic de `BARE86_RING` : vidé sur la sortie d'erreur (triple faute).
+    fn ring_dump(&mut self) {}
+    /// Note de l'hôte dans ce journal (rien sans `BARE86_RING`).
+    fn ring_note(&mut self, _note: &dyn Fn() -> String) {}
     /// Mappe la fenêtre VGA A0000–AFFFF sur 64 Ko de mémoire hôte (accès
     /// natifs), ou la démappe (`None` : accès MMIO). L'adresse est toujours
     /// la même : la vue hôte est remappée par la carte VGA elle-même.

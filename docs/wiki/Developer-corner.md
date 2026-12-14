@@ -61,6 +61,14 @@ since translated code and interpreter bursts write from the host.
 `BARE86_KEYLOG=1` traces the keys received by the window and the bytes
 handed to the keyboard controller.
 
+**After a triple fault.** On AMD processors KVM resets the vCPU on a
+shutdown, so the registers of the crash are lost. `BARE86_RING=1` (or
+`BARE86_RING=N` entries, 400 by default) keeps a ring of the last guest
+entries and exits (CS:EIP, flags, SS:ESP, IDTR, queued events), injected
+interrupts, interpreter bursts and host calls, printed when the processor
+shuts down; `BARE86_RING_MEM=FILE` also writes the whole guest memory there
+(the stack frames and the IDT survive the reset). Off by default, no cost.
+
 **Measuring.** Pin the process to the same cores (`taskset -c 0-3`): on hybrid
 processors, the small cores make random runs slower. Game benchmarks are
 noisy (±3 %): take the median of five runs. `--stats` gives the VM exit

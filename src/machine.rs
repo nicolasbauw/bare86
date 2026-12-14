@@ -2057,7 +2057,10 @@ impl<B: Backend> Pc<B> {
                     self.vm.reset_cpu()?;
                     self.reboot()?;
                 }
-                Exit::Shutdown => return Err("processor shutdown (triple fault?)".into()),
+                Exit::Shutdown => {
+                    self.vm.ring_dump();
+                    return Err("processor shutdown (triple fault?)".into());
+                }
                 Exit::Other(e) => {
                     let e = e.clone();
                     let cpu = self.vm.state()?;
@@ -2137,6 +2140,7 @@ impl<B: Backend> Pc<B> {
                     p.by_outs[match outs { 0 => 0, 1 => 1, 2..=9 => 2, 10..=99 => 3, _ => 4 }] += 1;
                     *p.reasons.entry(why).or_default() += 1;
                 }
+                self.vm.ring_note(&|| format!("burst jit={use_jit} interpreted={} n={} reason={:?} shadow={}", burst.interpreted, burst.instructions, burst.reason, burst.shadow));
                 if burst.interpreted {
                     self.stats.interp_ns += burst_start.elapsed().as_nanos() as u64;
                 }
@@ -2177,6 +2181,7 @@ impl<B: Backend> Pc<B> {
                     let g = c.gpr;
                     desc.push_str(&format!("[host ax={:08X} bx={:08X} cx={:08X} dx={:08X} si={:08X} di={:08X} ds={:04X} es={:04X}] ", g[0], g[3], g[1], g[2], g[6], g[7], c.seg[3].selector, c.seg[0].selector));
                 }
+                self.vm.ring_note(&|| "host call".into());
                 self.check_text_ui();
                 let r = self.host_call()?;
                 self.refresh_text_shadow();

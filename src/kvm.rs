@@ -76,6 +76,9 @@ pub struct KvmVm {
     dirty_log: Option<bool>,
     /// File des écritures de ports mises en attente par KVM (`POSTED_PORTS`).
     posted: Option<PostedRing>,
+    /// Journal circulaire de diagnostic (`BARE86_RING=n`) : état à chaque entrée dans l'invité, sorties,
+    /// injections et état posé par l'hôte ; vidé sur la sortie d'erreur à l'arrêt du processeur (triple faute).
+    ring: Option<(std::collections::VecDeque<String>, usize)>,
 }
 
 /// Page de la file des écritures mises en attente (« coalesced MMIO/PIO »)
@@ -288,6 +291,7 @@ impl KvmVm {
             open_bus,
             dirty_log: None,
             posted,
+            ring: ring_size().map(|n| (std::collections::VecDeque::with_capacity(n), n)),
         };
         if !vm.hw_bp.is_empty() {
             vm.arm_single_step()?;
@@ -462,6 +466,60 @@ fn hw_breakpoints() -> Result<Vec<u64>> {
     Ok(bps)
 }
 
+/// Taille du journal de `BARE86_RING` (`1` : 400 entrées).
+fn ring_size() -> Option<usize> {
+    let v = std::env::var("BARE86_RING").ok()?;
+    match v.trim().parse::<usize>() {
+        Ok(0) => None,
+        Ok(1) | Err(_) => Some(400),
+        Ok(n) => Some(n),
+    }
+}
+
+impl KvmVm {
+    /// Entrée du journal de `BARE86_RING` (sans effet sans lui).
+    fn ring_push(&mut self, f: impl FnOnce(&Self) -> String) {
+        if self.ring.is_none() {
+            return;
+        }
+        let line = f(self);
+        let (q, n) = self.ring.as_mut().unwrap();
+        if q.len() >= *n {
+            q.pop_front();
+        }
+        q.push_back(line);
+    }
+
+    /// Registres utiles du vCPU, pour le journal : CS:EIP (linéaire), EFLAGS, SS:ESP, CR0, événements en file.
+    fn ring_state(&self) -> String {
+        let (Ok(r), Ok(s)) = (self.vcpu.get_regs(), self.vcpu.get_sregs()) else { return "state ?".into() };
+        let ev = self.vcpu.get_vcpu_events().ok();
+        let evs = ev.map_or(String::new(), |e| {
+            format!(
+                " ev[int inj={} nr={:02X} shadow={} exc inj={} pend={} nr={:02X}]",
+                e.interrupt.injected, e.interrupt.nr, e.interrupt.shadow, e.exception.injected, e.exception.pending, e.exception.nr
+            )
+        });
+        format!(
+            "cs={:04X}({:08X}) eip={:08X} lin={:08X} fl={:08X}{} ss={:04X}({:08X}) esp={:08X} ds={:04X} eax={:08X} cr0={:08X} idt={:08X}/{:X}{evs}",
+            s.cs.selector,
+            s.cs.base,
+            r.rip,
+            s.cs.base.wrapping_add(r.rip),
+            r.rflags,
+            if r.rflags & (1 << 9) != 0 { "(IF)" } else { "(if)" },
+            s.ss.selector,
+            s.ss.base,
+            r.rsp,
+            s.ds.selector,
+            r.rax,
+            s.cr0,
+            s.idt.base,
+            s.idt.limit
+        )
+    }
+}
+
 /// Taille d'un accès de la sortie d'E/S en cours.
 ///
 /// SAFETY: `run` désigne le kvm_run mappé du vCPU, dont la sortie en cours
@@ -505,9 +563,27 @@ impl Backend for KvmVm {
         }
         // Le mappage de kvm_run est fixe pour toute la vie du vCPU.
         let kvm_run: *const kvm_bindings::kvm_run = self.vcpu.get_kvm_run();
+        if self.ring.is_some() {
+            let (inj, hif) = (self.injected, self.host_if);
+            self.ring_push(|vm| format!("enter injected={inj} host_if={hif:?} {}", vm.ring_state()));
+        }
         let r = self.vcpu.run();
         self.injected = false;
         self.host_if = None;
+        if self.ring.is_some() {
+            // SAFETY: kvm_run mappé ; lecture des champs communs (et du port d'une sortie d'E/S) après KVM_RUN.
+            let line = unsafe {
+                let k = &*kvm_run;
+                let port = if k.exit_reason == kvm_bindings::KVM_EXIT_IO { format!(" port={:X} dir={}", k.__bindgen_anon_1.io.port, k.__bindgen_anon_1.io.direction) } else { String::new() };
+                format!("exit reason={} err={:?} if_flag={} ready={}{port}", k.exit_reason, r.as_ref().err().map(|e| e.errno()), k.if_flag, k.ready_for_interrupt_injection)
+            };
+            if let Some((q, n)) = self.ring.as_mut() {
+                if q.len() >= *n {
+                    q.pop_front();
+                }
+                q.push_back(line);
+            }
+        }
         if let Some(ring) = &self.posted {
             ring.drain(posted);
         }
@@ -577,6 +653,7 @@ impl Backend for KvmVm {
         ev.flags = kvm_bindings::KVM_VCPUEVENT_VALID_SHADOW;
         self.vcpu.set_vcpu_events(&ev)?;
         self.host_if = Some(false);
+        self.ring_push(|_| format!("shadow {kind}"));
         Ok(())
     }
 
@@ -606,6 +683,7 @@ impl Backend for KvmVm {
         }
         self.vcpu.set_regs(&regs)?;
         self.host_if = Some(cpu.flags & (1 << 9) != 0);
+        self.ring_push(|vm| format!("set_state {}", vm.ring_state()));
         Ok(())
     }
 
@@ -648,6 +726,11 @@ impl Backend for KvmVm {
             return Err(std::io::Error::last_os_error().into());
         }
         self.injected = true;
+        if self.ring.is_some() {
+            let run = self.vcpu.get_kvm_run();
+            let (rd, iff, hif) = (run.ready_for_interrupt_injection, run.if_flag, self.host_if);
+            self.ring_push(|vm| format!("inject {vector:02X} ready={rd} if_flag={iff} host_if={hif:?} {}", vm.ring_state()));
+        }
         Ok(())
     }
 
@@ -707,6 +790,33 @@ impl Backend for KvmVm {
             Some(a) => self.map_vga_window_raw(a, readonly),
             None => self.map_vga_window(None),
         }
+    }
+
+    fn ring_dump(&mut self) {
+        if self.ring.is_none() {
+            return;
+        }
+        let last = self.ring_state();
+        if let Some((q, _)) = &self.ring {
+            eprintln!("[ring] {} entries, oldest first", q.len());
+            for l in q {
+                eprintln!("[ring] {l}");
+            }
+        }
+        eprintln!("[ring] now {last}");
+        // `BARE86_RING_MEM=fichier` : copie de toute la mémoire de l'invité (examen hors ligne).
+        if let Some(path) = std::env::var_os("BARE86_RING_MEM") {
+            let mut buf = vec![0u8; self.mem.size()];
+            self.mem.read(0, &mut buf);
+            match std::fs::write(&path, &buf) {
+                Ok(()) => eprintln!("[ring] guest memory written to {}", path.to_string_lossy()),
+                Err(e) => eprintln!("[ring] {}: {e}", path.to_string_lossy()),
+            }
+        }
+    }
+
+    fn ring_note(&mut self, note: &dyn Fn() -> String) {
+        self.ring_push(|_| note());
     }
 
     fn request_irq_window(&mut self, on: bool) {
