@@ -298,6 +298,7 @@ fn probe_on() -> bool {
 }
 static JIT_REPORT: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(None);
 pub fn probe_report() {
+    crate::jit::why::report();
     if let Some(r) = JIT_REPORT.lock().unwrap().as_ref() {
         eprintln!("[jit] {r}");
     }
@@ -367,6 +368,9 @@ impl Mmio for MmioBus<'_> {
     }
     fn port_in(&mut self, port: u16, size: u8) -> u32 {
         self.port_accesses += 1;
+        if crate::jit::why::on() {
+            crate::jit::why::port(port);
+        }
         if self.serves_vga(port) {
             let lo = u32::from(self.vga.port_read(port));
             return if size == 2 { lo | u32::from(self.vga.port_read(port + 1)) << 8 } else { lo };
@@ -380,6 +384,9 @@ impl Mmio for MmioBus<'_> {
     }
     fn port_out(&mut self, port: u16, size: u8, v: u32) {
         self.port_accesses += 1;
+        if crate::jit::why::on() {
+            crate::jit::why::port(port);
+        }
         if self.serves_vga(port) {
             if port == 0x3C5 || (port == 0x3C4 && size == 2) {
                 self.plane_outs += 1;
@@ -2145,6 +2152,10 @@ impl<B: Backend> Pc<B> {
                     p.outs += outs;
                     p.by_outs[match outs { 0 => 0, 1 => 1, 2..=9 => 2, 10..=99 => 3, _ => 4 }] += 1;
                     *p.reasons.entry(why).or_default() += 1;
+                }
+                if crate::jit::why::on() {
+                    let cpu = self.vm.state()?;
+                    crate::jit::why::burst(&cpu, self.vm.mem(), use_jit, burst.interpreted, burst.instructions, &burst.reason, burst_start.elapsed(), bus.port_accesses, bus.accesses);
                 }
                 self.vm.ring_note(&|| format!("burst jit={use_jit} interpreted={} n={} reason={:?} shadow={}", burst.interpreted, burst.instructions, burst.reason, burst.shadow));
                 if burst.interpreted {

@@ -27,6 +27,7 @@
 
 mod fastmem;
 pub mod policy;
+pub mod why;
 #[cfg(test)]
 mod tests;
 
@@ -700,6 +701,13 @@ impl Jit {
                 }
             }
             if interp_next {
+                if why::on() {
+                    let mut b = [0u8; 15];
+                    mem.read(self.lin(cpu.ip) as usize, &mut b);
+                    let ins = Decoder::with_ip(32, &b, u64::from(cpu.ip), DecoderOptions::NONE).decode();
+                    let seg = if ins.op_count() > 0 && (0..ins.op_count()).any(|i| ins.op_kind(i) == OpKind::Memory) { format!(" {:?}:", ins.memory_segment()) } else { String::new() };
+                    why::refused(format!("{:?}{seg}", ins.code()));
+                }
                 if self.count_fallbacks {
                     let what = interp::describe_at(cpu, mem);
                     let mut mnemonic = what.split_whitespace().skip(1).collect::<Vec<_>>().join(" ");
@@ -2120,6 +2128,17 @@ fn emit_block(
             }
             break;
         }
+    }
+    if why::on() {
+        let n = body.len() + usize::from(tail_ins.is_some());
+        why::block_end(match all.get(body.len()) {
+            _ if tail_ins.is_some() => "branch".to_string(),
+            None if all.len() >= max => format!("size limit {max}"),
+            None => "decoding stopped".to_string(),
+            Some((ins, _)) if ins.flow_control() != FlowControl::Next => format!("branch refused {:?}", ins.code()),
+            Some((ins, _)) if n == 0 => format!("refused first {:?}", ins.code()),
+            Some((ins, _)) => format!("refused {:?}", ins.code()),
+        });
     }
     if body.is_empty() && tail_ins.is_none() {
         return Ok(None);
