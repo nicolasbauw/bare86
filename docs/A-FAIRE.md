@@ -154,6 +154,16 @@ Règles : un point repoussé s'ajoute ICI (plus dans une section du SUIVI) ; un 
 - **`--ddraw` : détection à l'exécution : FAITE (HX .36, 2026-12-07)** : la DDRAW de HX signale un refus de `QueryInterface` (port E4h) ; Bare86 relance avec wine9x et mémorise l'empreinte (`ddraw-wine.txt`). Vérifié sur genesis et 142 démos Win32 (aucune relance à tort).
 - **Instables d'un essai à l'autre** (même installation) : kfresnel_final, kprincefinal (noirs par intermittence),
   ducktrination, plastique, tings33d, bitwise-array, history, kvasigen, taste. Cause inconnue (minutage ?).
+- **Intros 4K déposées par un .COM (Mekka 2001 : karpov, karpov_final, illusion ; Dialogos : stoerfall_ost) :
+  lancées sous HX depuis le 2026-12-14.** Le .COM écrit `C:\T.EXE` (PE OpenGL + DirectSound à en-tête MZ tout à zéro
+  sauf e_lfanew) et le lance par INT 21h AX=4B00h ; non reconnu comme Win32 (e_lfarlc nul), le « stub » tournait 64 Ko
+  de zéros jusqu'à 114E:FFFF, où l'instruction à cheval sur la limite lève #GP = INT 0Dh = stub d'IRQ 5 du BIOS
+  (EOI + IRET) : boucle à 1 cœur, écran noir (un vrai PC sous DOS pur ferait de même ; le .COM visait la boîte DOS de
+  Windows 9x). Reste : **illusion** (les deux versions de 4091 octets) : C0000005 dans KERNEL32 (`repne scasw` sur
+  F000E820h : un pointeur lu dans la table des vecteurs, déréférencement près de NULL) ; **illusion-party-prefinal**
+  rend la main (code 0) juste après l'ouverture d'OpenGL ; **stoerfall_ost** (final, dsnd) : ~57 échanges/s mais
+  image fixe (temps de l'animation pris au son ou à un fil ?). Filet absent : une boucle de #GP/#SS en mode réel par
+  le stub des IRQ 4/5 n'est pas détectée (contrairement aux INT 06h), le stub tournant dans KVM sans appel hôte.
 - **Limites connues du fork** : messages à handle coupé sur 16 bits non récupérés hors `WM_ERASEBKGND` ; `WM_QUIT`
   rendu avant des messages postés plus tôt ; VBO agrandi qui change d'adresse ; `DrawIcon` ne dessine rien.
 - **DLL absentes restantes** : msvcp50, msvcrt40, mfc40, dplayx, glide3x (virhe), RPCRT4 (weediz), `uiconsoles.dll`
