@@ -128,8 +128,14 @@ pub fn is_win32(image: &[u8]) -> bool {
     let Some(pe) = dword(0x3C).map(|o| o as usize) else { return false };
     // En-tête PE dans l'en-tête MZ (e_lfanew < 40h : packers des intros 64K, love, fresnel2, fr-minus-04) : pas de stub DOS
     // possible, et les champs MZ (dont e_lfarlc) sont ceux du PE. Signature, i386 et en-tête optionnel PE32 suffisent.
+    let pe32 = || image.get(pe..pe + 4) == Some(b"PE\0\0") && word(pe + 4) == Some(0x14C) && word(pe + 24) == Some(0x10B);
     if (4..0x40).contains(&pe) {
-        return image.get(pe..pe + 4) == Some(b"PE\0\0") && word(pe + 4) == Some(0x14C) && word(pe + 24) == Some(0x10B);
+        return pe32();
+    }
+    // En-tête MZ vide (e_cp ou e_cparhdr nul : aucun programme DOS à lancer ; intros 4K de Mekka 2001 déposées par un
+    // .COM, karpov, illusion, stoerfall_ost) : son stub tournerait 64 Ko de zéros puis bouclerait sur une #GP.
+    if (word(4) == Some(0) || word(8) == Some(0)) && pe32() && imports_kernel32(image) {
+        return true;
     }
     if word(0x18).is_none_or(|r| r < 0x40) {
         return false;
@@ -263,6 +269,25 @@ mod tests {
         d[0x24..0x26].copy_from_slice(&0x10Bu16.to_le_bytes());
         assert!(is_win32(&d));
         d[0x10] = 0x64; // AMD64 : pas pour HX
+        assert!(!is_win32(&d));
+    }
+
+    /// En-tête MZ tout à zéro sauf e_lfanew (intros 4K déposées par un .COM : karpov, illusion) : pas de programme
+    /// DOS, reconnu par la signature PE32 i386 et l'import de KERNEL32.DLL.
+    #[test]
+    fn empty_mz_header() {
+        let mut d = vec![0u8; 0x100];
+        d[..2].copy_from_slice(b"MZ");
+        d[0x3C] = 0xB0;
+        d[0xB0..0xB4].copy_from_slice(b"PE\0\0");
+        d[0xB4..0xB6].copy_from_slice(&0x14Cu16.to_le_bytes());
+        d[0xC8..0xCA].copy_from_slice(&0x10Bu16.to_le_bytes());
+        assert!(!is_win32(&d));
+        d.extend_from_slice(b"KERNEL32.dll\0");
+        assert!(is_win32(&d));
+        // Programme DOS (e_cp et e_cparhdr non nuls) : son stub tourne.
+        d[4] = 1;
+        d[8] = 4;
         assert!(!is_win32(&d));
     }
 
