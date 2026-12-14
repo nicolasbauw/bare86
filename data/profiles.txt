@@ -73,6 +73,7 @@
 540672 11e0fd8cb3228d73 --mips 200 # adrenalin.exe — adrenalin.zip (Mekka Symposium 2k2, PC Team 79)
 24058 281e104b04caff28 --mips 200 --gus | runit.bat # after.exe — after.zip (fiasko99, sceneorg_cd51)
 221177 054f63725e28deba --gus --mips 100 # AGENT.EXE — AGENTO (ASM97, PC Team 28)
+64302 ed6fa3967b85e2eb --mips 200 --gus # ah!.exe — pls_ah.zip (Pulse)
 964096 e19b6fdd0ad90c08 --mips 200 --dpmi # ahcmc.exe — kwlahcmc.zip (lobotomia02, PC Team 82)
 216548 4a856025ce103faf --mips 200 --gus --gus-base 260 # ai-melon.exe — AI-MELON.ZIP (RAGE97, PC Team 29)
 1201253 3dadcd8194fa28be --mips 200 --gus # AI_MUTHA.EXE — AI_MUTHA (CAC96B, PC Team 21)
