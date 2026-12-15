@@ -143,6 +143,10 @@ pub fn explain(e: &io::Error) -> String {
 /// à 125 µs, une toutes les dix secondes.
 const SLICE: std::time::Duration = std::time::Duration::from_micros(125);
 
+/// Retard sur l'échéance des instructions exécutées au-delà duquel le temps perdu n'est plus rattrapé (voir `Throttle::pace`) :
+/// de quoi absorber la gigue de l'hôte (sommeils, préemption), pas une attente de l'invité.
+const MAX_LAG: std::time::Duration = std::time::Duration::from_millis(20);
+
 impl Throttle {
     /// À créer dans le thread qui exécute la VM (le signal lui est destiné).
     pub fn new(mips: f64) -> io::Result<Self> {
@@ -176,7 +180,17 @@ impl Throttle {
     pub fn pace(&mut self, wake: Option<std::time::Instant>) -> io::Result<()> {
         self.credited_at_pace = self.credited;
         let executed = self.counter.read()? + self.credited;
-        let due = self.start + std::time::Duration::from_secs_f64(executed as f64 / self.rate);
+        let mut due = self.start + std::time::Duration::from_secs_f64(executed as f64 / self.rate);
+        // Le temps où l'invité n'exécute rien (HLT, écran d'accueil, chargements, sommeil de l'hôte) n'est pas une avance à
+        // dépenser : sans borne, ce retard s'accumulait (13 s mesurées dans MINDSIEGE après son écran d'accueil, 3,5 s au
+        // tétraèdre) et la démo repartait sans bridage jusqu'à l'avoir rattrapé : effets « à fond la caisse » qui ralentissent
+        // quelques secondes plus tard. Un vrai processeur ne rattrape rien : l'échéance est ramenée à `MAX_LAG` du présent.
+        if let Some(late) = std::time::Instant::now().checked_duration_since(due)
+            && late > MAX_LAG
+        {
+            self.start += late - MAX_LAG;
+            due += late - MAX_LAG;
+        }
         crate::timer::sleep_until(wake.map_or(due, |w| w.min(due)));
         self.counter.arm()
     }
