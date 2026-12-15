@@ -82,3 +82,4 @@ The same options, grouped by tab of the window interface and with the values the
 | `--jit` | Dynamic translator always engaged, whatever the statistics (measurements) |
 | `--no-interp` | No interpreter bursts: one VM exit per emulated video memory access (to measure what the interpreter brings) |
 | `-h`, `--help` | Print the options |
+| `-V`, `--version` | Print the version and exit |

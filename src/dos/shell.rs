@@ -30,6 +30,69 @@ fn eq(a: &[u8], b: &str) -> bool {
 }
 
 impl Dos {
+    /// Commande MEM, à la manière de MS-DOS 6 : mémoire conventionnelle (chaîne des MCB), étendue, paginée.
+    fn mem_report(&mut self, mem: &GuestMem, host: &mut Host) {
+        let kb = |paras: usize| paras * 16 / 1024;
+        let total = super::memory::MEM_TOP as usize - super::memory::FIRST_MCB as usize + 16;
+        let (free, largest) = match super::memory::chain(mem) {
+            Ok(c) => (
+                c.iter().filter(|m| m.owner == super::memory::OWNER_FREE).map(|m| m.size as usize).sum::<usize>(),
+                c.iter().filter(|m| m.owner == super::memory::OWNER_FREE).map(|m| m.size as usize).max().unwrap_or(0),
+            ),
+            Err(_) => (0, 0),
+        };
+        let (total_k, free_k, largest_k) = (kb(total) + 4, kb(free), kb(largest));
+        let used_k = total_k.saturating_sub(free_k);
+        let mi = self.meminfo;
+        let line = |label: &str, t: usize, u: usize, f: usize| format!("{label:<18}{:>7}K{:>9}K{:>9}K\r\n", t, u, f);
+        let mut s = String::from("\r\nMemory Type        Total       Used       Free\r\n");
+        s += "----------------  --------   --------   --------\r\n";
+        s += &line("Conventional", total_k, used_k, free_k);
+        s += &line("Upper", 0, 0, 0);
+        s += &line("Extended (XMS)", mi.xms_total, mi.xms_total.saturating_sub(mi.xms_free), mi.xms_free);
+        s += "----------------  --------   --------   --------\r\n";
+        s += &line("Total memory", total_k + mi.xms_total, used_k + mi.xms_total.saturating_sub(mi.xms_free), free_k + mi.xms_free);
+        s += "\r\n";
+        s += &line("Total under 1 MB", total_k, used_k, free_k);
+        if mi.ems_total > 0 {
+            s += &format!("\r\nTotal Expanded (EMS){:>20}K ({} bytes)\r\n", mi.ems_total, mi.ems_total * 1024);
+            s += &format!("Free Expanded (EMS){:>22}K ({} bytes)\r\n", mi.ems_free, mi.ems_free * 1024);
+        }
+        s += &format!("\r\nLargest executable program size{:>9}K ({} bytes)\r\n", largest_k, largest * 16);
+        s += &format!("Largest free upper memory block{:>9}K (0 bytes)\r\n", 0);
+        s += &format!("Largest free extended block{:>13}K ({} bytes)\r\n\r\n", mi.xms_largest, mi.xms_largest * 1024);
+        con_out(mem, host, s.as_bytes());
+    }
+
+    /// Bannière d'accueil du shell interactif, à la manière de DOSBox.
+    pub fn welcome(&mut self, mem: &GuestMem, host: &mut Host) {
+        let v = env!("CARGO_PKG_VERSION");
+        let rows = [
+            format!("Welcome to Bare86 {v}"),
+            String::new(),
+            "DOS programs at native speed on Linux, through KVM.".to_string(),
+            String::new(),
+            "Ctrl+Alt+M (in the window) opens the interface: settings, launcher.".to_string(),
+            "Type EXIT to quit; MEM, VER and DIR work as under MS-DOS.".to_string(),
+            "https://github.com/nicolasbauw/bare86/wiki".to_string(),
+        ];
+        const W: usize = 70;
+        let mut s: Vec<u8> = Vec::new();
+        s.extend_from_slice(b"\r\n\xC9");
+        s.extend(std::iter::repeat_n(0xCD, W + 2));
+        s.extend_from_slice(b"\xBB\r\n");
+        for r in &rows {
+            s.extend_from_slice(b"\xBA ");
+            s.extend_from_slice(r.as_bytes());
+            s.extend(std::iter::repeat_n(b' ', W - r.len()));
+            s.extend_from_slice(b" \xBA\r\n");
+        }
+        s.push(0xC8);
+        s.extend(std::iter::repeat_n(0xCD, W + 2));
+        s.extend_from_slice(b"\xBC\r\n\r\n");
+        con_out(mem, host, &s);
+    }
+
     /// Invite « C:\REP> ».
     pub fn prompt(&mut self, mem: &GuestMem, host: &mut Host) {
         let d = self.drives.current;
@@ -229,6 +292,7 @@ impl Dos {
             _ if eq(cmd, "CLS") => {
                 crate::bios::clear_screen(mem);
             }
+            _ if eq(cmd, "MEM") => self.mem_report(mem, host),
             _ if eq(cmd, "VER") => out(b"\r\nMS-DOS version 5.00 (HLE DOS under KVM)\r\n\r\n"),
             _ if eq(cmd, "ECHO") => {
                 if arg.eq_ignore_ascii_case(b"off") {

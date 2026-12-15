@@ -112,12 +112,24 @@ struct Search {
 
 const MAX_SEARCHES: usize = 64;
 
+/// Ko : mémoire étendue (XMS) et paginée (EMS), pour la commande MEM.
+#[derive(Default, Clone, Copy)]
+pub struct MemInfo {
+    pub xms_total: usize,
+    pub xms_free: usize,
+    pub xms_largest: usize,
+    pub ems_total: usize,
+    pub ems_free: usize,
+}
+
 pub struct Dos {
     drives: Drives,
     /// Lecteur de CD (image ISO) et extensions MSCDEX.
     cd: Option<mscdex::Mscdex>,
     /// Carte annoncée par `BLASTER` : Sound Blaster Pro (sinon SB16).
     pub sb_pro: bool,
+    /// Mémoire étendue et paginée telle que MEM la montre, remise à jour par la machine avant chaque commande.
+    pub meminfo: MemInfo,
     /// Pas de Sound Blaster (carte GUS seule) : pas de `BLASTER`.
     pub no_blaster: bool,
     /// Variables ajoutées à l'environnement maître (`--set NOM=VALEUR`),
@@ -191,6 +203,7 @@ impl Dos {
             flushed: false,
             cd: None,
             sb_pro: false,
+            meminfo: MemInfo::default(),
             no_blaster: false,
             env: Vec::new(),
             pending_media: Vec::new(),

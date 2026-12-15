@@ -40,6 +40,11 @@ impl Ems {
         Self { total_pages: total_kb * 1024 / PAGE, handles, names: BTreeMap::new(), map: [None; PHYS], saved: BTreeMap::new() }
     }
 
+    /// Mémoire paginée pour MEM, en Ko : (total, libre).
+    pub fn report_kb(&self) -> (usize, usize) {
+        (self.total_pages * PAGE / 1024, self.free_pages() * PAGE / 1024)
+    }
+
     fn used_pages(&self) -> usize {
         self.handles.values().map(Vec::len).sum()
     }

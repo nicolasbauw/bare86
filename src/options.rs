@@ -190,7 +190,7 @@ pub const OPTIONS: &[Opt] = &[
 /// déjà en fenêtre), mesures.
 #[cfg(test)]
 pub const NOT_SETTINGS: &[&str] = &[
-    "--config", "--help", "-h", "--binfmt", "--install-runtime", "--launcher", "--back-to", "--launch-note", "--ui-script", "--doc-options", "--window", "--window-auto", "--term", "--bench", "--throttle", "--remap",
+    "--config", "--help", "-h", "--version", "--binfmt", "--install-runtime", "--launcher", "--back-to", "--launch-note", "--ui-script", "--doc-options", "--window", "--window-auto", "--term", "--bench", "--throttle", "--remap",
 ];
 
 /// Les options de l'onglet `tab` en tableau Markdown (pour le wiki : `bare86 --doc-options`).
@@ -247,6 +247,7 @@ mod tests {
         // « -h | --help » est géré par l'analyseur sans figurer dans l'aide.
         found.insert("-h".into());
         found.insert("--help".into());
+        found.insert("--version".into());
         found
     }
 

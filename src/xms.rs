@@ -56,6 +56,12 @@ impl Xms {
         Some(Flow::Continue)
     }
 
+    /// Mémoire étendue pour MEM, en Ko : (total, libre, plus grand bloc libre).
+    pub fn report_kb(&self) -> (usize, usize, usize) {
+        let (largest, free) = self.free_kb();
+        ((self.pool_end - POOL_START) / 1024, free, largest)
+    }
+
     /// Ko libres : (plus grand bloc, total).
     fn free_kb(&self) -> (usize, usize) {
         let (mut largest, mut total) = (0, 0);

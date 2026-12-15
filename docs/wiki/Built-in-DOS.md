@@ -6,8 +6,8 @@ names appear in upper case; longer names get a short name (`LONGNA~1.TXT`).
 Accented names appear in code page 437, whether the host file name is UTF-8 or the
 raw bytes of a DOS archive; a Win32 program that asks for one in code page 1252
 also finds it.
-The shell, started without a program, knows `DIR`, `CD`, `MD`, `RD`, `DEL`,
-`REN`, `COPY`, `TYPE`, `ECHO`, `SET`, `PATH`, `SUBST`, `CLS`, `VER` and `EXIT`, and runs programs
+The shell, started without a program, greets you with a banner (version, how to open the interface) and knows `DIR`, `CD`, `MD`, `RD`, `DEL`,
+`REN`, `COPY`, `TYPE`, `ECHO`, `SET`, `PATH`, `SUBST`, `CLS`, `VER`, `MEM` (conventional, extended and expanded memory, as MS-DOS 6 shows it) and `EXIT`, and runs programs
 and batch files. A `.BAT` file (named on the command line, as `program = GAME.BAT`
 in a profile, or typed at the prompt) is run by the shell: `ECHO ON/OFF` and
 `@`, `REM`, `SET`, `%0`–`%9`, `%*` and `%VARIABLE%`, `GOTO` and labels, `CALL`

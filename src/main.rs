@@ -598,6 +598,10 @@ fn main() -> ExitCode {
                 println!("{USAGE}");
                 return ExitCode::SUCCESS;
             }
+            "-V" | "--version" => {
+                println!("Bare86 {}", env!("CARGO_PKG_VERSION"));
+                return ExitCode::SUCCESS;
+            }
             "--binfmt" => {
                 let exe = match std::env::current_exe() {
                     Ok(e) => e,

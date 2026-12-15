@@ -1229,6 +1229,8 @@ impl<B: Backend> Pc<B> {
     /// Shell interne : invite, commandes, programmes lancés tour à tour.
     /// Rend la main sur EXIT ou quand l'entrée clavier est épuisée.
     pub fn shell(&mut self) -> Result<u8> {
+        let mem = self.vm.mem();
+        self.dos.welcome(mem, &mut self.host);
         self.shell_loop(false)
     }
 
@@ -1285,6 +1287,9 @@ impl<B: Backend> Pc<B> {
                 self.media_event(e);
             }
             let mem = self.vm.mem();
+            let (xt, xf, xl) = self.xms.report_kb();
+            let (et, ef) = self.ems.report_kb();
+            self.dos.meminfo = dos::MemInfo { xms_total: xt, xms_free: xf, xms_largest: xl, ems_total: et, ems_free: ef };
             match self.dos.shell_command(mem, &mut self.host, &line)? {
                 dos::Action::Continue => {}
                 dos::Action::Exit => return Ok(code),
