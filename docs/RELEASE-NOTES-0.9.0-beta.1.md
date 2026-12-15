@@ -29,6 +29,7 @@ and [what the dynamic translator is](https://github.com/nicolasbauw/bare86/wiki/
   user-mode NAT, mouse, joystick, real-time clock.
 - **Made for the demoscene.** About 1,600 built-in profiles set the right sound card, speed, memory and extender for demos
   and intros of the 1990s and early 2000s; `--mips` throttles to a period speed.
+- **Built-in shell.** A welcome banner, `MEM`, `VER`, `DIR` and the usual commands; `bare86 --version`.
 - **Comfort.** SDL3 window with sharp 4:3 scaling, full screen, in-window menu with tabs and a profile editor, running
   DOS and Windows programs directly from Linux (`binfmt_misc`), scripted windowless sessions, screenshots and video.
 
