@@ -19,7 +19,7 @@ Règles : un point repoussé s'ajoute ICI (plus dans une section du SUIVI) ; un 
   programme 16 bits. → SUIVI, « CD 28 revu à la main », FUSED.
 - **SD_COLF** (CD 28) : **réglée le 2026-12-11** (IRQ injectée sous IF = 0 après une rafale de l'interpréteur ; voir SUIVI « SD_COLF : IRQ injectée sous IF = 0 »).
 - **Second Reality, triple faute rare** : à revérifier après le correctif de SD_COLF (même famille supposée). → SUIVI, CD 28.
-- **Bridage `--mips` pondéré** (x87, écritures VRAM) : à coût égal, 200 MIPS vont trop vite en 3D (coredump réglé à 50
+- **Bridage `--mips` pondéré** (x87, écritures VRAM) : à coût égal, 200 MIPS vont trop vite en 3D (coredump réglé à 5
   en attendant). → JOURNAL, « Questions ouvertes ».
 - **MINDSIEGE (CD 32, OBV!MIND.ZIP) réglé à 60 MIPS (2026-12-15)** : animation calée sur les images (compteurs d'itération,
   pas de lecture de l'heure), scènes pilotées par la musique : plus la machine est rapide, plus tout va vite ; DOSBox à cycles
@@ -34,6 +34,11 @@ Règles : un point repoussé s'ajoute ICI (plus dans une section du SUIVI) ; un 
   changement d'état, pas de son figé ; INVIT charge plus lentement (attendu : plus de rafale pendant le chargement) ; COREDUMP
   (50 MIPS) et immort (60), calés avant ce correctif, sont à revoir à l'œil ; KMULTI : logo du début noir par intermittence
   sous charge (3 exécutions en parallèle) avec l'ancien binaire aussi, donc pas une régression.
+- **COREDUMP à 5 MIPS (2026-12-15)** : le gel du vaisseau (72–88 s) ne dépend plus de `--mips` de 15 à 50 (présent aussi au
+  commit 8f674d6) : le rendu coûte si peu d'instructions comptées que la démo fait ≈ 55 i/s dès 15 MIPS (référence ≈ 37) ;
+  le bridage ne freine qu'en dessous de 8 MIPS (3 MIPS : ≈ 10 i/s ; 8 : ≈ 48 i/s). À 5 MIPS le vaisseau vole ≈ 40 s (référence
+  36 s) mais les chargements sont longs et la coupe sur la fille arrive vers 108–114 s au lieu de 88 s. Bridage pondéré
+  (x87, VRAM, `rep`) écarté : trop coûteux pour le peu de démos concernées (décision du 2026-12-15).
 
 - **DINPUT du fork (HX .37, publié le 2026-12-07)** : A/B sur les 12 démos Win32 qui chargent DINPUT (`scan-nr-dinput-36/37`) : mêmes scènes, aucun recul (2026-12-07).
 
