@@ -24,4 +24,5 @@
 **About**
 - [Features](Features)
 - [Status and limits](Status-and-limits)
+- [Why VM exits?](Why-VM-exits)
 - [Developer corner](Developer-corner)
