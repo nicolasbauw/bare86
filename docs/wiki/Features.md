@@ -1,9 +1,9 @@
 # Features
 
 - **Native speed.** No instruction is emulated in the normal course of things.
-  Doom 1.9's `timedemo demo1` runs at about 110 frames per second with the
-  full-width status bar (`screenblocks 10`) and 122 with the default view
-  (`screenblocks 9`), and Quake 1.06 at about 940 frames per second in 320×200
+  Doom 1.9's `timedemo demo1` runs at about 1,000 frames per second (900 to
+  1,150 from one run to the next, full-width status bar, `screenblocks 10`;
+  about 105 without the dynamic translator), and Quake 1.06 at about 940 frames per second in 320×200
   VGA and 600 in 640×480 VESA, on a Ryzen AI 9 HX 370. A small x86
   interpreter only takes over for bursts of accesses that no hardware mapping
   can serve: planar VGA writes (latches, bit mask, several planes at once) and

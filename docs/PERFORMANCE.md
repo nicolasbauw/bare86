@@ -107,7 +107,7 @@ see it.
 
 | Game | Without JIT | With JIT |
 |---|---|---|
-| Doom 1.9, `timedemo demo1` (5,026 game tics) | ≈ 1,660 realtics, ≈ 106 fps | ≈ 150 realtics, ≈ 1,170 fps |
+| Doom 1.9, `timedemo demo1` (5,026 game tics) | ≈ 1,680 realtics, ≈ 105 fps | ≈ 150 to 200 realtics, ≈ 900 to 1,170 fps (re-measured 2026-12-15: 152, 152, 187, 200) |
 | Rise of the Triad (capped at 35 fps) | — | −33 % processor time |
 | Second Reality, 3D city (16-bit code, interpreted bursts) | ≈ 10 fps | ≈ 24 fps |
 

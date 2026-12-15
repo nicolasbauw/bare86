@@ -11,9 +11,10 @@ difference is under the hood, and shows with demanding late-90s games.
 
 ## Highlights
 
-- **Native speed.** Doom 1.9's `timedemo demo1` runs at about 110 frames per
-  second, Quake 1.06 at about 940 in 320×200 VGA, on a Ryzen AI 9 HX 370. A
-  dynamic translator takes over for games that draw in planar VGA.
+- **Native speed.** Doom 1.9's `timedemo demo1` runs at about 1,000 frames per
+  second (900 to 1,150 from one run to the next; about 105 without the dynamic
+  translator), Quake 1.06 at about 940 in 320×200 VGA, on a Ryzen AI 9 HX 370.
+  A dynamic translator takes over for games that draw in planar VGA.
 - **A built-in DOS, nothing to install**, or a real one (FreeDOS) booted from a
   disk image. DOS extenders (DOS/32A, HDPMI) included.
 - **Some Windows programs**, through the HX DOS Extender; 3dfx Glide and OpenGL
