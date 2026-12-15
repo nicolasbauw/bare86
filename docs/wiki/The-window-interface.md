@@ -110,7 +110,11 @@ with **A**):
 
 **Video encoder** (`--video-encoder`) switches between software (x264, the default) and hardware (the graphics card, through VAAPI). Hardware keeps the processor free for the emulated machine, encodes several times faster than real time, and is the way to record 4K on a modest machine; it gives the same size and quality as x264 `fast` at 4K, and files about 30 % bigger at 1080. If the card cannot encode, Bare86 says so and uses x264.
 
-The image is always 4:3, as on the monitors of the time. The container is Matroska (`.mkv`), which YouTube accepts.
+The image is always 4:3, as on the monitors of the time. Profiles other than `debug` and `lossless` enlarge the
+machine's picture to the recording size with a "sharp bilinear" filter: every source pixel stays a flat block, and
+only the seam between two pixels is blended over one output pixel. With plain neighbour copying a ratio such as 1.8
+(the 640×400 text screen in a 4K recording) doubles pixels at irregular intervals, which shows on the glyphs; `debug`
+(comparisons with a reference) and `lossless` (archive) keep that exact copy. The container is Matroska (`.mkv`), which YouTube accepts.
 `--video-fps` is 70 (the speed of the VGA 320×200 modes), 60 or 30; `--video-scale` is `sharp` (whole pixels) or
 `smooth` (bicubic). The recording follows real time: if the encoder cannot keep up (4K on a slow machine), the
 missing frames repeat the previous one, and Bare86 says how many at the end.

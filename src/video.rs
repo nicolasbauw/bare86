@@ -83,6 +83,12 @@ impl Profile {
         }
     }
 
+    /// Mise à l'échelle « bilinéaire nette » de l'image de la machine vers la toile (voir `Sharp`) : tous les profils
+    /// sauf ceux de comparaison (`debug`, calé sur les références) et d'archivage (`lossless`, pixels exacts).
+    fn sharp_resample(self) -> bool {
+        !matches!(self, Self::Debug | Self::Lossless)
+    }
+
     /// Taille de l'image remise à ffmpeg : un diviseur entier de `target`, pour que l'agrandissement garde des pixels nets.
     pub fn canvas(self) -> (usize, usize) {
         match self {
@@ -286,7 +292,8 @@ impl VideoOut {
         // et l'envoie plus tard avec son nombre de répétitions (la vidéo répète des images). Attendre retardait les IRQ du
         // minuteur et ralentissait la musique des démos dans les scènes lentes à encoder (AI-MELON, CD 29, 2026-12-12).
         let (tx, rx) = sync_channel(8);
-        let writer = std::thread::Builder::new().name("video".into()).spawn(move || write_frames(child, rx, (cw, ch))).map_err(|e| format!("--video: {e}"))?;
+        let sharp = s.profile.sharp_resample();
+        let writer = std::thread::Builder::new().name("video".into()).spawn(move || write_frames(child, rx, (cw, ch), sharp)).map_err(|e| format!("--video: {e}"))?;
         Ok(Self { tx: Some(tx), writer: Some(writer), start, fps: s.fps, frames: 0, pending: None, dropped: 0, tap: tap.clone(), audio_writer, fifo })
     }
 
@@ -360,18 +367,96 @@ fn write_audio(path: &std::path::Path, rx: Receiver<(Instant, Vec<i16>)>, start:
     }
 }
 
-fn write_frames(mut child: Child, rx: Receiver<Job>, (width, height): (usize, usize)) {
+/// Mise à l'échelle d'une image de la machine vers la toile : par grands pixels nets, avec seulement une ou deux
+/// colonnes ou lignes de transition aux bords (« bilinéaire net »). Au plus proche, un rapport non entier double des
+/// pixels de façon irrégulière (la police de l'invite, à l'échelle 1,5 ou 1,8) ; ici une source de 1 pixel couvre
+/// `rapport` pixels de la toile, mêlée à sa voisine sur un pixel de toile seulement.
+struct Sharp {
+    src: (usize, usize),
+    cols: Vec<(usize, usize, u32)>,
+    rows: Vec<(usize, usize, u32)>,
+    mid: Vec<u8>,
+}
+
+impl Sharp {
+    /// Pour chaque pixel de sortie : les deux pixels sources voisins et le poids du second (0 à 256).
+    fn axis(n_src: usize, n_out: usize) -> Vec<(usize, usize, u32)> {
+        let ratio = n_out as f64 / n_src as f64;
+        (0..n_out)
+            .map(|o| {
+                let s = (o as f64 + 0.5) / ratio - 0.5;
+                let i0 = s.floor();
+                let f = ((s - i0 - 0.5) * ratio + 0.5).clamp(0.0, 1.0);
+                let (a, b) = (i0.max(0.0) as usize, (i0 + 1.0).max(0.0) as usize);
+                (a.min(n_src - 1), b.min(n_src - 1), (f * 256.0) as u32)
+            })
+            .collect()
+    }
+
+    fn new(src: (usize, usize), out: (usize, usize)) -> Self {
+        Self { src, cols: Self::axis(src.0, out.0), rows: Self::axis(src.1, out.1), mid: vec![0; src.1 * out.0 * 4] }
+    }
+
+    fn mix(a: u8, b: u8, f: u32) -> u8 {
+        ((u32::from(a) * (256 - f) + u32::from(b) * f) >> 8) as u8
+    }
+
+    fn scale(&mut self, px: &[u32], out: &mut [u8]) {
+        let (w, h) = self.src;
+        let ow = self.cols.len();
+        // Colonnes : une ligne source donne une ligne intermédiaire de la largeur de la toile.
+        for y in 0..h {
+            let row = &px[y * w..(y + 1) * w];
+            for (x, &(a, b, f)) in self.cols.iter().enumerate() {
+                let dst = &mut self.mid[(y * ow + x) * 4..][..4];
+                let (pa, pb) = (row[a].to_le_bytes(), row[b].to_le_bytes());
+                if f == 0 || a == b {
+                    dst.copy_from_slice(&pa);
+                } else {
+                    for c in 0..4 {
+                        dst[c] = Self::mix(pa[c], pb[c], f);
+                    }
+                }
+            }
+        }
+        // Lignes : une ligne de la toile mêle deux lignes intermédiaires.
+        for (y, &(a, b, f)) in self.rows.iter().enumerate() {
+            let dst = &mut out[y * ow * 4..(y + 1) * ow * 4];
+            let la = &self.mid[a * ow * 4..(a + 1) * ow * 4];
+            if f == 0 || a == b {
+                dst.copy_from_slice(la);
+            } else {
+                let lb = &self.mid[b * ow * 4..(b + 1) * ow * 4];
+                for i in 0..dst.len() {
+                    dst[i] = Self::mix(la[i], lb[i], f);
+                }
+            }
+        }
+    }
+}
+
+fn write_frames(mut child: Child, rx: Receiver<Job>, (width, height): (usize, usize), sharp: bool) {
     let mut stdin = child.stdin.take();
     let mut image = vec![0u8; width * height * 4];
+    let mut resampler: Option<Sharp> = None;
     for (frame, n) in rx {
         if let Some((w, h, px)) = frame
             && w > 0
             && h > 0
         {
-            for y in 0..height {
-                let row = &px[(y * h / height) * w..];
-                for x in 0..width {
-                    image[(y * width + x) * 4..][..4].copy_from_slice(&row[x * w / width].to_le_bytes());
+            if sharp {
+                if resampler.as_ref().is_none_or(|r| r.src != (w, h)) {
+                    resampler = Some(Sharp::new((w, h), (width, height)));
+                }
+                if let Some(r) = &mut resampler {
+                    r.scale(&px, &mut image);
+                }
+            } else {
+                for y in 0..height {
+                    let row = &px[(y * h / height) * w..];
+                    for x in 0..width {
+                        image[(y * width + x) * 4..][..4].copy_from_slice(&row[x * w / width].to_le_bytes());
+                    }
                 }
             }
         }
@@ -415,6 +500,25 @@ impl Drop for VideoOut {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn sharp_resampling_keeps_whole_pixels_and_blends_only_at_the_seams() {
+        let value = |s: &Sharp, px: &[u32], out_w: usize, out_h: usize| {
+            let mut out = vec![0u8; out_w * out_h * 4];
+            let mut s = Sharp::new(s.src, (out_w, out_h));
+            s.scale(px, &mut out);
+            out.chunks(4).map(|p| p[0]).collect::<Vec<u8>>()
+        };
+        let probe = Sharp::new((2, 1), (4, 1));
+        // Rapport entier : des pixels exacts, sans mélange.
+        assert_eq!(value(&probe, &[10, 200], 4, 1), vec![10, 10, 200, 200]);
+        // Rapport 3 pour 2 : les deux pixels d'extrémité restent purs, seule la couture du milieu est mêlée.
+        let v = value(&probe, &[10, 200], 3, 1);
+        assert_eq!((v[0], v[2]), (10, 200));
+        assert!(v[1] > 10 && v[1] < 200, "{v:?}");
+        // Mêmes tailles : copie.
+        assert_eq!(value(&probe, &[7, 9], 2, 1), vec![7, 9]);
+    }
 
     #[test]
     fn profiles_parse_and_enlarge_by_whole_factors() {
