@@ -673,6 +673,17 @@ fn vbe3_reports_version_and_scheduled_display_start() {
     assert_eq!(pc.run().expect("exécution"), 0, "voir asm/tests/vbe3.S");
 }
 
+/// INT 10h AX=4F07h BL=80h attend le début du blanc vertical (une trame par appel, même fait pendant un blanc).
+#[test]
+fn vbe_display_start_waits_for_vertical_retrace() {
+    let cfg = Config { limit: Some(std::time::Duration::from_secs(20)), ..Config::default() };
+    let (mut pc, _) = machine(&cfg, program!("vblwait"));
+    let started = std::time::Instant::now();
+    assert_eq!(pc.run().expect("exécution"), 0, "voir asm/tests/vblwait.S");
+    let took = started.elapsed();
+    assert!(took >= std::time::Duration::from_millis(800), "70 appels en {took:?} : pas d'attente du retour vertical");
+}
+
 /// Une rafale de l'interpréteur ne s'arrête pas entre `mov ss` et l'instruction suivante : une IRQ injectée là
 /// empilerait sur la nouvelle pile avec l'ancien SP.
 #[test]

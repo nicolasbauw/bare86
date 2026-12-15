@@ -83,6 +83,12 @@ wait16:
     hlt
     cli
     jmp stubs + 0x16 * 16
+    .org 0xE858, 0xFF           # INT 10h AX=4F07h BL=80h : attente du retour vertical
+wait10:
+    sti
+    hlt
+    cli
+    jmp stubs + 0x10 * 16
     .org 0xE860, 0xFF
 wait21:
     sti

@@ -2627,10 +2627,11 @@ impl<B: Backend> Pc<B> {
                 cpu.ip = u32::from(match vector {
                     0x16 => bios::WAIT16,
                     0x15 => bios::WAIT15,
+                    0x10 => bios::WAIT10,
                     _ => bios::WAIT21,
                 });
-                // INT 15h : attente d'une durée, pas d'une touche.
-                self.waiting_key = vector != 0x15;
+                // INT 15h et 10h : attente d'une durée, pas d'une touche.
+                self.waiting_key = !matches!(vector, 0x15 | 0x10);
                 self.vm.set_state(&cpu)?;
                 return Ok(None);
             }

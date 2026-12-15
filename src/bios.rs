@@ -246,6 +246,7 @@ fn write_mode_info(mem: &GuestMem, at: usize, m: &VbeMode, lfb: bool, vbe3: bool
     }
 }
 pub const WAIT16: u16 = 0xE850;
+pub const WAIT10: u16 = 0xE858;
 pub const WAIT21: u16 = 0xE860;
 pub const WAIT15: u16 = 0xE868;
 /// INT 33h en ROM (AX=0003h sans sortie) et son bloc d'état (asm/bios.S).
@@ -330,12 +331,14 @@ pub struct Bios {
     pub host_memory: bool,
     /// Échéance de l'attente INT 15h AH=86h en cours (`Flow::Wait` jusque-là).
     pub delay_until: Option<std::time::Instant>,
+    /// Début du prochain retour vertical que l'appel INT 10h AX=4F07h BL=80h en cours attend (`Flow::Wait` jusque-là).
+    vbl_until: Option<std::time::Instant>,
 }
 
 impl Bios {
     pub fn new(extended_kb: usize, vga: std::rc::Rc<std::cell::RefCell<crate::vga::Vga>>) -> Self {
         GFX_VGA.with(|g| *g.borrow_mut() = Some(vga.clone()));
-        Self { extended_kb, e0: false, warned_modes: BTreeSet::new(), mouse: crate::mouse::Mouse::new(), vbe2: true, vbe3: false, truecolor32: false, no_vbe32: false, vga, disks: Default::default(), host_memory: true, delay_until: None }
+        Self { extended_kb, e0: false, warned_modes: BTreeSet::new(), mouse: crate::mouse::Mouse::new(), vbe2: true, vbe3: false, truecolor32: false, no_vbe32: false, vga, disks: Default::default(), host_memory: true, delay_until: None, vbl_until: None }
     }
 
     /// ROM, IVT, BDA, écran texte effacé.
@@ -778,6 +781,29 @@ impl Bios {
     /// INT 10h AH=4Fh. AX=004Fh en cas de succès, 014Fh en cas d'échec.
     fn vbe(&mut self, cpu: &mut Cpu, mem: &GuestMem) -> Flow {
         let al = cpu.lo(AX);
+        // Début d'affichage « au retour vertical » (4F07h BL=80h ; 82h et 83h en VBE 3.0) : comme un vrai BIOS, l'appel attend le
+        // début du blanc vertical avant de prendre effet. Un programme qui s'en sert pour se caler sur la trame (double tampon)
+        // tournait sans frein. Interruptions permises : l'appel est repris après HLT (tremplin `WAIT10`) ; reste moins d'une
+        // milliseconde, l'hôte dort ce qu'il faut pour ne pas rater le front.
+        if al == 0x07 && self.vga.borrow().vbe.is_some() && (cpu.lo(BX) == 0x80 || (self.vbe3 && matches!(cpu.lo(BX), 0x82 | 0x83))) {
+            let now = std::time::Instant::now();
+            let until = match self.vbl_until {
+                Some(t) => t,
+                None => {
+                    let t = now + self.vga.borrow().until_next_vblank();
+                    self.vbl_until = Some(t);
+                    t
+                }
+            };
+            if now < until {
+                let left = until - now;
+                if left > std::time::Duration::from_millis(1) {
+                    return Flow::Wait;
+                }
+                std::thread::sleep(left);
+            }
+            self.vbl_until = None;
+        }
         let es_di = lin(cpu.sreg(ES), cpu.w(DI));
         // Pointeurs du bloc d'information VBE : segment:décalage normalisés (décalage < 16). Le code de SciTech repris dans des
         // démos (LFBPROF : ewox) calcule l'adresse linéaire en `(ptr >> 12) + (ptr & 0xFFFF)`, qui ajoute le quartet haut du

@@ -793,6 +793,16 @@ impl Vga {
         std::time::Duration::from_nanos(start.saturating_sub(t) as u64)
     }
 
+    /// Temps restant avant le début du prochain blanc vertical, qu'on soit dedans ou non (un appel fait pendant un blanc attend
+    /// le suivant : 4F07h BL=80h de INT 10h).
+    pub fn until_next_vblank(&self) -> std::time::Duration {
+        let (lines, visible, _) = self.vertical();
+        let frame = lines * LINE_NS;
+        let t = self.start.elapsed().as_nanos() % frame;
+        let start = visible * LINE_NS;
+        std::time::Duration::from_nanos((if t < start { start - t } else { frame - t + start }) as u64)
+    }
+
     /// Port d'état (3DAh en couleur, 3BAh en mono).
     pub fn is_status_port(&self, port: u16) -> bool {
         matches!(port, 0x3BA | 0x3DA) && self.crtc_port(port)
