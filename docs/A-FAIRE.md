@@ -21,6 +21,13 @@ Règles : un point repoussé s'ajoute ICI (plus dans une section du SUIVI) ; un 
 - **Second Reality, triple faute rare** : à revérifier après le correctif de SD_COLF (même famille supposée). → SUIVI, CD 28.
 - **Bridage `--mips` pondéré** (x87, écritures VRAM) : à coût égal, 200 MIPS vont trop vite en 3D (coredump réglé à 50
   en attendant). → JOURNAL, « Questions ouvertes ».
+- **MINDSIEGE (CD 32, OBV!MIND.ZIP) réglé à 60 MIPS (2026-12-15)** : animation calée sur les images (compteurs d'itération,
+  pas de lecture de l'heure), scènes pilotées par la musique : plus la machine est rapide, plus tout va vite ; DOSBox à cycles
+  max le fait aussi (ce n'est pas un défaut d'émulation). Terrain, graine et tables identiques à 70 et 200 MIPS ; à 200 le
+  relief du paysage s'aplatit, 60–70 est le meilleur compromis essayé (20–200). Le gestionnaire d'IRQ 0 de la démo recale
+  le PIT (mode 0) sur le retour vertical mesuré : cela fonctionne (70,1 Hz). Pour passer l'écran d'accueil il faut deux Entrée
+  espacées. Piste non faite : suivre `0x1F82FC` (rampe de la caméra) image par image pour comprendre pourquoi la référence a
+  plus de relief que 60–70 MIPS.
 
 - **DINPUT du fork (HX .37, publié le 2026-12-07)** : A/B sur les 12 démos Win32 qui chargent DINPUT (`scan-nr-dinput-36/37`) : mêmes scènes, aucun recul (2026-12-07).
 
