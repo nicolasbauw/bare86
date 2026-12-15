@@ -18,7 +18,7 @@ And the answer has to be computed. Reading port 3DAh must report "vertical retra
 
 ## 2. Some memory writes have side effects
 
-Video memory in the 16-colour and "mode X" VGA modes is split into four planes behind one 64 KB window. A write goes through latches, bit masks and logical operations that depend on registers the program set earlier. No fixed mapping reproduces that, so such accesses stop the guest. Bare86 keeps them cheap in three ways: it maps the window onto a single plane when the program writes one plane at a time, it runs short bursts of the program in a small x86 interpreter on the host (one exit then covers hundreds of accesses), and for code that keeps hammering the card it translates the program's loops on the fly (the dynamic translator).
+Video memory in the 16-colour and "mode X" VGA modes is split into four planes behind one 64 KB window. A write goes through latches, bit masks and logical operations that depend on registers the program set earlier. No fixed mapping reproduces that, so such accesses stop the guest. Bare86 keeps them cheap in three ways: it maps the window onto a single plane when the program writes one plane at a time, it runs short bursts of the program in a small x86 interpreter on the host (one exit then covers hundreds of accesses), and for code that keeps hammering the card it translates the program's loops on the fly (the [dynamic translator](Dynamic-translator)).
 
 The same logic explains the other exits: the BIOS and DOS services are run by the host, and interrupts must be injected by the host at the moment the emulated timer or card raises them.
 

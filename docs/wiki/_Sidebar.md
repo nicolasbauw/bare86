@@ -25,4 +25,5 @@
 - [Features](Features)
 - [Status and limits](Status-and-limits)
 - [Why VM exits?](Why-VM-exits)
+- [The dynamic translator](Dynamic-translator)
 - [Developer corner](Developer-corner)

@@ -27,6 +27,7 @@ people who run old games and demos, and who have read this far. The short versio
 - [Features](Features)
 - [Status and limits](Status-and-limits)
 - [Why VM exits?](Why-VM-exits): how the guest talks to the emulated PC, and what a memory mapping cannot do
+- [The dynamic translator](Dynamic-translator): what "JIT" means here, and what it replaces
 - [Developer corner](Developer-corner): writing DOS programs for Bare86
 
 Bare86 is free software (GNU GPL 3 or later).

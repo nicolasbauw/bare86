@@ -20,7 +20,7 @@
   Triad, capped at 35, uses about half the processor. Games that do not need
   it (mode 13h, VESA) never see it; 16-bit and real-mode code, which it cannot
   translate, only has its bursts of emulated video accesses handed to the
-  interpreter; `--no-jit` (or `jit = off` in a profile) turns it off. How it all fits together, with measurements:
+  interpreter; `--no-jit` (or `jit = off` in a profile) turns it off. How it works: [the dynamic translator](Dynamic-translator); with measurements:
   [docs/PERFORMANCE.md](https://github.com/nicolasbauw/bare86/blob/master/docs/PERFORMANCE.md).
 - **Idle when the game waits.** A game that busy-waits for its next frame
   (polling the timer, the VGA status register, or a tick counter in memory)
