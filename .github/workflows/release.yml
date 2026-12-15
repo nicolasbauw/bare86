@@ -97,5 +97,6 @@ jobs:
         run: |
           notes="docs/RELEASE-NOTES-${GITHUB_REF_NAME#v}.md"
           [ -f "$notes" ] || { echo "Linux x86-64 binary. Needs KVM, libslirp and glibc 2.35 or later. See README.md." > notes.md; notes=notes.md; }
-          gh release create "$GITHUB_REF_NAME" --draft --title "Bare86 $GITHUB_REF_NAME" --notes-file "$notes" \
+          pre=""; case "$GITHUB_REF_NAME" in *-*) pre="--prerelease" ;; esac
+          gh release create "$GITHUB_REF_NAME" --draft $pre --title "Bare86 $GITHUB_REF_NAME" --notes-file "$notes" \
             "$ARCHIVE" "$ARCHIVE.sha256" "$GAMES" "$GAMES.sha256"
