@@ -28,6 +28,12 @@ Règles : un point repoussé s'ajoute ICI (plus dans une section du SUIVI) ; un 
   le PIT (mode 0) sur le retour vertical mesuré : cela fonctionne (70,1 Hz). Pour passer l'écran d'accueil il faut deux Entrée
   espacées. Piste non faite : suivre `0x1F82FC` (rampe de la caméra) image par image pour comprendre pourquoi la référence a
   plus de relief que 60–70 MIPS.
+- **Bridage sans crédit illimité (2026-12-15, b5aae80)** : le temps où l'invité n'exécute rien (HLT, écran d'accueil, chargements)
+  s'accumulait en avance (13 s mesurées dans MINDSIEGE) et la démo repartait sans bridage : effets « à fond la caisse » qui
+  ralentissent. Retard plafonné à 20 ms (`MAX_LAG`, `throttle.rs`). Non-régression CD 27 (29 éléments, avant/après) : aucun
+  changement d'état, pas de son figé ; INVIT charge plus lentement (attendu : plus de rafale pendant le chargement) ; COREDUMP
+  (50 MIPS) et immort (60), calés avant ce correctif, sont à revoir à l'œil ; KMULTI : logo du début noir par intermittence
+  sous charge (3 exécutions en parallèle) avec l'ancien binaire aussi, donc pas une régression.
 
 - **DINPUT du fork (HX .37, publié le 2026-12-07)** : A/B sur les 12 démos Win32 qui chargent DINPUT (`scan-nr-dinput-36/37`) : mêmes scènes, aucun recul (2026-12-07).
 
