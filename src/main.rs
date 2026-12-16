@@ -71,147 +71,181 @@ use machine::{Config, Pc};
 const USAGE: &str = "\
 usage: bare86 [options] [program [arguments…]]
   without a program: built-in shell on drive C:
-  --config FILE  configuration file (default: ./bare86.conf, then
-                 ~/.config/bare86/bare86.conf); one \"option = value\" per
-                 line, as on the command line, which takes precedence;
-                 \"program = …\" and \"args = …\" give the program to run
-  --no-profile   ignore the profile of the program: a program Bare86 knows
-                 (by a fingerprint of its executable: demos tried with it)
-                 gets the settings it was tried with, before those of the
-                 configuration file and of the command line
-  --mount DIR    host directory mounted as C: (default: the program's
-                 directory, or the current directory for the shell)
-  --fda IMG      floppy image for drive A: (also --fdb for B:); repeat
-                 --fda for a set of floppies, swapped with Ctrl+Alt+D
-  --hda IMG      hard disk image for drive C:
-  --cdrom IMG    CD-ROM image (.iso, or .cue with BIN files and audio
-                 tracks, mixed with the sound card): drive D: with MSCDEX under the
-                 built-in DOS; with --boot, an ATAPI drive (secondary IDE
-                 master, 170h, IRQ 15) for the DOS's own CD drivers
-  --boot         boot from the disk images (A: if present, else C:)
-                 instead of the built-in DOS
-  --net          NE2000 network card (port 300h, IRQ 3) with user-mode NAT:
-                 guest 10.0.2.15 by DHCP, gateway 10.0.2.2, DNS 10.0.2.3
-  --net-fwd tcp:HOST:GUEST   forward a host port (127.0.0.1) to the
-                 guest (also udp:…; implies --net; repeatable)
-  --sb 16|pro2|pro1|ess   sound card: Sound Blaster 16 (default), Pro 2
-                 (also pro: DSP 3.02, OPL3), Pro 1 (two OPL2 chips), or ESS
-                 AudioDrive ES1688 (Sound Blaster Pro compatible, ESFM FM)
-  --gus          Gravis UltraSound (240h, DMA 3, IRQ 7, ULTRASND set) in
-                 addition to the Sound Blaster (--no-gus: without)
-  --gus-base HEX  GUS port base (default 240; 220 for programs that hard-code it;
-                 implies --gus)
-  --also-sb      keep the Sound Blaster with --gus (default: --gus replaces it,
-                 a PC has one sound card)
-  --opl opl2|dualopl2|opl3|cqm|esfm   FM chip, instead of the card's own:
-                 OPL2 (YM3812, AdLib and early Sound Blasters), two OPL2, OPL3,
-                 Creative's CQM (Sound Blaster 16 Vibra, AWE64) or ESS's ESFM
-                 (AudioDrive cards), both OPL3-compatible
-  --midi opl3|off   General MIDI music (MPU-401, 330h) played on OPL3 FM
-                 chips (default) or not played
-  --midi-bank N  FM instrument bank (default 58: Windows 9x FM synth);
-                 --midi-bank list prints the banks
-  --midi-out F.mid   record the MIDI music sent to the MPU-401
-  --set NAME=VALUE   environment variable for the built-in DOS (repeatable;
-                 in a profile, one \"set = NAME=VALUE\" line each), e.g.
-                 DPMILDR=16 for some Win32 programs under HX
-  --ddraw MODE   DirectDraw of Win32 programs under Bare86's HX: hx (2D),
-                 wine (wine9x, which also gives Direct3D 1 to 7) or auto
-                 (default: wine9x if the program asks for Direct3D 1 to 7,
-                 seen in its file or asked at run time: then it restarts,
-                 and the choice is kept in ~/.local/share/bare86/ddraw-wine.txt)
-  --no-glsl      OpenGL of Win32 programs: do not offer GLSL (shader objects);
-                 Direct3D through wine9x then uses ARB programs and the
-                 fixed-function pipeline instead of its GLSL one (--glsl: the
-                 default)
-  --dpmi         load a DPMI host (HDPMI32, from HX) resident before the
-                 program, for programs that need one (Void 3); HX is
-                 downloaded on first use (--no-dpmi: without)
-  --mips N       throttle to N million instructions per second
-  --mem MB       total memory in MB (default 64)
-  --ems MB       EMS memory in MB, in addition (default 4, 0 to 32)
-  --trace-int    log of interrupts serviced by the host
-  --trace-io     report I/O ports with no device
-  --debug        debugger (registers, memory, single step)
-  --screen       print the text screen when the program ends
-  --term         show the text screen live in the terminal
-  --shot F.png   screenshot when the program ends
-  --shot-every S with --shot F.png: also F-SSSS.png every S seconds
-                 (SSSS: seconds since the start), for unattended surveys
-  --wav F.wav    record the sound to a file (without a window)
-  --video F.mkv  record the screen and the sound (needs ffmpeg); 70 frames per
-                 second, 640×480, for comparisons with a reference
-                 (tools/compare.py), unless a profile says otherwise
-  --video-profile P  debug (default), standard, youtube-1080, youtube-1440,
-                 youtube-4k (2880×2160) or lossless: size, codec and quality
-  --video-fps N  70 (default, the speed of VGA 320×200), 60 or 30
-  --video-scale S  sharp (default: whole pixels) or smooth (bicubic)
-  --video-encoder E  software (default: x264) or hardware (the graphics card,
-                 H.264 by VAAPI; x264 if it cannot encode)
-  --window       SDL3 window (vCPU on its own thread)
-  --window-auto  window shown at the first graphics mode (VGA, VESA, Glide,
-                 OpenGL) or at the first text screen the program draws
-                 itself (menus, setup screens); until then, and for
-                 programs that only print, the terminal
-  --fullscreen   window, full screen from the start
-  --stats        machine counters at the end (exits, emulated VRAM…)
-  --vbe1         VESA 1.2 card: banked windows only, no linear framebuffer
-  --vbe3         VESA 3.0 card (default 2.0), for programs that require it
-  --truecolor 24|32|24-only   bits per pixel of the VESA 1.2 true-colour
-                 modes 10Fh, 112h, 115h and 118h: 24 (packed, default) or 32
-                 (as on S3 and Matrox PCI cards); 24-only: no 32-bit mode at
-                 all, like many 1996-1998 cards
-  --no-jit       no dynamic translator (by default it takes over the 32-bit
-                 protected-mode code of programs that lose time on VGA,
-                 such as Doom, when the statistics show a gain)
-  --jit          dynamic translator always on (measurements)
-  --no-pit-yield  do not give time back to the host during runs of reads of the
-                 timer counter (port 40h): for programs that use it as a
-                 random source, not as a delay (UTOPIC)
-  --no-realtime  keep the emulated CPU at normal priority. By default Bare86
-                 asks for real-time priority and silently goes without it if
-                 not allowed; it only matters for demos timed to the screen
-                 refresh, which can drift by about 1 % on a busy desktop
-                 (--realtime: the default).
-  --no-interp    no interpreter bursts: one VM exit per emulated VRAM
-                 access (to measure what the interpreter brings)
-  --limit S      stop after S seconds, with registers and code at CS:IP
-  window keys:   Ctrl+Alt+M menu (floppy and CD change, speed, full
-                 screen, screenshot, shortcuts), Alt+Enter or Ctrl+Alt+F
-                 full screen, Ctrl+Alt+S screenshot, Ctrl+Alt+G (or middle
-                 button) releases the mouse, Ctrl+Alt+D next floppy in A:,
-                 Ctrl+Alt+- slower, Ctrl+Alt++ faster
-  --menu-key L   letter of the menu shortcut (Ctrl+Alt+L, default M)
-  --doc-options  print the options by interface tab, as Markdown (wiki)
-  --ui-script S  drive the window interface from a script (S, or @FILE), with
-                 no window and no machine: keys (up enter a ...), tab:NAME,
-                 row:LABEL, text:abc, dump, png:FILE, expect:TEXT; see
-                 src/uidrive.rs. For tests and automation
-  --launcher [DIR]  window opened on the Launch tab, listing DIR (default:
-                 the current directory): game profiles (subfolders with a
-                 bare86.conf), zipped demos, programs; Enter runs one
-  --launch-dir DIR    folder the Launch tab lists (also set in the window)
-  --back-to DIR  when the program ends by itself, reopen the Launch tab of DIR
-  --launch-note T  (internal) text shown when the Launch tab reopens after an error
-                 (set by the Launch tab)
-  --binfmt       print the binfmt_misc rules that let Linux run DOS and
-                 Win32 programs directly (./GAME.EXE), and how to install
-                 them; such a program gets its bare86.conf (next to it, or
-                 a parent's profile that mounts it) and a window
-  --install-runtime  download HX DOS Extender and the other Windows
-                 runtime files now (normally done at the first Win32
-                 program), then print HX's directory
-  --keyboard L   keyboard layout of the DOS: auto (the host's, default), us, fr,
-                 de, uk, es or it
-  --font F.psf   PSF font for text mode (default: built-in Terminus 8×16)
-  --keys SCRIPT  scripted keyboard instead of the terminal, then end of session:
-                 text, {enter} {esc} {tab} {f1} {up} {alt+f} {ctrl+c}…
-                 {wait:MS} pause, {speed:MIPS} or {speed:max} speed change,
-                 {disk} next floppy in A:, {fda:IMG} {cd:IMG} {cd:} change
-                 floppy or CD (empty: eject), {until:TEXT} wait for TEXT on
-                 the text screen, {mouse:DX,DY,BUTTONS} mouse motion,
-                 {record:F.mkv} {record-stop} start or stop a video recording
-  --bench | --throttle | --remap   step 0 measurement benches";
+  --config FILE             configuration file (default: ./bare86.conf, then
+                            ~/.config/bare86/bare86.conf); one \"option = value\"
+                            per line, as on the command line, which takes
+                            precedence; \"program = …\" and \"args = …\" give the
+                            program to run
+  --no-profile              ignore the profile of the program: a program Bare86
+                            knows (by a fingerprint of its executable: demos
+                            tried with it) gets the settings it was tried with,
+                            before those of the configuration file and of the
+                            command line
+  --mount DIR               host directory mounted as C: (default: the
+                            program's directory, or the current directory for
+                            the shell)
+  --fda IMG                 floppy image for drive A: (also --fdb for B:);
+                            repeat --fda for a set of floppies, swapped with
+                            Ctrl+Alt+D
+  --hda IMG                 hard disk image for drive C:
+  --cdrom IMG               CD-ROM image (.iso, or .cue with BIN files and
+                            audio tracks, mixed with the sound card): drive D:
+                            with MSCDEX under the built-in DOS; with --boot, an
+                            ATAPI drive (secondary IDE master, 170h, IRQ 15)
+                            for the DOS's own CD drivers
+  --boot                    boot from the disk images (A: if present, else C:)
+                            instead of the built-in DOS
+  --net                     NE2000 network card (port 300h, IRQ 3) with
+                            user-mode NAT: guest 10.0.2.15 by DHCP, gateway
+                            10.0.2.2, DNS 10.0.2.3
+  --net-fwd tcp:HOST:GUEST  forward a host port (127.0.0.1) to the guest (also
+                            udp:…; implies --net; repeatable)
+  --sb 16|pro2|pro1|ess     sound card: Sound Blaster 16 (default), Pro 2 (also
+                            pro: DSP 3.02, OPL3), Pro 1 (two OPL2 chips), or
+                            ESS AudioDrive ES1688 (Sound Blaster Pro
+                            compatible, ESFM FM)
+  --gus                     Gravis UltraSound (240h, DMA 3, IRQ 7, ULTRASND
+                            set) in addition to the Sound Blaster (--no-gus:
+                            without)
+  --gus-base HEX            GUS port base (default 240; 220 for programs that
+                            hard-code it; implies --gus)
+  --also-sb                 keep the Sound Blaster with --gus (default: --gus
+                            replaces it, a PC has one sound card)
+  --opl opl2|dualopl2|opl3|cqm|esfm
+                            FM chip, instead of the card's own: OPL2 (YM3812,
+                            AdLib and early Sound Blasters), two OPL2, OPL3,
+                            Creative's CQM (Sound Blaster 16 Vibra, AWE64) or
+                            ESS's ESFM (AudioDrive cards), both OPL3-compatible
+  --midi opl3|off           General MIDI music (MPU-401, 330h) played on OPL3
+                            FM chips (default) or not played
+  --midi-bank N             FM instrument bank (default 58: Windows 9x FM
+                            synth); --midi-bank list prints the banks
+  --midi-out F.mid          record the MIDI music sent to the MPU-401
+  --set NAME=VALUE          environment variable for the built-in DOS
+                            (repeatable; in a profile, one \"set = NAME=VALUE\"
+                            line each), e.g. DPMILDR=16 for some Win32 programs
+                            under HX
+  --ddraw MODE              DirectDraw of Win32 programs under Bare86's HX: hx
+                            (2D), wine (wine9x, which also gives Direct3D 1 to
+                            7) or auto (default: wine9x if the program asks for
+                            Direct3D 1 to 7, seen in its file or asked at run
+                            time: then it restarts, and the choice is kept in
+                            ~/.local/share/bare86/ddraw-wine.txt)
+  --no-glsl                 OpenGL of Win32 programs: do not offer GLSL (shader
+                            objects); Direct3D through wine9x then uses ARB
+                            programs and the fixed-function pipeline instead of
+                            its GLSL one (--glsl: the default)
+  --dpmi                    load a DPMI host (HDPMI32, from HX) resident before
+                            the program, for programs that need one (Void 3);
+                            HX is downloaded on first use (--no-dpmi: without)
+  --mips N                  throttle to N million instructions per second
+  --mem MB                  total memory in MB (default 64)
+  --ems MB                  EMS memory in MB, in addition (default 4, 0 to 32)
+  --trace-int               log of interrupts serviced by the host
+  --trace-io                report I/O ports with no device
+  --debug                   debugger (registers, memory, single step)
+  --screen                  print the text screen when the program ends
+  --term                    show the text screen live in the terminal
+  --shot F.png              screenshot when the program ends
+  --shot-every S            with --shot F.png: also F-SSSS.png every S seconds
+                            (SSSS: seconds since the start), for unattended
+                            surveys
+  --wav F.wav               record the sound to a file (without a window)
+  --video F.mkv             record the screen and the sound (needs ffmpeg); 70
+                            frames per second, 640×480, for comparisons with a
+                            reference (tools/compare.py), unless a profile says
+                            otherwise
+  --video-profile P         debug (default), standard, youtube-1080,
+                            youtube-1440, youtube-4k (2880×2160) or lossless:
+                            size, codec and quality
+  --video-fps N             70 (default, the speed of VGA 320×200), 60 or 30
+  --video-scale S           sharp (default: whole pixels) or smooth (bicubic)
+  --video-encoder E         software (default: x264) or hardware (the graphics
+                            card, H.264 by VAAPI; x264 if it cannot encode)
+  --window                  SDL3 window (vCPU on its own thread)
+  --window-auto             window shown at the first graphics mode (VGA, VESA,
+                            Glide, OpenGL) or at the first text screen the
+                            program draws itself (menus, setup screens); until
+                            then, and for programs that only print, the
+                            terminal
+  --fullscreen              window, full screen from the start
+  --stats                   machine counters at the end (exits, emulated VRAM…)
+  --vbe1                    VESA 1.2 card: banked windows only, no linear
+                            framebuffer
+  --vbe3                    VESA 3.0 card (default 2.0), for programs that
+                            require it
+  --truecolor 24|32|24-only
+                            bits per pixel of the VESA 1.2 true-colour modes
+                            10Fh, 112h, 115h and 118h: 24 (packed, default) or
+                            32 (as on S3 and Matrox PCI cards); 24-only: no
+                            32-bit mode at all, like many 1996-1998 cards
+  --no-jit                  no dynamic translator (by default it takes over the
+                            32-bit protected-mode code of programs that lose
+                            time on VGA, such as Doom, when the statistics show
+                            a gain)
+  --jit                     dynamic translator always on (measurements)
+  --no-pit-yield            do not give time back to the host during runs of
+                            reads of the timer counter (port 40h): for programs
+                            that use it as a random source, not as a delay
+                            (UTOPIC)
+  --no-realtime             keep the emulated CPU at normal priority. By
+                            default Bare86 asks for real-time priority and
+                            silently goes without it if not allowed; it only
+                            matters for demos timed to the screen refresh,
+                            which can drift by about 1 % on a busy desktop
+                            (--realtime: the default).
+  --no-interp               no interpreter bursts: one VM exit per emulated
+                            VRAM access (to measure what the interpreter
+                            brings)
+  --limit S                 stop after S seconds, with registers and code at
+                            CS:IP
+  window keys:              Ctrl+Alt+M menu (floppy and CD change, speed, full
+                            screen, screenshot, shortcuts), Alt+Enter or
+                            Ctrl+Alt+F full screen, Ctrl+Alt+S screenshot,
+                            Ctrl+Alt+G (or middle button) releases the mouse,
+                            Ctrl+Alt+D next floppy in A:, Ctrl+Alt+- slower,
+                            Ctrl+Alt++ faster
+  --menu-key L              letter of the menu shortcut (Ctrl+Alt+L, default M)
+  --doc-options             print the options by interface tab, as Markdown
+                            (wiki)
+  --ui-script S             drive the window interface from a script (S, or
+                            @FILE), with no window and no machine: keys (up
+                            enter a ...), tab:NAME, row:LABEL, text:abc, dump,
+                            png:FILE, expect:TEXT; see src/uidrive.rs. For
+                            tests and automation
+  --launcher [DIR]          window opened on the Launch tab, listing DIR
+                            (default: the current directory): game profiles
+                            (subfolders with a bare86.conf), zipped demos,
+                            programs; Enter runs one
+  --launch-dir DIR          folder the Launch tab lists (also set in the
+                            window)
+  --back-to DIR             when the program ends by itself, reopen the Launch
+                            tab of DIR
+  --launch-note T           (internal) text shown when the Launch tab reopens
+                            after an error (set by the Launch tab)
+  --binfmt                  print the binfmt_misc rules that let Linux run DOS
+                            and Win32 programs directly (./GAME.EXE), and how
+                            to install them; such a program gets its
+                            bare86.conf (next to it, or a parent's profile that
+                            mounts it) and a window
+  --install-runtime         download HX DOS Extender and the other Windows
+                            runtime files now (normally done at the first Win32
+                            program), then print HX's directory
+  --keyboard L              keyboard layout of the DOS: auto (the host's,
+                            default), us, fr, de, uk, es or it
+  --font F.psf              PSF font for text mode (default: built-in Terminus
+                            8×16)
+  --keys SCRIPT             scripted keyboard instead of the terminal, then end
+                            of session: text, {enter} {esc} {tab} {f1} {up}
+                            {alt+f} {ctrl+c}… {wait:MS} pause, {speed:MIPS} or
+                            {speed:max} speed change, {disk} next floppy in A:,
+                            {fda:IMG} {cd:IMG} {cd:} change floppy or CD
+                            (empty: eject), {until:TEXT} wait for TEXT on the
+                            text screen, {mouse:DX,DY,BUTTONS} mouse motion,
+                            {record:F.mkv} {record-stop} start or stop a video
+                            recording
+  --bench | --throttle | --remap
+                            step 0 measurement benches";
 
 fn main() -> ExitCode {
     // Priorité temps réel d'office pour le programme (pas pour les tests).
