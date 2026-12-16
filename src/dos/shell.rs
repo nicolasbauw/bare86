@@ -271,6 +271,7 @@ impl Dos {
             _ if eq(cmd, "EXIT") => return Ok(Action::Exit),
             _ if eq(cmd, "CLS") => {
                 crate::bios::clear_screen(mem);
+                host.text.clear();
             }
             _ if eq(cmd, "MEM") => self.mem_report(mem, host),
             _ if eq(cmd, "VER") => out(b"\r\nMS-DOS version 5.00 (HLE DOS under KVM)\r\n\r\n"),

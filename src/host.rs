@@ -68,6 +68,8 @@ pub trait InputSource {
 /// Recopie de la sortie télétype du BIOS, en attendant l'affichage (étape 5).
 pub trait TextSink {
     fn write(&mut self, bytes: &[u8]);
+    /// Efface l'écran de l'utilisateur (CLS) ; sans effet hors d'un terminal.
+    fn clear(&mut self) {}
 }
 
 pub struct Host {
@@ -302,6 +304,15 @@ impl TextSink for Discard {
 pub struct Stdout;
 
 impl TextSink for Stdout {
+    fn clear(&mut self) {
+        use std::io::{IsTerminal, Write};
+        let mut out = std::io::stdout();
+        if out.is_terminal() {
+            let _ = out.write_all(b"\x1b[2J\x1b[H");
+            let _ = out.flush();
+        }
+    }
+
     fn write(&mut self, bytes: &[u8]) {
         use std::io::{IsTerminal, Write};
         let mut out = std::io::stdout();
