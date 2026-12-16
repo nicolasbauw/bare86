@@ -6,8 +6,8 @@ virtual machine set up with KVM hardware virtualization. Only the BIOS, DOS and
 the PC hardware (VGA, Sound Blaster, keyboard, mouse, disks, CD-ROM, network
 card) are provided in software, by Bare86 itself, written in Rust.
 
-The spirit is the one of DOSBox: type the name of a game and play it. The
-difference is under the hood, and shows with demanding late-90s games.
+The spirit is to run DOS programs transparently on Linux: type the name of a
+program and it runs.
 
 ## Highlights
 
