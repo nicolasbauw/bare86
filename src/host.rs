@@ -246,6 +246,20 @@ impl StdinInput {
                 self.escape();
                 self.pending.pop_front()
             }
+            // Caractère UTF-8 du terminal (é, à…) : l'octet CP437 correspondant.
+            Some(b) if b >= 0xC2 && libc_isatty() => {
+                let len = if b >= 0xF0 { 4 } else if b >= 0xE0 { 3 } else { 2 };
+                let mut buf = vec![b];
+                while buf.len() < len {
+                    let Some(Some(c)) = Self::byte(20) else { break };
+                    buf.push(c);
+                }
+                let c = std::str::from_utf8(&buf).ok().and_then(|t| t.chars().next());
+                match c.map(crate::keyboard::to_cp437) {
+                    Some(cp) if cp != 0 => Some(InputEvent::Text(cp)),
+                    _ => None,
+                }
+            }
             Some(b) => Some(InputEvent::Text(b)),
         }
     }
@@ -289,9 +303,19 @@ pub struct Stdout;
 
 impl TextSink for Stdout {
     fn write(&mut self, bytes: &[u8]) {
-        use std::io::Write;
+        use std::io::{IsTerminal, Write};
         let mut out = std::io::stdout();
-        let _ = out.write_all(bytes);
+        // Sur un terminal (UTF-8), les octets CP437 de l'invité (cadres, accents) deviennent des caractères Unicode ;
+        // dans un tube ou un fichier, les octets restent tels quels.
+        if bytes.iter().any(|&b| b >= 0x80) && out.is_terminal() {
+            let mut s = String::with_capacity(bytes.len() * 2);
+            for &b in bytes {
+                s.push(if b >= 0x80 { crate::bios::cp437(b) } else { char::from(b) });
+            }
+            let _ = out.write_all(s.as_bytes());
+        } else {
+            let _ = out.write_all(bytes);
+        }
         let _ = out.flush();
     }
 }

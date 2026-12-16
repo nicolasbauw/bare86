@@ -113,22 +113,12 @@ impl Dos {
         redraw: &mut dyn FnMut(&GuestMem, &mut Host),
     ) -> Option<Vec<u8>> {
         let mut line = Vec::new();
-        let mut shift = 0u8;
+        let mut kbd = keyboard::KeyState::default();
         loop {
             redraw(mem, host);
             let ascii = match host.input.wait()? {
                 InputEvent::Text(c) => keyboard::char_word(c).map(|w| w as u8),
-                InputEvent::Key(code) => {
-                    let (scan, make) = (code & 0x7F, code & 0x80 == 0);
-                    if let Some(bit) = keyboard::modifier(scan) {
-                        shift = if make { shift | bit } else { shift & !bit };
-                        None
-                    } else if make {
-                        keyboard::key_word(scan, shift).map(|w| w as u8)
-                    } else {
-                        None
-                    }
-                }
+                InputEvent::Key(code) => kbd.key(code),
                 InputEvent::Quit => {
                     host.quit = true;
                     return None;
@@ -209,7 +199,7 @@ impl Dos {
         let rank = |c: u8| keys.iter().position(|&k| k == c.to_ascii_uppercase()).map(|i| i as u8 + 1);
         let deadline = timeout.map(|(_, s)| Instant::now() + Duration::from_secs(u64::from(s)));
         let fallback = || timeout.map(|(c, _)| rank(c).unwrap_or(1));
-        let mut shift = 0u8;
+        let mut kbd = keyboard::KeyState::default();
         loop {
             redraw(mem, host);
             let now = Instant::now();
@@ -232,17 +222,7 @@ impl Dos {
                 }
                 None => return None,
                 Some(InputEvent::Text(c)) => keyboard::char_word(c).map(|w| w as u8),
-                Some(InputEvent::Key(code)) => {
-                    let (scan, make) = (code & 0x7F, code & 0x80 == 0);
-                    if let Some(bit) = keyboard::modifier(scan) {
-                        shift = if make { shift | bit } else { shift & !bit };
-                        None
-                    } else if make {
-                        keyboard::key_word(scan, shift).map(|w| w as u8)
-                    } else {
-                        None
-                    }
-                }
+                Some(InputEvent::Key(code)) => kbd.key(code),
                 Some(InputEvent::Wait(ms)) => {
                     *paused = Some(Instant::now() + Duration::from_millis(u64::from(ms)));
                     None

@@ -161,6 +161,7 @@ pub const OPTIONS: &[Opt] = &[
     opt("--glsl", Flag, Tab::Video, Restart, "on", "OpenGL of Win32 programs: offer GLSL (--no-glsl: ARB programs)", "").off("--no-glsl"),
     opt("--font", Path(File), Tab::Video, Restart, "built-in 8x16", "PSF font for text mode", "f.psf"),
     // — Input —
+    opt("--keyboard", Choice(&["auto", "us", "fr", "de", "uk", "es", "it"]), Tab::Input, Restart, "auto", "Keyboard layout of the DOS (auto: the host's)", ""),
     opt("--menu-key", Text, Tab::Input, Restart, "M", "Letter of the menu shortcut (Ctrl+Alt+letter)", "M"),
     opt("--keys", Text, Tab::Input, Restart, "none", "Scripted keyboard instead of the terminal, then end of session", "{enter}"),
     // — Network —

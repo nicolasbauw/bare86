@@ -1510,6 +1510,11 @@ impl Bios {
         mem.write_u8(bda::KB_FLAG_3, mem.read_u8(bda::KB_FLAG_3) & !LC_E0);
         let scan = code & 0x7F;
         let make = code & 0x80 == 0;
+        // Alt de droite (AltGr) : son état est dans KB_FLAG_3, comme sur un BIOS de clavier MF2.
+        if extended && scan == 0x38 {
+            let f3 = mem.read_u8(bda::KB_FLAG_3);
+            mem.write_u8(bda::KB_FLAG_3, if make { f3 | keyboard::ALTGR } else { f3 & !keyboard::ALTGR });
+        }
         // Maj « fictives » ajoutées par le clavier autour des touches étendues.
         if extended && matches!(scan, 0x2A | 0x36) {
             return;
@@ -1526,7 +1531,8 @@ impl Bios {
                     if scan == 0x52 {
                         shift ^= 0x80;
                     }
-                    if let Some(mut w) = keyboard::key_word(scan, shift) {
+                    let altgr = mem.read_u8(bda::KB_FLAG_3) & keyboard::ALTGR != 0;
+                    if let Some(mut w) = keyboard::key_word_altgr(scan, shift, altgr) {
                         // Pavé gris (E0) : ASCII E0h, comme un BIOS de clavier MF2.
                         if extended && (0x47..=0x53).contains(&scan) {
                             w = (w & 0xFF00) | 0xE0;

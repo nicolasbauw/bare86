@@ -201,6 +201,8 @@ usage: bare86 [options] [program [arguments…]]
   --install-runtime  download HX DOS Extender and the other Windows
                  runtime files now (normally done at the first Win32
                  program), then print HX's directory
+  --keyboard L   keyboard layout of the DOS: auto (the host's, default), us, fr,
+                 de, uk, es or it
   --font F.psf   PSF font for text mode (default: built-in Terminus 8×16)
   --keys SCRIPT  scripted keyboard instead of the terminal, then end of session:
                  text, {enter} {esc} {tab} {f1} {up} {alt+f} {ctrl+c}…
@@ -235,6 +237,7 @@ fn main() -> ExitCode {
     let mut dpmi: Option<bool> = None;
     let mut shot_every: Option<f64> = None;
     let mut font: Option<std::path::PathBuf> = None;
+    let mut keyboard_layout: Option<String> = None;
     let mut keys = None;
     let mut program = None;
     let mut mem_given = false;
@@ -571,6 +574,13 @@ fn main() -> ExitCode {
                 }
             },
             "--font" => font = args.next().map(Into::into),
+            "--keyboard" => match args.next() {
+                Some(l) => keyboard_layout = Some(l),
+                None => {
+                    eprintln!("--keyboard: layout expected");
+                    return ExitCode::from(2);
+                }
+            },
             "--keys" => match args.next().map(|k| keyboard::parse_script(&k)) {
                 Some(Ok(ev)) => keys = Some(ev),
                 Some(Err(e)) => {
@@ -703,6 +713,22 @@ fn main() -> ExitCode {
         message: None,
         recording: None,
     };
+    // Disposition du clavier du DOS : celle de l'hôte par défaut (US avec un script de touches : résultat fixe).
+    match keyboard_layout.as_deref() {
+        Some("auto") | None => {
+            if keys.is_none() {
+                if let Some(l) = keyboard::detect() {
+                    let _ = keyboard::set_layout(l);
+                }
+            }
+        }
+        Some(l) => {
+            if let Err(e) = keyboard::set_layout(l) {
+                eprintln!("--keyboard: {e}");
+                return ExitCode::from(2);
+            }
+        }
+    }
     // « Enregistrer » écrit dans le fichier lu, sinon dans le dossier du programme (ou le dossier courant).
     let conf_path = conf_path.unwrap_or_else(|| {
         let dir = opts.program.as_deref().and_then(|p| std::path::Path::new(p).parent()).filter(|d| !d.as_os_str().is_empty());
