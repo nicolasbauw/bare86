@@ -24,51 +24,59 @@ par cycle sur ce code.
 
 ## Résultats
 
+Mesures saines uniquement (3 enregistrements au plus en parallèle, `--stats` : latence d'IRQ 0 médiane < 100 µs, coût par instruction
+interprétée < 100 ns ; voir l'erratum plus bas). Fluidité moyenne en images distinctes par seconde sur les 20 à 120 premières secondes.
+La référence est une capture à 60 i/s d'une VGA à 70 Hz : à saturation (CPU largement suffisant) elle vaut 0,63 à 0,86 de nos valeurs,
+selon la démo ; en dessous de ce rapport, la machine réelle est limitée par son processeur et l'on peut lire un équivalent en MIPS.
+
 ### Machines lentes (Pentium 120, Pentium MMX 233) : démos de 1995 à 1997
 
-| Démo (machine) | 60 | 100 | 150 | 200 | référence |
-|---|---:|---:|---:|---:|---:|
-| paper (P-MMX 233) | 48,4 | 56,2 | 59,7 | 59,0 | 46,9 |
-| inside (P-MMX 233) | 45,2 | 53,3 | 54,8 | 54,4 | 36,4 |
-| stars (P120) | 33,6 | 38,0 | 36,3 | 37,7 | 28,4 |
+| Démo (machine) | 60 | 100 | 150 | 200 | 300 | référence | rapport réf./plateau |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| paper (P-MMX 233) | 49,2 | 55,8 | 60,3 | 61,2 | 60,6 | 46,8 | 0,77 |
+| inside (P-MMX 233) | 50,0 | 60,9 | 63,0 | 61,3 | 67,3 | 39,2 | 0,62 |
+| 303 (P-MMX 233) | 63,8 | 64,7 | 65,1 | 65,1 | 65,4 | 34,8 | 0,53 |
+| stars (P120) | 36,0 | 37,1 | 32,8 | 39,0 | 36,5 | 28,5 | 0,77 |
 
-Nos valeurs saturent dès 100 à 150 MIPS : ces démos sont limitées par l'affichage, pas par le processeur. La mesure ne donne
-qu'une borne : un Pentium MMX 233 vaut **au moins ≈ 60 à 100** MIPS Bare86 et 200 ne pénalise pas ces démos. 303 (P-MMX 233) est non monotone et plante
-par intermittence (exception DOS/32A, 3 essais sur 5).
+Nos valeurs saturent dès 60 à 100 MIPS. Avec des rapports référence/plateau de 0,53 à 0,77, **un Pentium MMX 233 ou un Pentium 120
+ne vaut guère plus de 20 à 60 MIPS Bare86 sur ces démos** (paper ≈ 55 ; inside, 303 et stars en dessous de 60 : on ne peut pas descendre plus bas sans
+refaire des mesures à 20, 30 et 40). 200 MIPS est donc nettement plus rapide qu'un P-MMX 233 pour ces démos. Quake (valeur publiée à
+42 i/s pour un P-MMX 233) donne ≈ 110 : la fourchette est large (20 à 110).
 
-### Pentium III 1000B (2000) : démos de 1997 à 1999 limitées par le processeur
+### Pentium III 1000B (2000) : démos de 1997 à 2000 limitées par le processeur
 
 | Démo | MIPS où nous égalons la référence |
 |---|---|
-| 73 Million Seconds (1998) | ≈ 290 (30,3 contre 29,1 à 300 ; 55,9 à 1000) |
-| Square (1997) | ≈ 300 (46,1 contre 46,5 ; plateau 57) |
+| 73 Million Seconds (1998) | ≈ 290 (30,3 contre 29,1 à 300) |
+| Square (1997) | ≈ 300 (46,1 contre 46,5) |
 | Viagra (1999) | ≈ 550 (44,3 à 450, 54,6 à 700, référence 50) |
-| Sunflower (1997) | ≥ 1000 (26,5 contre 28,9 à 1000) |
-| Okiedokie (1999) | ≤ 200 : la référence (31,5) est plafonnée par la démo (nous : 37,7 à 200) |
+| Pinokijo (2000) | ≈ 600 (58,5 contre 58,8 ; 45,2 à 450 ; 67,2 à 800) |
+| Sunflower (1997), Okiedokie (1999) | pas d'information : références plafonnées par la démo (≈ 30), saturées chez nous dès 200 |
 
-Le Pentium III 1000B vaut donc **de 300 à plus de 1000** MIPS Bare86 selon la démo ; médiane autour de 500, soit ≈ 0,5
-instruction par cycle (comme Quake). L'écart d'un facteur 3 entre démos est l'incertitude de tout étalonnage à instructions égales.
+Le Pentium III 1000B vaut donc **de 290 à 600** MIPS Bare86 selon la démo (médiane ≈ 450, soit ≈ 0,45 instruction par cycle).
 
 ### Cas à part
 
-- **Pinokijo (MovSD, 2000, DOS, VESA 1.2)** : **ERRATUM.** Les 8 à 20 i/s relevés venaient d'un lot de mesures (grille 2) lancé avec trop
-  de processus en parallèle (vCPU privé de processeur : `interp_ns_per_instruction` à 196-644 au lieu de 33-40, latence d'IRQ 0 de 5 à
-  20 ms). Lancée seule, la démo tourne à 70 i/s (référence 60, rafraîchissement 70 Hz contre 60 Hz) dès 800 MIPS, 60-67 à 600, 47-55 à 450, 31-36 à 300,
-  avec un contenu calé sur la référence (score 0,97-1,00) et la musique au bon tempo. Pas de goulot propre à Bare86 : la démo
-  pilote son animation par `uclock()` et la position de la musique (MIDAS, canal 0 du PIT en mode 0 à 36 Hz) ; elle est limitée par le processeur.
-  **Les autres mesures de ce lot (Sunflower, Tour, Reve) sont à refaire** ; celles de la grille 1 (6 tâches en parallèle) aussi par prudence.
-- **Reve (Pulse, 1995, `pls_revf`)** : « processor shutdown » (triple faute) à 23 s à 200 MIPS, « unexpected VM exit: InternalError » à 600
-  (lot contaminé : à confirmer).
+- **Pinokijo** : tourne normalement ; pilotée par `uclock()` et la position de la musique (MIDAS, canal 0 du PIT en mode 0 à 36 Hz), donc limitée
+  par le processeur. Musique au bon tempo. (Ce que ce document disait d'un goulot de Bare86 était un artefact, voir l'erratum.)
+- **Reve (Pulse, 1995, `pls_revf`)** : « processor shutdown » (triple faute) à 23 s à 200 MIPS, « unexpected VM exit: InternalError » à 600,
+  coût élevé par instruction interprétée (≈ 150 ns). Non expliqué, pas dû à la charge ; à étudier.
 - **Tour (Pulse, 1998)** : reste sur l'écran de configuration du son avec les touches du profil de balayage ; non mesurée.
 - Moral Hard Candy : voir `EXPERIENCE-BRIDAGE-X87.md` (≈ 230 à 250 contre 45 i/s ; machine de la référence inconnue).
 
-**Règle de méthode** : pas plus de 3 enregistrements `--video` en parallèle, et vérifier dans chaque log (`--stats`) la latence d'IRQ 0
-(médiane < 100 µs) et `interp_ns_per_instruction` (< 100) avant de se fier à une mesure de fluidité.
+### Erratum et règle de méthode
+
+Un premier lot de mesures (grille 2 : Pinokijo, Sunflower, Tour, Reve) avait été lancé avec trop de processus en parallèle : vCPU privé de
+processeur (`interp_ns_per_instruction` à 196-644 au lieu de 33-40, latence d'IRQ 0 de 5 à 20 ms), d'où un faux « goulot » de Pinokijo
+(8 à 20 i/s). Seule, Pinokijo atteint 70 i/s dès 800 MIPS avec un contenu calé sur la référence (score 0,97-1,00). La première grille
+(6 tâches) a aussi été refaite. **Règle** : pas plus de 3 enregistrements `--video` en parallèle, et contrôler dans chaque log (`--stats`) la latence
+d'IRQ 0 (médiane < 100 µs) et `interp_ns_per_instruction` (< 100) avant de se fier à une mesure de fluidité.
 
 ## Lecture et proposition (non appliquée)
 
-Si un Pentium III 1000B (2000) vaut ≈ 500 et que les MIPS Bare86 suivent la fréquence (≈ 0,5 par MHz), une table « machine haut de gamme
-de l'année » donnerait environ : 1995 : 60 ; 1996 : 85 ; 1997 : 115 à 150 ; 1998 : 175 ; 1999 : 250 ; 2000 : 400 à 500 ; 2001 : 700 ; 2002 : 800 à 1000.
-La table actuelle (200, 300, 450, 600, 700, 800) est plus haute d'environ 40 % pour 1997 à 1999 et dans la fourchette pour 2000 à 2002.
-Elle est donc prudente du côté « trop rapide » : une démo calée sur le processeur y défile plus vite que sur une vraie machine (cas de
-l33tro_oikea, 2002, jugée ridiculement trop rapide à 1300). Les valeurs plus basses ne reposent toutefois que sur des mesures bruitées.
+Machines : Pentium 120 (1995) ≲ 40 ; Pentium MMX 233 (1996-97) ≈ 20 à 60 (110 selon Quake) ; Pentium III 1000B (2000) ≈ 290 à 600 (médiane 450).
+En prenant « la machine haut de gamme de l'année » on obtiendrait à peu près : 1995 : 40 ; 1996 : 60 ; 1997 : 100 ; 1998 : 170 ; 1999 : 250 ;
+2000 : 450 ; 2001 : 600 ; 2002 : 800. La table actuelle (200 jusqu'en 1997, 300, 450, 600, 700, 800) est trop haute d'un facteur 2 à 5 pour 1995-1997,
+d'environ 1,8 pour 1998-1999, et dans la fourchette à partir de 2000. Elle est donc prudente du côté « trop rapide » : une démo calée sur le
+processeur y défile plus vite que sur une vraie machine (l33tro_oikea, 2002, ridiculement trop rapide à 1300). Ces estimations restent bruitées
+(rapport référence/plateau supposé, un petit nombre de démos par machine) ; elles ne sont pas appliquées aux profils.
