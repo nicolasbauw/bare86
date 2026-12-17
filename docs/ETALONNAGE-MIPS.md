@@ -51,12 +51,19 @@ instruction par cycle (comme Quake). L'écart d'un facteur 3 entre démos est l'
 
 ### Cas à part
 
-- **Pinokijo (MovSD, 2000, DOS, VESA 1.2)** : 8 à 20 i/s à tous les bridages (de 300 à 1000 MIPS), contre 60 i/s sur le Pentium III :
-  **pas une question de bridage, un goulot propre à Bare86** (≈ 41 000 sorties de VM par seconde à pleine vitesse, 12 M accès de ports
-  en rafale, `jit_instructions` à 0). À étudier séparément.
-- **Reve (Pulse, 1995, `pls_revf`)** : « processor shutdown » (triple faute) à 23 s à 200 MIPS, « unexpected VM exit: InternalError » à 600.
+- **Pinokijo (MovSD, 2000, DOS, VESA 1.2)** : **ERRATUM.** Les 8 à 20 i/s relevés venaient d'un lot de mesures (grille 2) lancé avec trop
+  de processus en parallèle (vCPU privé de processeur : `interp_ns_per_instruction` à 196-644 au lieu de 33-40, latence d'IRQ 0 de 5 à
+  20 ms). Lancée seule, la démo tourne à 70 i/s (référence 60, rafraîchissement 70 Hz contre 60 Hz) dès 800 MIPS, 60-67 à 600, 47-55 à 450, 31-36 à 300,
+  avec un contenu calé sur la référence (score 0,97-1,00) et la musique au bon tempo. Pas de goulot propre à Bare86 : la démo
+  pilote son animation par `uclock()` et la position de la musique (MIDAS, canal 0 du PIT en mode 0 à 36 Hz) ; elle est limitée par le processeur.
+  **Les autres mesures de ce lot (Sunflower, Tour, Reve) sont à refaire** ; celles de la grille 1 (6 tâches en parallèle) aussi par prudence.
+- **Reve (Pulse, 1995, `pls_revf`)** : « processor shutdown » (triple faute) à 23 s à 200 MIPS, « unexpected VM exit: InternalError » à 600
+  (lot contaminé : à confirmer).
 - **Tour (Pulse, 1998)** : reste sur l'écran de configuration du son avec les touches du profil de balayage ; non mesurée.
 - Moral Hard Candy : voir `EXPERIENCE-BRIDAGE-X87.md` (≈ 230 à 250 contre 45 i/s ; machine de la référence inconnue).
+
+**Règle de méthode** : pas plus de 3 enregistrements `--video` en parallèle, et vérifier dans chaque log (`--stats`) la latence d'IRQ 0
+(médiane < 100 µs) et `interp_ns_per_instruction` (< 100) avant de se fier à une mesure de fluidité.
 
 ## Lecture et proposition (non appliquée)
 
