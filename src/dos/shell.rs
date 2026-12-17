@@ -73,7 +73,7 @@ impl Dos {
             "DOS programs at native speed on Linux, through KVM.".to_string(),
             String::new(),
             "Ctrl+Alt+M (in the window) opens the interface: settings, launcher.".to_string(),
-            "Type EXIT to quit; MEM, VER and DIR work as under MS-DOS.".to_string(),
+            "Type EXIT to quit.".to_string(),
             "https://github.com/nicolasbauw/bare86/wiki".to_string(),
         ];
         const W: usize = 70;
