@@ -16,6 +16,7 @@ import glob
 import hashlib
 import json
 import os
+import re
 import shutil
 import sys
 import tempfile
@@ -23,7 +24,45 @@ import tempfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import survey  # noqa: E402
 
-DEFAULT_MIPS = "200"  # survey.py --mips (défaut des balayages)
+DEFAULT_MIPS = "200"  # survey.py --mips (défaut des balayages) ; la règle des démos de 1997 et avant
+
+# Bridage selon l'époque de la démo (décision du 2026-12-17) : 200 MIPS convenait aux démos de 1997 (Pentium 200 MMX) ;
+# un PC de 1999 ou de 2002 n'est pas celui de 1997. Débit d'un PC haut de gamme de l'année de la fête, en « MIPS Bare86 » :
+# prudent (un processeur récent fait plus d'une instruction par cycle). Année inconnue : 200.
+ERA_MIPS = ((1997, 200), (1998, 300), (1999, 450), (2000, 700), (2001, 1000), (2002, 1300))
+# Année d'un CD quand le nom de la fête n'en porte pas.
+CD_YEAR = {**{n: 1997 for n in range(21, 34)}, **{n: 1998 for n in range(34, 44)}, **{n: 1999 for n in range(44, 56)},
+           **{n: 2000 for n in range(56, 67)}, **{n: 2001 for n in range(67, 78)}, **{n: 2002 for n in range(78, 84)}}
+SCENEORG_CD_YEAR = {51: 1999, 61: 2000, 71: 2001, 73: 2001, 76: 2001, 82: 2002}
+
+
+def party_year(party, cd):
+    """Année d'une démo d'après le nom de la fête (« EUS97 », « Mekka symposium 2000 », « 2k2 », « flag01 »), sinon d'après son CD."""
+    for tok in re.findall(r"[A-Za-z_.]*(\d+k?\d?)(?![0-9])", party):
+        if re.fullmatch(r"(19|20)\d\d", tok):
+            return int(tok)
+        m = re.fullmatch(r"(\d\d)", tok)
+        if m:
+            y = int(m.group(1))
+            if 94 <= y <= 99 or y <= 4:
+                return 1900 + y if y >= 90 else 2000 + y
+        m = re.fullmatch(r"2k(\d?)", tok)
+        if m:
+            return 2000 + int(m.group(1) or 0)
+    m = re.search(r"(\d+)$", cd)
+    if m:
+        return (SCENEORG_CD_YEAR if cd.startswith("sceneorg") else CD_YEAR).get(int(m.group(1)))
+    return None
+
+
+def era_mips(party, cd):
+    """Bridage (chaîne) d'une démo de cette fête et de ce CD."""
+    year = party_year(party, cd)
+    mips = 200
+    for y, m in ERA_MIPS:
+        if year is not None and year >= y:
+            mips = m
+    return str(mips)
 EXTENDERS = ("dos4gw", "dos32a", "dos4g", "pmodew")
 
 
@@ -70,11 +109,11 @@ def is_pe(data):
     return data[off:off + 4] == b"PE\0\0"
 
 
-def options(r, profile, pe=False):
+def options(r, profile, pe=False, mips=DEFAULT_MIPS):
     opts = list(profile.get("opts", []))
     out = []
     if "--mips" not in opts:
-        out += ["--mips", DEFAULT_MIPS]
+        out += ["--mips", mips]
     if "--no-gus" not in opts and not r.get("no_gus") and not pe:
         out.append("--gus")
     if r.get("dpmi") and "--dpmi" not in opts:
@@ -168,7 +207,7 @@ def main():
                 data = open(exe, "rb").read()
                 key = (len(data), hashlib.sha256(data).hexdigest()[:16])
                 profile = profiles.get(f"{item}|{only}" if only else item) or {}
-                line = f"{key[0]} {key[1]} {' '.join(quote(o) for o in options(r, profile, is_pe(data)))}"
+                line = f"{key[0]} {key[1]} {' '.join(quote(o) for o in options(r, profile, is_pe(data), era_mips(item.split("/")[1] if item.count("/") > 1 else "", item.split("/")[0].replace("pcteam_cd", "PC Team "))))}"
                 cmd = command(r, shared)
                 if cmd:
                     line += " | " + " ".join(quote(w) for w in cmd)
