@@ -113,6 +113,15 @@ Règles : un point repoussé s'ajoute ICI (plus dans une section du SUIVI) ; un 
 
 ## 3. Programmes Windows (HX, wine9x, opengl32)
 
+- **Son FMOD/BASS par DSOUND (2026-12-17, à publier)** : un tampon primaire lancé (`Play`, niveau `DSSCL_PRIORITY`,
+  FMOD 3 et BASS) passait devant le tampon secondaire dans la file `waveOut` de HX et le bloquait pour toujours : Houston
+  muette, Vpitrod grésillait (le tampon DMA recopiait la ROM BIOS à F0000h, adresse laissée par SB16.DLL après un
+  `waveOutClose`). Corrigé dans le fork HX, branche locale `dsound-mixed-primary` (61c9e8d, README item 56 ; DSOUND.DLL et
+  SB16.DLL construits dans `~/Dev/hx-build/dsound-mixed-primary`). A/B 40 s sur 24 démos à son : Houston, Vpitrod et 9
+  autres FMOD/BASS muettes jouent leur musique (3s-h3o, not_freeze, mushca, backthen, steam, sprite, entropy, moments,
+  ignore), aucun recul. Reste à décider : release HX .50 et mise à jour de `src/runtime.rs` ; écouter « ignore » (son
+  très régulier, peut-être une note tenue).
+
 - **Direct3D** : lbt (2e périphérique D3D sur le même DirectDraw, refusé par Wine) ; neveragain trop rapide (Flip sans
   `SwapBuffers` : pas de cadence) ; rzr-fn2 (triple faute intermittente) ; Direct3D 8 (`d3d8.dll`, ≈ 15–22 démos) via
   wined8 à mesurer démo par démo. → SUIVI, « Chantier Direct3D », « VBO et WM_PAINT », « Retained mode ».
