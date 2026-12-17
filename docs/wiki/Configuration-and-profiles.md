@@ -26,9 +26,9 @@ Bare86 knows the demos it was tried with: about a thousand DOS and Win32
 demos of 1997–2002 (the demoscene sections of the PC Team CD-ROMs), each
 recognized by a fingerprint of its executable (size and SHA-256). Started
 directly, by `bare86 DEMO.EXE` or `./DEMO.EXE`, such a program gets the
-settings it was tried with: speed (`--mips` set for the year of the demo: 200 up to 1997,
-300 in 1998, 450 in 1999, 600 in 2000, 700 in 2001, 800 in 2002; lower for demos that
-need it), Gravis UltraSound, DPMI host, EMS, DirectDraw. When it was tried
+settings it was tried with: speed (`--mips` set for the year of the demo: 40 in 1995,
+60 in 1996, 100 in 1997, 170 in 1998, 250 in 1999, 450 in 2000, 600 in 2001, 800 in 2002;
+lower for demos that need it), Gravis UltraSound, DPMI host, EMS, DirectDraw. When it was tried
 another way than on its own (through `DOS4GW.EXE`, a `.BAT` file, with
 arguments) and is started without arguments, that command runs instead. A
 line on the terminal names the profile:

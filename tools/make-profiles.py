@@ -26,11 +26,12 @@ import survey  # noqa: E402
 
 DEFAULT_MIPS = "200"  # survey.py --mips (défaut des balayages) ; la règle des démos de 1997 et avant
 
-# Bridage selon l'époque de la démo (décision du 2026-12-17 ; 2000 à 2002 plafonnés plus bas le jour même : l33tro_oikea,
+# Table révisée le 2026-12-17 (soir) d'après docs/ETALONNAGE-MIPS.md (références Overdoze sur Pentium 120, MMX 233, III 1000B ; Quake) :
+# mesures bruitées, ordre de grandeur ; machines de 1995 au plus bas. Bridage selon l'époque de la démo (décision du 2026-12-17 ; 2000 à 2002 plafonnés plus bas le jour même : l33tro_oikea,
 # 2002, était ridiculement trop rapide à 1300 ; seul 1999 est vérifié sur du vrai matériel, Viagra : ≈ 550) : 200 MIPS convenait aux démos de 1997 (Pentium 200 MMX) ;
 # un PC de 1999 ou de 2002 n'est pas celui de 1997. Débit d'un PC haut de gamme de l'année de la fête, en « MIPS Bare86 » :
 # prudent (un processeur récent fait plus d'une instruction par cycle). Année inconnue : 200.
-ERA_MIPS = ((1997, 200), (1998, 300), (1999, 450), (2000, 600), (2001, 700), (2002, 800))
+ERA_MIPS = ((1995, 40), (1996, 60), (1997, 100), (1998, 170), (1999, 250), (2000, 450), (2001, 600), (2002, 800))
 # Année d'un CD quand le nom de la fête n'en porte pas.
 CD_YEAR = {**{n: 1997 for n in range(21, 34)}, **{n: 1998 for n in range(34, 44)}, **{n: 1999 for n in range(44, 56)},
            **{n: 2000 for n in range(56, 67)}, **{n: 2001 for n in range(67, 78)}, **{n: 2002 for n in range(78, 84)}}
@@ -60,9 +61,11 @@ def era_mips(party, cd):
     """Bridage (chaîne) d'une démo de cette fête et de ce CD."""
     year = party_year(party, cd)
     mips = 200
-    for y, m in ERA_MIPS:
-        if year is not None and year >= y:
-            mips = m
+    if year is not None:
+        mips = ERA_MIPS[0][1]  # avant 1995 : on n'étalonne pas plus bas qu'un PC de 1995
+        for y, m in ERA_MIPS:
+            if year >= y:
+                mips = m
     return str(mips)
 EXTENDERS = ("dos4gw", "dos32a", "dos4g", "pmodew")
 
