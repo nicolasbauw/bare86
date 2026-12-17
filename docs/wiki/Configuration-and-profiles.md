@@ -27,7 +27,7 @@ demos of 1997–2002 (the demoscene sections of the PC Team CD-ROMs), each
 recognized by a fingerprint of its executable (size and SHA-256). Started
 directly, by `bare86 DEMO.EXE` or `./DEMO.EXE`, such a program gets the
 settings it was tried with: speed (`--mips` set for the year of the demo: 200 up to 1997,
-300 in 1998, 450 in 1999, 700 in 2000, 1000 in 2001, 1300 in 2002; lower for demos that
+300 in 1998, 450 in 1999, 600 in 2000, 700 in 2001, 800 in 2002; lower for demos that
 need it), Gravis UltraSound, DPMI host, EMS, DirectDraw. When it was tried
 another way than on its own (through `DOS4GW.EXE`, a `.BAT` file, with
 arguments) and is started without arguments, that command runs instead. A
