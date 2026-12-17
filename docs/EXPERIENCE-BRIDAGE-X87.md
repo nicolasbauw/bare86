@@ -70,3 +70,13 @@ Sept démos, enregistrées en entier sans pondération puis à N = 3 (`--video`)
 - `--video` sans `--keys "{wait:600000}"` s'arrête aussitôt sur « end of input » (viagra).
 - Les options de `bare86` passées dans une variable zsh doivent être découpées (`${=var}`).
 - Les démos qui s'arrêtent sur un écran de configuration donnent une part de x87 sans signification.
+
+## Suite : pourquoi moralhardcandy est plus lent que sa référence ?
+
+Mesure du 2026-12-17 (démo `CANDYD.EXE`, fenêtres de 5 s entre 35 et 115 s, images distinctes par seconde ; référence : 45 i/s) :
+
+| `--mips` | 200 | 250 | 300 | 400 | pleine vitesse |
+|---|---:|---:|---:|---:|---:|
+| Bare86 | 28,8 | 57,6 | 65,3 | 68,9 | 65,9 |
+
+Sans bridage, Bare86 atteint la cadence de la VGA (≈ 70 i/s) : **aucune lenteur propre à Bare86**. La démo est limitée par le processeur, et sa cadence monte par paliers (rythme calé sur le retour vertical : 70, 35, 23… i/s). La référence (45 i/s) correspond à un processeur d'environ 220 « MIPS Bare86 », donc plus rapide que le Pentium 200 visé par `--mips 200`, ou meilleur par instruction (cache, appariement) ; le x87 n'y est pour rien. Les écarts « plus lent que la référence » de viagra et the-fulcrum s'expliquent probablement de même : ce sont des différences de machine, pas un défaut à corriger. Vérifié seulement pour moralhardcandy.
