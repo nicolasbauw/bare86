@@ -7,6 +7,7 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
+use crate::audiocheck::StreamCheck;
 use crate::io::IoDevice;
 use crate::mem::GuestMem;
 
@@ -36,6 +37,8 @@ pub struct Dma {
     flip: [bool; 2],
     /// Fins de comptage pas encore lues (registre d'état), par contrôleur.
     tc: [u8; 2],
+    /// Détecteur de son rejoué (`BARE86_AUDIOCHECK=1`, voir `audiocheck`), un par canal.
+    audio_check: Option<Vec<StreamCheck>>,
 }
 
 impl Default for Dma {
@@ -47,7 +50,8 @@ impl Default for Dma {
 impl Dma {
     pub fn new() -> Self {
         let ch = [Channel { masked: true, ..Default::default() }; 8];
-        Self { ch, flip: [false; 2], tc: [0; 2] }
+        let audio_check = std::env::var_os("BARE86_AUDIOCHECK").map(|_| (0..8).map(StreamCheck::new).collect());
+        Self { ch, flip: [false; 2], tc: [0; 2], audio_check }
     }
 
     pub fn shared(self) -> Rc<RefCell<Self>> {
@@ -94,6 +98,10 @@ impl Dma {
                 }
                 break;
             }
+        }
+        // Pas les canaux 0, 2 et 4 : mémoire, disquette, cascade (jamais de son).
+        if let (Some(checks), true) = (self.audio_check.as_mut(), !matches!(n, 0 | 2 | 4)) {
+            checks[n].feed(&out[..done]);
         }
         (done, tc)
     }

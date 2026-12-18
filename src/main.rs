@@ -25,6 +25,7 @@ mod host;
 mod ide;
 mod iso9660;
 mod jit;
+mod audiocheck;
 mod interp;
 mod io;
 mod kbc;

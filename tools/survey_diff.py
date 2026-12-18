@@ -8,6 +8,7 @@ binaire de Bare86, mêmes options).
 Pour chaque élément présent des deux côtés :
 - état (`ok`, `exit`…), message de Bare86, écran figé (`static`) ;
 - son figé (`sound_stuck`, survey.py : silence ou bourdon constant après une musique) apparu ou avancé ;
+- son rejoué (`audio_repeat`, src/audiocheck.rs : blocs du flux DMA relus avant d'être réécrits) apparu ou multiplié par 10 ;
 - images noires ;
 - IRQ 0 en retard (`irq0_late`, au-delà de 0,5 ms : la marge du lecteur MIDAS) : signalé si la part passe de moins de
   2 % à plus de 5 %, sur au moins 200 IRQ ;
@@ -106,6 +107,10 @@ def main():
                 why.append(f"son figé à {sy} s" + (f" (avant : {sx} s)" if sx is not None else ""))
             elif sx is not None and sy is None:
                 why.append(f"son figé à {sx} s avant, plus après")
+            rx, ry = (x.get("audio_repeat") or {}).get("total", 0), (y.get("audio_repeat") or {}).get("total", 0)
+            if ry >= 1000 and ry >= 10 * max(rx, 1):
+                ay = y["audio_repeat"]
+                why.append(f"son rejoué : {ry} fenêtres, canal {ay['ch']}, écart {ay['lag']} octets" + (f" (avant : {rx})" if rx else ""))
             lx, ly = x.get("irq0_late"), y.get("irq0_late")
             if lx and ly and lx[1] >= 200 and ly[1] >= 200 and lx[0] < 0.02 * lx[1] and ly[0] > 0.05 * ly[1]:
                 why.append(f"IRQ 0 en retard {lx[0]}/{lx[1]} → {ly[0]}/{ly[1]}")

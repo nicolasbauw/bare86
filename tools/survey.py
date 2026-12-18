@@ -15,7 +15,9 @@ Résultats dans RÉSULTATS :
   results.jsonl      une ligne par élément (état, exécutable, message, son…, et
                      `sound_stuck` : seconde où le son s'est figé, silence ou
                      bourdon constant, si la musique variait avant ; démo
-                     bloquée probable, hors `--full` qui n'enregistre pas le son)
+                     bloquée probable, hors `--full` qui n'enregistre pas le son ;
+                     `audio_repeat` : {canal, écart, total} si le flux DMA de la carte son rejoue des blocs
+                     déjà joués, un grésillement que ni l'état ni l'écran ne montrent ; src/audiocheck.rs)
   shots/ID/          captures (f-0005.png…, f.png à la fin)
   sheets/ID.png      planche des captures de l'élément
   review/page-NNN.png  planches de revue : une ligne par élément, `--per-page`
@@ -52,6 +54,7 @@ import time
 import wave
 import array
 
+os.environ.setdefault("BARE86_AUDIOCHECK", "1")  # Bare86 signale les blocs de son rejoués (champ audio_repeat, src/audiocheck.rs)
 os.environ.setdefault("BARE86_VBELOG", "1")  # Bare86 signale les modes VESA choisis (champ vbe_modes)
 os.environ.setdefault("BARE86_OPENFAIL", "1")  # Bare86 signale les ouvertures de fichiers échouées (champ open_fail)
 from concurrent.futures import ThreadPoolExecutor
@@ -1027,6 +1030,13 @@ def run_one(item, args, src, only=None):
         fails = [f for f in fails if f and not f.lower().endswith((".log", ".cfg", ".ini", ".dll", ".etx"))]
         if fails:
             res["open_fail"] = fails[:8]
+        # Son rejoué (`[audio-repeat] ch=N lag=L total=K`, src/audiocheck.rs) : fenêtres de 32 octets identiques à un bloc de
+        # quelques Ko plus tôt dans le flux DMA, donc données relues avant d'être réécrites (grésillement, « mitrailleuse »).
+        reps = [re.match(r"\[audio-repeat\] ch=(\d+) lag=(\d+) total=(\d+)", l) for l in lines]
+        reps = [tuple(int(g) for g in m.groups()) for m in reps if m]
+        if reps:
+            ch, lag, total = max(reps, key=lambda r: r[2])
+            res["audio_repeat"] = {"ch": ch, "lag": lag, "total": total}
         modes = sorted({l.split("] ", 1)[1].strip() for l in lines if l.startswith("[vbe-mode] ")})
         if modes:
             res["vbe_modes"] = modes[:8]
