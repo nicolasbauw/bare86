@@ -57,6 +57,30 @@ Règles : un point repoussé s'ajoute ICI (plus dans une section du SUIVI) ; un 
   **Direct3D 8 86 (26 %, dont 18 intros 64K ; minimum, 41 compressés illisibles)**, DirectDraw seul 50, Direct3D ≤ 7
   10, Direct3D 9 1. Ordre proposé : (1) balayer ces 431 éléments avec `--win32` pour mesurer ce qui marche déjà
   (opengl32 actuel, fork HX, wined8) ; (2) OpenGL d'abord (plus gros levier) ; (3) Direct3D 8.
+- **Chantier Direct3D 8 (branche `d3d8`, démarré le 2026-12-19, à la demande de l'utilisateur : « le plus rentable »)**.
+  Direct3D 8 passe déjà par wine9x (`d3d8.dll` = wined8 sur wined3d, au-dessus de notre relais OpenGL) ; il s'agit de mesurer
+  puis de réduire ce qui échoue. Liste : les 86 démos « d3d8 » de `CD PC Team/dx-audit-sceneorg-71-83.tsv`
+  (`d3d8-items-sceneorg-71-83.txt`), balayage `scan-d3d8-base` (binaire de master `cfba543`, HX .50 puis .51, 60 s, `--win32`).
+  Classement par captures (`tools/scenes.py`) : **rendu (3 scènes ou plus) 34**, peu de scènes 18, noir 30, plantage 4.
+  Causes relevées sur les 52 qui ne rendent pas (`diag2` : tryitem 20 s, filtre sur les messages du chargeur et de DKRNL32) :
+  - **`BASS.dll` absente de l'archive** (5 : ms2k1, corrosion-killerclouds, anadune-update 1 et 2, the_s patch1) : défaut
+    de l'archive, pas de Bare86 (« File not found » puis « cannot load PE file »). `bass.dll` d'époque (92 660 octets, 2000, celle de
+    reason, kprincefinal, channel…) ajoutée au `runtime-pack` local : ms2k1 passe à 4 scènes ; les autres vont plus loin sans rendre.
+  - **`OleLoadPicture` manquante** (ordinal 418 d'OLEAUT32 ; sf2k_invitation, kapital-fixed) : le `OLEAUT32.DLL` de HX n'exporte
+    que 33 fonctions (`SrcEmu/OLEAUT32/OLEAUT32.DEF`). C'est le chargeur d'images JPEG/GIF/BMP de l'époque : à implémenter
+    (décodage côté hôte par un relais, comme `opengl32`, plus probable qu'un décodeur JPEG en assembleur). Hors D3D8, à compter sur tout le corpus Win32.
+  - **Plantages dans le tas de DKRNL32** (`HeapFree`, kernel32 +712A : testament, population_zero ; +BF18 : tuti) : sans validation
+    du bloc ni du tas libérant, comme Windows 9x ne s'en plaignait pas ; à instruire (tas privé libéré par le mauvais handle ? double libération ?).
+  - Plantages dans l'exécutable (faerytale, newmillenium, novamark : accès à `F000FF53`, zalem/sbi), piles épuisées (`C00000FD` :
+    konstiga, hjb_orb dans USER32 +650C), `SETUPAPI.dll` absente (marutaka501), INT 06h en boucle (ttoem_tap, kakebunn).
+  - **33 écrans noirs ou presque sans message**, presque tous avec `sound_peak = 0` : suspect n° 1 = démos qui attendent la musique
+    (BASS/FMOD) ou une boîte de dialogue d'erreur muette (`dewitt` : `[MessageBox] Couldn't load ?PPLE.JPG` dans `hxstderr.log`, fichier
+    absent de l'archive). À prendre démo par démo avec `BARE86_GLTRACE=1` et `hxstderr.log`.
+  - **Détecteur de son rejoué** (`audio_repeat`, `76bfaf2`) : il signale aussi 36 de ces démos. Écart de 88 200 octets = boucle musicale
+    légitime ; 8 192 / 14 144 / 16 384 = tampon DMA ou anneau FMOD relu parce que le mixeur de la démo est en retard (ordinateur trop lent :
+    la 3D relayée coûte cher). À lire comme un signal de charge, pas comme un bogue de carte son.
+  Prochaines étapes proposées : (1) `OleLoadPicture` ; (2) tas de DKRNL32 (3 démos, une seule cause probable) ; (3) 5 écrans noirs types avec
+  trace GL ; (4) rebalayer et comparer (`survey_diff.py`).
 - **Priorité DOS et intros 64K (décision du 2026-12-10)** : DirectX 8 et le reste du chantier Windows attendent ; on
   revoit les démos DOS, intros 64K d'abord. Revue du 2026-12-10 (`tools/intro-audit.py`, SUIVI « Revue des intros 64K ») :
   CD 21-83, toutes les intros DOS tournent hors défauts connus (MELONI réglée) ; scene.org (CD 51, 61, 76) : 9 réglées,
