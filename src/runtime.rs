@@ -161,6 +161,7 @@ const HX_FORK_FILES: [(&str, &str, &[&str]); 17] = [
             "9d56c7d5501d6e3a85b78f028b6272d03fb950e4ffd40cb85499d7f9f2dce800",
             "feef20a07d4cff7201dc828a1e039e767756cb36a6cd6e16004785f316595b74",
             "569ecc69f6300dd646a14e28a920eb504e7a14ca0f8076693640ea913a9c6048",
+            "c1757d8dc2a4005ed47e6c00d70db83eb46298f10c001e25a927c071dad37bdf",
         ],
     ),
     // OLE32 et COMCTL32 reconstruits (IsEqualGUID, CoBuildVersion ; InitCommonControlsEx)
@@ -234,6 +235,7 @@ const HX_FORK_FILES: [(&str, &str, &[&str]); 17] = [
         &[
             "2c2ef6b037a5ac4ee75da98b9c1ee39723cadc5078f60fe9270d500fc22561c0",
             "cd091ddb32b14c56e0e0a88f88bd30101d035ead5c70d91e1770f57e4c1b062c",
+            "e0a62ccc21b2260257e217f15e367ec70be6cdfc35d248a5000a07d5362db95a",
         ],
     ),
     // Axes relatifs de la souris : mouvement depuis le dernier GetDeviceState (.37).
