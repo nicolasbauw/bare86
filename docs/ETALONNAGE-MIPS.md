@@ -22,6 +22,25 @@ référence. Limites : les références sont des captures à 60 i/s d'une VGA à
 Pentium MMX 233 ≈ 42 i/s, soit ≈ 110 MIPS Bare86 ; Pentium III 1,4 GHz 268,8 i/s à 320×240, soit ≈ 700) : environ 0,5 instruction
 par cycle sur ce code.
 
+## Machines de capture de la playlist 1997 (relevé du 2026-12-18)
+
+Relevé des descriptions des 14 vidéos de la playlist « 1997 » de la chaîne : la machine varie démo par démo, y compris dans une
+même année.
+
+| Machine de capture | Démos |
+|---|---|
+| Pentium III 1000B (mai 2000, GeForce2 GTS, GUS PnP) | Sunflower, Stash, Orange – The Secret Life of Mr. Black (Markku), Jizz, Square, Saint, Gamma |
+| Pentium III 700 (oct. 1999, GeForce 256) | Pernek |
+| Pentium MMX 233 (sept. 1997, Riva128) | 303, Spiceless (d'après le titre), Pager-11, Jest |
+| Pentium 100 / 120 (1995) | Bomb (100), Robotnik (120) |
+
+Conséquences : (1) les mesures de ce document sont bien rangées par machine (303 : MMX 233 ; Square, Sunflower : P3 1000B), aucune
+confusion ; (2) Markku (Orange) est filmé sur un P3 1000B et n'est pas mesuré : son `--mips` (100) vient de la table par année, pas
+d'une mesure, et une démo limitée par le processeur y est plus lente que sa vidéo ; (3) Square (≈ 300) est un P3 : elle ne peut pas
+fixer la valeur d'un PC de 1997 ; l'année 1997 repose surtout sur le MMX 233 (303, paper, inside) et sur Quake. La machine de paper,
+inside, 73 Million Seconds, Viagra et Pinokijo n'est pas vérifiée ici (autres playlists). **Question ouverte** : les profils doivent-ils
+reproduire un PC de l'époque (choix actuel : MMX 233, 100 en 1997) ou la fluidité des vidéos de référence (P3 1000B : 300 et plus) ?
+
 ## Résultats
 
 Mesures saines uniquement (3 enregistrements au plus en parallèle, `--stats` : latence d'IRQ 0 médiane < 100 µs, coût par instruction
@@ -79,4 +98,4 @@ En prenant « la machine haut de gamme de l'année » on obtiendrait à peu prè
 2000 : 450 ; 2001 : 600 ; 2002 : 800. La table actuelle (200 jusqu'en 1997, 300, 450, 600, 700, 800) est trop haute d'un facteur 2 à 5 pour 1995-1997,
 d'environ 1,8 pour 1998-1999, et dans la fourchette à partir de 2000. Elle est donc prudente du côté « trop rapide » : une démo calée sur le
 processeur y défile plus vite que sur une vraie machine (l33tro_oikea, 2002, ridiculement trop rapide à 1300). Ces estimations restent bruitées
-(rapport référence/plateau supposé, un petit nombre de démos par machine) ; elles ne sont pas appliquées aux profils.
+(rapport référence/plateau supposé, un petit nombre de démos par machine) ; la table basse (40 en 1995 à 800 en 2002) est appliquée aux profils depuis `da3da56` (`ERA_MIPS` de `tools/make-profiles.py`).
