@@ -86,10 +86,10 @@ pub fn hx_dir() -> Option<PathBuf> {
 /// nom sous `BIN`, adresse, SHA-256 du binaire du fork, SHA-256 des binaires officiels qu'il remplace.
 /// `DPMILD32.EXE` garde l'en-tête de l'exécutable tel qu'il est dans le fichier (les programmes empaquetés avec
 /// Petite 2.3 le vérifient) ; `DGDI32.DLL` : `SetDIBits` copie `cScanLines` lignes, `RASTERCAPS` déclare
-/// `StretchBlt` et `StretchDIBits`, `BitBlt` convertit entre pixels 5-6-5 et 5-5-5 (.28), `GetDeviceCaps` donne HORZSIZE/VERTSIZE/ASPECT* (.29) ; `DUSER32.DLL` : `UpdateWindow` sans WM_PAINT pour une fenêtre invisible (.31) ; `DDDRAW.DLL` : surfaces sans `DDSD_CAPS` et `DDSD_LPSURFACE` (.31). `DSOUND.DLL` : ordinaux DirectX 8 ; `DINPUT8.DLL` nouvelle (.32) ; `DINPUT.DLL` : axes relatifs de la souris (.37) ; `DUSER32.DLL` : `SendMessageA` ignore un handle qui n'est pas une fenêtre, `SetWindowContextHelpId` pour MFC42 6.0 (.38), `SetTimer` rend l'identifiant, texte d'une liste déroulante = élément choisi (.39), `GWL_ID`, file de messages (WM_PAINT retiré sans perdre le suivant, filtre par fenêtre parente) (.40), clic souris sur un bouton standard (BN_CLICKED), fenêtres agrandies redimensionnées au changement de mode (.41), `EndDialog` d'un dialogue non modal le cache, activation après un dialogue (.42) ; `DKRNL32.DLL` : `RtlUnwind` lève le verrou des fils posé par le répartiteur d'exceptions (.43) ; `DPMILD32.EXE` : pile d'au moins 64 Ko, `DUSER32.DLL` : `SendMessageA`/`IsWindow` sur un handle illisible (.44) ; `DKRNL32.DLL` : 4 octets de marge par bloc du tas, alignés sur 8 (.45). On ne remplace un fichier que s'il est le binaire officiel (celui de
+/// `StretchBlt` et `StretchDIBits`, `BitBlt` convertit entre pixels 5-6-5 et 5-5-5 (.28), `GetDeviceCaps` donne HORZSIZE/VERTSIZE/ASPECT* (.29) ; `DUSER32.DLL` : `UpdateWindow` sans WM_PAINT pour une fenêtre invisible (.31) ; `DDDRAW.DLL` : surfaces sans `DDSD_CAPS` et `DDSD_LPSURFACE` (.31). `DSOUND.DLL` : ordinaux DirectX 8 ; `DINPUT8.DLL` nouvelle (.32) ; `DINPUT.DLL` : axes relatifs de la souris (.37) ; `DUSER32.DLL` : `SendMessageA` ignore un handle qui n'est pas une fenêtre, `SetWindowContextHelpId` pour MFC42 6.0 (.38), `SetTimer` rend l'identifiant, texte d'une liste déroulante = élément choisi (.39), `GWL_ID`, file de messages (WM_PAINT retiré sans perdre le suivant, filtre par fenêtre parente) (.40), clic souris sur un bouton standard (BN_CLICKED), fenêtres agrandies redimensionnées au changement de mode (.41), `EndDialog` d'un dialogue non modal le cache, activation après un dialogue (.42) ; `DKRNL32.DLL` : `RtlUnwind` lève le verrou des fils posé par le répartiteur d'exceptions (.43) ; `DPMILD32.EXE` : pile d'au moins 64 Ko, `DUSER32.DLL` : `SendMessageA`/`IsWindow` sur un handle illisible (.44) ; `DKRNL32.DLL` : 4 octets de marge par bloc du tas, alignés sur 8 (.45) ; `DSOUND.DLL` : un tampon primaire lancé ne retient plus le secondaire, `SB16.DLL` : tampon DMA libéré réalloué (.50). On ne remplace un fichier que s'il est le binaire officiel (celui de
 /// `DGDI32.DLL` a deux empreintes : brut, ou corrigé par `HX_PATCHES`) ; un fichier absent (que HX n'a pas :
 /// `MSVFW32.DLL`, `AVIFIL32.DLL`…) est installé ; un échec n'est pas fatal.
-const HX_FORK_RELEASE: &str = "https://github.com/nicolasbauw/HX/releases/download/v2.24-bare86.49";
+const HX_FORK_RELEASE: &str = "https://github.com/nicolasbauw/HX/releases/download/v2.24-bare86.50";
 const HX_FORK_FILES: [(&str, &str, &[&str]); 17] = [
     (
         "DPMILD32.EXE",
@@ -219,18 +219,22 @@ const HX_FORK_FILES: [(&str, &str, &[&str]); 17] = [
     // ordinaux DirectX 8 (DirectSoundCreate8, énumérations ; fr-008, Kassiopeia, .32)
     (
         "DSOUND.DLL",
-        "96357181c0f9ab24bf56add6586ad0713efbe24673fea17f9cc11afeae1dca86",
+        "800448b3edae61951933b4ea8b013b0bb00ea1de2b4629c604e5550f2aff454c",
         &[
             "bb192fa2157621b2da75aa2acaff6076dfeb6767abda9ce86e7fc3e004e64bcc",
             "fe0e44c63ad888d97efd358df9cf941176559120f24aa3d9e87e7a1415841be7",
             "4f70f45d75f3d024eb3b0507c8b2ab1f26c3b9fba8d8e63437ccd0a752b37753",
+            "96357181c0f9ab24bf56add6586ad0713efbe24673fea17f9cc11afeae1dca86",
         ],
     ),
     // SB16.DLL : SndFillDMABuffer ne copie pas plus que la place libre du tampon DMA (waveOut ; FUSED, .30)
     (
         "SB16.DLL",
-        "cd091ddb32b14c56e0e0a88f88bd30101d035ead5c70d91e1770f57e4c1b062c",
-        &["2c2ef6b037a5ac4ee75da98b9c1ee39723cadc5078f60fe9270d500fc22561c0"],
+        "e0a62ccc21b2260257e217f15e367ec70be6cdfc35d248a5000a07d5362db95a",
+        &[
+            "2c2ef6b037a5ac4ee75da98b9c1ee39723cadc5078f60fe9270d500fc22561c0",
+            "cd091ddb32b14c56e0e0a88f88bd30101d035ead5c70d91e1770f57e4c1b062c",
+        ],
     ),
     // Axes relatifs de la souris : mouvement depuis le dernier GetDeviceState (.37).
     (

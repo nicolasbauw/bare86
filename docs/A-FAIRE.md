@@ -113,6 +113,18 @@ Règles : un point repoussé s'ajoute ICI (plus dans une section du SUIVI) ; un 
 
 ## 3. Programmes Windows (HX, wine9x, opengl32)
 
+- **Son FMOD/BASS par DSOUND (2026-12-18, publié dans HX .50)** : un tampon primaire lancé (`Play`, niveau `DSSCL_PRIORITY`,
+  FMOD 3 et BASS) passait devant le tampon secondaire dans la file `waveOut` de HX et le bloquait pour toujours : Houston
+  muette, Vpitrod grésillait (le tampon DMA recopiait la ROM BIOS à F0000h, adresse laissée par SB16.DLL après un
+  `waveOutClose`). Corrigé dans le fork HX (61c9e8d, README item 56, fusionné dans `master`, tag `v2.24-bare86.50`),
+  empreintes dans `src/runtime.rs` (les anciennes empreintes du fork sont aussi remplaçables : une installation
+  existante se met à jour seule). Vérifié avec la vraie release, 40 s, 36 exécutions : 14 démos muettes jouent leur
+  musique (Houston, Vpitrod, 3s-h3o, not_freeze, mushca, backthen, steam, sprite, entropy, moments, ignore, ade-3hr,
+  ana_ana, incyber_fin, glon243 ; obs_dp plus fort), 0 recul sur 10 démos qui jouaient déjà (FUSED, helium, yearn,
+  intraday −1 %, n_brain…). Restent muettes (autre cause) : TRANSCEN, ascii4ever_by_antoche, cnf-style, epi-ra10,
+  ffwd_by_moppi (PajaPlayer), naturesuxx ; solids plante. À écouter : « ignore » (son très régulier, peut-être une note
+  tenue).
+
 - **Direct3D** : lbt (2e périphérique D3D sur le même DirectDraw, refusé par Wine) ; neveragain trop rapide (Flip sans
   `SwapBuffers` : pas de cadence) ; rzr-fn2 (triple faute intermittente) ; Direct3D 8 (`d3d8.dll`, ≈ 15–22 démos) via
   wined8 à mesurer démo par démo. → SUIVI, « Chantier Direct3D », « VBO et WM_PAINT », « Retained mode ».
