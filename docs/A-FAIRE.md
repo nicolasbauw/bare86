@@ -125,6 +125,21 @@ Règles : un point repoussé s'ajoute ICI (plus dans une section du SUIVI) ; un 
   ffwd_by_moppi (PajaPlayer), naturesuxx ; solids plante. À écouter : « ignore » (son très régulier, peut-être une note
   tenue).
 
+- **copycat (CD 51, evoke99), son qui grésille / « mitrailleuse » en GUS — RÉGLÉ (2026-12-18)** : cause principale, le DMA de la GUS
+  était servi, IRQ de fin comprise, dans la sortie de VM même qui démasque le canal : MIDAS 1.1 (qui envoie son mixage à chaque tic
+  de 100 Hz et attend l'IRQ) renvoyait un bloc deux fois et en sautait un, resté périmé dans la RAM de la carte (paquets de ~300
+  trames rejoués toutes les 10 ms, par séries revenant toutes les 8,7 s). Corrigé par `DMA_LATENCY` = 244 µs (valeur de DOSBox
+  Staging) dans `src/gus.rs` ; plus aucune trame rejouée sur 70 s. Deux défauts plus petits corrigés au passage : écritures dans
+  les registres de voix appliquées avec retard (rattrapage de la puce, en rafales : sans cela les voix gauche et droite se
+  décalaient jusqu'à 4 trames, d'où un peigne à 5,5 kHz ; PAS de rattrapage avant les lectures de registres, copycat relit la
+  position jusqu'à obtenir deux valeurs concordantes et boucle sinon) ; maintien de la dernière trame à 44,1 → 48 kHz remplacé par
+  un sinus cardinal fenêtré (distorsion de -21 à plus de -70 dB). Méthode : comparer à DOSBox Staging (même démo, même GUS, sortie
+  capturée par un sink PulseAudio nul) et au XM rendu par OpenMPT. **Reste** : écart régulier d'environ 10 dB contre DOSBox
+  (mixages MIDAS différents ? filtre de sortie à 8 kHz du 1er ordre, plus doux que celui de DOSBox : +2 dB à 9 kHz, +8 dB à
+  17 kHz) ; non expliqué, sans effet audible de crachotement. **122-vpitrod (CD 61, Win32, SB16 sous HX)** : « du son mais ça
+  crachote » après le correctif DSOUND de HX .50 ; PAS encore traité (autre chemin : Sound Blaster, interpolation linéaire déjà
+  présente ; piste : même genre de DMA servi trop tôt côté SB16, à vérifier avec `src/sb16.rs`).
+
 - **Markku (CD 32), ouverture figée en GUS — RÉGLÉ (2026-12-18)** : l'effet d'ouverture (rubans) restait une image fixe avec la GUS, animé en Sound Blaster. Cause : l'« Indoor Music System » de la démo compte la position en cycles de PIT (`[537B0]`, converti par un `mul` non signé en secondes 16.16) et la démarre en négatif (latence du tampon) jusqu'au premier tick (18,7 ms à 53,6 Hz) ; la démo capture sa base (`[4CE24]`) juste après un `INT 10h AX=0013h`, et la position valait alors 3600 s moins quelques ms ; le temps écoulé (`position - base`) devenait négatif, et son test signé ne faisait jamais avancer l'effet. En SB la position est un entier signé : pas de défaut. Notre changement de mode était instantané (la base était capturée 5 à 14 ms après le départ de la minuterie, avant le premier tick) ; un BIOS VGA réel y met des dizaines de ms. Correctif : 30 ms de latence à chaque `INT 10h AH=00h` et `INT 10h AX=4F02h` (`mode_set_latency`, src/bios.rs). Vérifié : 10 essais à 100 et 200 MIPS animés, 0 sur plus de 20 avant ; tests verts ; CD 27 (29 éléments) sans recul. Le caractère intermittent venait de la gigue entre l'init de la minuterie et la capture de la base. Piste proche : tout programme qui lit une horloge juste après un changement de mode.
 
 - **Direct3D** : lbt (2e périphérique D3D sur le même DirectDraw, refusé par Wine) ; neveragain trop rapide (Flip sans
