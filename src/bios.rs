@@ -413,6 +413,7 @@ impl Bios {
     // ---- Vidéo ----
 
     fn set_mode(&mut self, mem: &GuestMem, al: u8) -> Flow {
+        mode_set_latency();
         let mode = al & 0x7F;
         let (cols, rows): (u16, u8) = match mode {
             0 | 1 | 4 | 5 | 0x0D | 0x13 => (40, 25),
@@ -862,6 +863,7 @@ impl Bios {
                         bank: 0,
                         lfb: bx & 0x4000 != 0,
                     };
+                    mode_set_latency();
                     self.vga.borrow_mut().set_vbe(v, !keep);
                     true
                 } else {
@@ -1226,6 +1228,17 @@ fn vga_info(cpu: &mut Cpu, mem: &GuestMem) {
     b[0x31] = 3; // 256 Ko
     mem.write(buf, &b);
     cpu.set_lo(AX, 0x1B);
+}
+
+/// Durée d'un changement de mode d'un BIOS VGA (programmation des registres, effacement de la mémoire, palette,
+/// police) : plusieurs dizaines de millisecondes sur du vrai matériel. Instantané, il laissait certains programmes
+/// lire leur horloge avant le premier tick de leur minuterie : l'« Indoor Music System » (Markku, Assembly 97)
+/// (Markku) démarre sa position à une valeur négative (la latence du tampon) et, en GUS, la convertit en non signé ;
+/// une référence prise dans cette fenêtre rendait l'effet d'ouverture figé (3600 s moins quelques millisecondes).
+const MODE_SET_LATENCY: std::time::Duration = std::time::Duration::from_millis(30);
+
+fn mode_set_latency() {
+    std::thread::sleep(MODE_SET_LATENCY);
 }
 
 fn is_text(mode: u8) -> bool {
