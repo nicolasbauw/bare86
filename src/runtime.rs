@@ -224,13 +224,17 @@ const HX_FORK_FILES: [(&str, &str, &[&str]); 17] = [
             "bb192fa2157621b2da75aa2acaff6076dfeb6767abda9ce86e7fc3e004e64bcc",
             "fe0e44c63ad888d97efd358df9cf941176559120f24aa3d9e87e7a1415841be7",
             "4f70f45d75f3d024eb3b0507c8b2ab1f26c3b9fba8d8e63437ccd0a752b37753",
+            "96357181c0f9ab24bf56add6586ad0713efbe24673fea17f9cc11afeae1dca86",
         ],
     ),
     // SB16.DLL : SndFillDMABuffer ne copie pas plus que la place libre du tampon DMA (waveOut ; FUSED, .30)
     (
         "SB16.DLL",
         "e0a62ccc21b2260257e217f15e367ec70be6cdfc35d248a5000a07d5362db95a",
-        &["2c2ef6b037a5ac4ee75da98b9c1ee39723cadc5078f60fe9270d500fc22561c0"],
+        &[
+            "2c2ef6b037a5ac4ee75da98b9c1ee39723cadc5078f60fe9270d500fc22561c0",
+            "cd091ddb32b14c56e0e0a88f88bd30101d035ead5c70d91e1770f57e4c1b062c",
+        ],
     ),
     // Axes relatifs de la souris : mouvement depuis le dernier GetDeviceState (.37).
     (
