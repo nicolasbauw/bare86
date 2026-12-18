@@ -136,9 +136,18 @@ Règles : un point repoussé s'ajoute ICI (plus dans une section du SUIVI) ; un 
   un sinus cardinal fenêtré (distorsion de -21 à plus de -70 dB). Méthode : comparer à DOSBox Staging (même démo, même GUS, sortie
   capturée par un sink PulseAudio nul) et au XM rendu par OpenMPT. **Reste** : écart régulier d'environ 10 dB contre DOSBox
   (mixages MIDAS différents ? filtre de sortie à 8 kHz du 1er ordre, plus doux que celui de DOSBox : +2 dB à 9 kHz, +8 dB à
-  17 kHz) ; non expliqué, sans effet audible de crachotement. **122-vpitrod (CD 61, Win32, SB16 sous HX)** : « du son mais ça
-  crachote » après le correctif DSOUND de HX .50 ; PAS encore traité (autre chemin : Sound Blaster, interpolation linéaire déjà
-  présente ; piste : même genre de DMA servi trop tôt côté SB16, à vérifier avec `src/sb16.rs`).
+  17 kHz) ; non expliqué, sans effet audible de crachotement. **122-vpitrod (CD 61, Win32, SB16 sous HX) — RÉGLÉ (2026-12-18, HX .51, tag local, pas encore publié)** : le défaut
+  n'était pas dans `src/sb16.rs` mais dans HX. (1) `woEventProc` (WINMM) ne relançait un bloc en boucle qu'en début de
+  remplissage : le reste de la moitié du tampon DMA restait ni écrit ni effacé et était rejoué un tour plus tard (6,9 % des
+  trames, plages de ~560, à 4 096 trames ; prouvé en écrivant une sentinelle sur chaque octet lu par le DMA : variable
+  d'essai retirée). (2) Le tampon DMA de 16 Ko (93 ms) dépassait l'anneau de 80 ms que FMOD 3 boucle : WINMM recopiait
+  l'anneau avant que FMOD l'écrive (24 % du flux = copie exacte à 3 536 trames, 30 % des frontières de blocs avec un saut).
+  Corrigé dans le fork (2fa55e4, README item 57, tag `v2.24-bare86.51`) : bouclage immédiat + tampon DMA de 8 Ko ;
+  fenêtres répétées 503 571 → 0, sauts 30 % → 1 %, écouté par l'utilisateur (« beaucoup mieux »). Non-régression A/B 30 s
+  sur 21 démos Windows : mêmes statuts, même couverture (glon243 60 → 80 %), aucune démo ne perd son son. **À faire** :
+  publier la release .51 (`git push origin master v2.24-bare86.51`, `gh release create … -R nicolasbauw/HX` avec
+  `~/Dev/hx-build/rel51-assets` et `rel51-notes.md`), puis `tools/archive-downloads.py`. À surveiller : un tampon plus petit
+  laisse moins de marge si l'émulateur sert les IRQ en retard.
 
 - **Markku (CD 32), ouverture figée en GUS — RÉGLÉ (2026-12-18)** : l'effet d'ouverture (rubans) restait une image fixe avec la GUS, animé en Sound Blaster. Cause : l'« Indoor Music System » de la démo compte la position en cycles de PIT (`[537B0]`, converti par un `mul` non signé en secondes 16.16) et la démarre en négatif (latence du tampon) jusqu'au premier tick (18,7 ms à 53,6 Hz) ; la démo capture sa base (`[4CE24]`) juste après un `INT 10h AX=0013h`, et la position valait alors 3600 s moins quelques ms ; le temps écoulé (`position - base`) devenait négatif, et son test signé ne faisait jamais avancer l'effet. En SB la position est un entier signé : pas de défaut. Notre changement de mode était instantané (la base était capturée 5 à 14 ms après le départ de la minuterie, avant le premier tick) ; un BIOS VGA réel y met des dizaines de ms. Correctif : 30 ms de latence à chaque `INT 10h AH=00h` et `INT 10h AX=4F02h` (`mode_set_latency`, src/bios.rs). Vérifié : 10 essais à 100 et 200 MIPS animés, 0 sur plus de 20 avant ; tests verts ; CD 27 (29 éléments) sans recul. Le caractère intermittent venait de la gigue entre l'init de la minuterie et la capture de la base. Piste proche : tout programme qui lit une horloge juste après un changement de mode.
 
