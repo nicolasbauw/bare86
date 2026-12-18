@@ -22,6 +22,8 @@ pub trait AudioSource {
     fn render(&mut self, rate: u32, out: &mut [f32]);
     /// Avance de `frames` trames sans les rendre (retard du mixeur rattrapé).
     fn skip(&mut self, _frames: u64, _rate: u32) {}
+    /// Heure où s'arrête le son rendu jusque-là (pour les sources qui se rattrapent à l'accès).
+    fn rendered_to(&mut self, _t: Instant) {}
 }
 /// Au-delà de ce retard (pause, débogueur), le temps perdu est sauté.
 const MAX_LAG: Duration = Duration::from_millis(200);
@@ -199,6 +201,7 @@ impl Mixer {
         let n = (target - self.produced) as usize;
         self.produced = target;
         self.next_due = self.instant_of(target + MIN_RENDER);
+        let end = self.instant_of(target);
         let at = self.buf.len();
         self.buf.resize(at + n * 2, 0.0);
         let out = &mut self.buf[at..];
@@ -216,6 +219,7 @@ impl Mixer {
         }
         for s in sources.iter_mut() {
             s.render(RATE, out);
+            s.rendered_to(end);
         }
         // Haut-parleur : onde carrée ; au-delà de 20 kHz (modulation de
         // largeur d'impulsion), silence.

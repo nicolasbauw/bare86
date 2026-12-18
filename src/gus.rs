@@ -8,9 +8,10 @@
 //! D'après l'émulation de DOSBox Staging (src/hardware/audio/gus.cpp,
 //! GPL-2.0-or-later, The DOSBox Staging Team et The DOSBox Team), elle-même
 //! fondée sur l'UltraSound Software Development Kit 2.22 de Gravis.
-//! Différences : rendu tiré par le mixeur de Bare86 à son débit (chaque
-//! échantillon GF1 maintenu jusqu'au suivant, comme DOSBox Staging avant son
-//! rééchantillonnage), DMA servi d'un coup au tour de boucle suivant. IRQ :
+//! Différences : rendu tiré par le mixeur de Bare86 à son débit (trames de la
+//! puce rééchantillonnées vers 48 kHz par sinus cardinal fenêtré), la puce
+//! rattrapée jusqu'à l'heure courante avant les écritures de registres de voix
+//! (par rafales), DMA servi d'un coup `DMA_LATENCY` après la demande. IRQ :
 //! un front par événement (échéance d'une minuterie, voix, fin de DMA),
 //! comme les appels à `CheckIrq` de DOSBox ; la demande est retirée si la
 //! ligne retombe avant d'être servie. Relever l'IRQ tant que la ligne est
@@ -171,6 +172,8 @@ pub struct Gus {
     dma_addr: u16,
     dma_nibble: u8,
     dma_pending: bool,
+    /// Heure à laquelle le transfert demandé aboutit (`DMA_LATENCY` après qu'il a pu commencer).
+    dma_due: Option<Instant>,
     pub dma1: usize,
     pub irq1: u8,
     adlib_cmd: u8,
@@ -186,8 +189,16 @@ pub struct Gus {
     pan_table: [[f32; 2]; 16],
     /// Rendu : avance dans la trame GF1 en cours, trame en cours, filtre.
     phase: f64,
-    cur: [f32; 2],
+    /// Dernières trames de la puce (la plus récente en dernier), pour l'interpolation à sinus cardinal.
+    hist: [[f32; 2]; TAPS],
     lowpass: [f32; 2],
+    /// Fin de la dernière tranche rendue (heure du mixeur) et trames de la puce déjà calculées
+    /// pour le temps écoulé depuis (rattrapage avant un accès aux registres de voix).
+    rendered_to: Option<Instant>,
+    /// Dernière écriture dans un registre de voix et début de la rafale en cours.
+    last_write: Option<Instant>,
+    burst_start: Option<Instant>,
+    ahead: std::collections::VecDeque<[f32; 2]>,
 }
 
 impl Default for Gus {
@@ -231,6 +242,7 @@ impl Gus {
             dma_addr: 0,
             dma_nibble: 0,
             dma_pending: false,
+            dma_due: None,
             dma1: DMA,
             irq1: IRQ,
             adlib_cmd: 85,
@@ -244,8 +256,12 @@ impl Gus {
             vol_table,
             pan_table,
             phase: 0.0,
-            cur: [0.0; 2],
+            hist: [[0.0; 2]; TAPS],
             lowpass: [0.0; 2],
+            rendered_to: None,
+            last_write: None,
+            burst_start: None,
+            ahead: Default::default(),
         };
         g.reset_card();
         g
@@ -256,6 +272,7 @@ impl Gus {
         self.adlib_cmd = 85;
         self.dma_ctrl = 0;
         self.dma_pending = false;
+        self.dma_due = None;
         self.timer_ctrl = 0;
         self.timers = [Timer::default(); 2];
         for v in &mut self.voices {
@@ -344,8 +361,10 @@ impl Gus {
 
     /// Prochaine échéance d'une minuterie qui lève une IRQ. Une minuterie sans IRQ (Markku : la 1 à 80 µs, IRQ coupée) n'est
     /// lue que par son état, calculé à la lecture (`tick`) : elle ne doit pas écourter les sommeils de l'hôte.
+    /// Aussi : fin d'un transfert DMA en cours (`DMA_LATENCY`), pour qu'un invité qui attend son IRQ
+    /// dans un `hlt` soit réveillé à temps.
     pub fn next_irq_due(&self) -> Option<Instant> {
-        self.timers.iter().filter(|t| t.raise).filter_map(|t| t.due).min()
+        self.timers.iter().filter(|t| t.raise).filter_map(|t| t.due).chain(self.dma_due).min()
     }
 
     /// Plus courte période des minuteries qui comptent (battement). Seules comptent celles dont
@@ -385,6 +404,45 @@ impl Gus {
         }
     }
 
+    // ---- Rattrapage ----
+
+    /// Avance la puce jusqu'à `now` avant une écriture dans les registres de voix (pas avant une
+    /// lecture : copycat relit la position jusqu'à obtenir deux valeurs concordantes, ce qui ne
+    /// finirait jamais si chaque lecture, lente côté hôte, faisait avancer la puce). Le mixeur ne rend qu'avec
+    /// du retard (au plus quelques ms) : sans cela, une position ou une commande écrite par le
+    /// programme s'appliquerait au temps déjà écoulé. Copycat règle les voix 0 et 1 (gauche et
+    /// droite, mots pairs et impairs) l'une après l'autre : la première rattrapait 88 mots de
+    /// retard et pas la seconde, les canaux se décalaient et la lecture sautait (crachotement).
+    /// Les trames calculées sont gardées dans `ahead`, consommées en premier par `render`.
+    ///
+    /// Les écritures rapprochées forment une rafale : la puce n'avance qu'à la première. Sur une vraie
+    /// carte, un programme qui règle deux voix de suite le fait en quelques dizaines de µs (moins d'une
+    /// trame) ; ici, chaque accès à un port coûte bien plus cher à l'hôte, et suivre l'heure réelle
+    /// décalerait la seconde voix de plusieurs trames (copycat : 4 trames entre ses voix gauche et droite,
+    /// soit un peigne à 5,5 kHz sur le son).
+    fn catch_up_write(&mut self, now: Instant) {
+        let same_burst = self.last_write.is_some_and(|t| now.saturating_duration_since(t) < BURST_GAP)
+            && self.burst_start.is_some_and(|t| now.saturating_duration_since(t) < BURST_MAX);
+        self.last_write = Some(now);
+        if same_burst {
+            return;
+        }
+        self.burst_start = Some(now);
+        self.catch_up(now);
+    }
+
+    fn catch_up(&mut self, now: Instant) {
+        let Some(from) = self.rendered_to else { return };
+        if self.active == 0 || self.reset & 0x03 != 0x03 {
+            return;
+        }
+        let due = (now.saturating_duration_since(from).as_secs_f64().min(0.2) * self.rate_hz) as usize;
+        while self.ahead.len() < due {
+            let f = self.gf1_frame();
+            self.ahead.push_back(f);
+        }
+    }
+
     // ---- DMA ----
 
     fn dma_16bit(&self) -> bool {
@@ -405,8 +463,12 @@ impl Gus {
     }
 
     /// Transfert DMA demandé (registre 41h) : servi d'un coup jusqu'à la
-    /// fin de comptage du canal, s'il est démasqué.
+    /// fin de comptage du canal, s'il est démasqué, `DMA_LATENCY` après qu'il a pu commencer.
     pub fn service_dma(&mut self, dma: &mut Dma, mem: &GuestMem) {
+        self.service_dma_at(dma, mem, Instant::now());
+    }
+
+    fn service_dma_at(&mut self, dma: &mut Dma, mem: &GuestMem, now: Instant) {
         if !self.dma_pending {
             return;
         }
@@ -418,6 +480,15 @@ impl Gus {
         if dma.masked(self.dma1) {
             return;
         }
+        // Le transfert prend du temps sur la vraie carte (et dans DOSBox Staging). Servi à la sortie
+        // de VM même qui démasque le canal, son IRQ de fin arrivait avant que copycat (MIDAS 1.1) ait
+        // fini de lancer l'envoi : il renvoyait le même bloc et sautait le précédent, que la voix
+        // rejouait 40 ms plus tard (jusqu'à un quart du son : « mitrailleuse »).
+        let due = *self.dma_due.get_or_insert(now + DMA_LATENCY);
+        if now < due {
+            return;
+        }
+        self.dma_due = None;
         let offset = self.dma_offset().min(RAM_SIZE);
         let mut buf = vec![0u8; RAM_SIZE - offset];
         let (n, tc) = dma.read_mem(self.dma1, mem, &mut buf);
@@ -490,6 +561,9 @@ impl Gus {
     }
 
     fn write_register(&mut self) {
+        if self.selected <= 0x0E || self.selected == 0x4C {
+            self.catch_up_write(Instant::now());
+        }
         let hi = (self.data >> 8) as u8;
         match self.selected {
             0x0E => {
@@ -502,6 +576,7 @@ impl Gus {
             0x41 => {
                 self.dma_ctrl = hi;
                 self.dma_pending = hi & 0x01 != 0;
+                self.dma_due = None;
                 return;
             }
             0x42 => {
@@ -747,6 +822,52 @@ impl Gus {
     }
 }
 
+/// Durée d'un transfert DMA vers la carte : celle de DOSBox Staging (blocs de 8 Ko à 32 Mo/s,
+/// `MS_PER_DMA_XFER`, 244 µs), comptée d'un bloc quelle que soit la taille.
+const DMA_LATENCY: Duration = Duration::from_micros(244);
+/// Écritures séparées de moins de BURST_GAP : même rafale, plafonnée à BURST_MAX.
+const BURST_GAP: Duration = Duration::from_micros(300);
+const BURST_MAX: Duration = Duration::from_millis(2);
+const TAPS: usize = 16;
+const PHASES: usize = 128;
+
+/// Noyaux d'interpolation : pour chaque fraction de trame (PHASES + 1 valeurs), TAPS coefficients ;
+/// la sortie se place entre les points TAPS/2 - 1 et TAPS/2. Coupure à 0,385 du débit de la puce
+/// (17 kHz à 44,1 kHz), bande atténuée dès 0,5 ; somme normalisée à 1.
+fn resample_kernel() -> &'static [f32] {
+    static K: std::sync::OnceLock<Vec<f32>> = std::sync::OnceLock::new();
+    K.get_or_init(|| {
+        let fc = 0.385f64;
+        let beta = 6.8f64;
+        let bessel = |x: f64| {
+            let (mut sum, mut term) = (1.0, 1.0);
+            for k in 1..30 {
+                term *= (x / 2.0 / k as f64).powi(2);
+                sum += term;
+            }
+            sum
+        };
+        let half = (TAPS / 2) as f64;
+        let mut out = Vec::with_capacity((PHASES + 1) * TAPS);
+        for p in 0..=PHASES {
+            let a = p as f64 / PHASES as f64;
+            let mut row: Vec<f64> = (0..TAPS)
+                .map(|j| {
+                    let x = (half - 1.0 + a) - j as f64;
+                    let sinc = if x == 0.0 { 1.0 } else { (2.0 * std::f64::consts::PI * fc * x).sin() / (2.0 * std::f64::consts::PI * fc * x) };
+                    let r = x / half;
+                    let win = if r.abs() >= 1.0 { 0.0 } else { bessel(beta * (1.0 - r * r).sqrt()) / bessel(beta) };
+                    sinc * win
+                })
+                .collect();
+            let sum: f64 = row.iter().sum();
+            row.iter_mut().for_each(|v| *v /= sum);
+            out.extend(row.iter().map(|&v| v as f32));
+        }
+        out
+    })
+}
+
 /// Indice dans la table des volumes d'une position de rampe.
 fn vol_index(pos: i32) -> i32 {
     ((pos + VOLUME_INC_SCALAR - 1).div_euclid(VOLUME_INC_SCALAR)).clamp(0, VOLUME_LEVELS as i32 - 1)
@@ -763,20 +884,45 @@ impl crate::audio::AudioSource for Gus {
             self.phase += step;
             while self.phase >= 1.0 {
                 self.phase -= 1.0;
-                self.cur = self.gf1_frame();
+                let f = match self.ahead.pop_front() {
+                    Some(f) => f,
+                    None => self.gf1_frame(),
+                };
+                self.hist.rotate_left(1);
+                self.hist[TAPS - 1] = f;
             }
+            // Rééchantillonnage vers 48 kHz : sinus cardinal fenêtré (Kaiser, 16 points). La vraie carte
+            // sort à 19,3–44,1 kHz sur un convertisseur ; ici, les images du signal (débit de la puce
+            // moins la fréquence) retombent dans la bande audible dès que l'hôte joue à 48 kHz : un son
+            // décalé de 3,9 kHz à 44,1 kHz, comme une station FM mal accordée. Maintien de la dernière
+            // trame : -21 dB de distorsion ; cubique : -41 dB ; ici plus de 70 dB.
+            let kern = resample_kernel();
+            let pos = self.phase as f32 * PHASES as f32;
+            let ph = (pos as usize).min(PHASES - 1);
+            let t = pos - ph as f32;
+            let (k0, k1) = (&kern[ph * TAPS..(ph + 1) * TAPS], &kern[(ph + 1) * TAPS..(ph + 2) * TAPS]);
             for c in 0..2 {
-                self.lowpass[c] += alpha * (self.cur[c] / 32768.0 - self.lowpass[c]);
+                let mut v = 0.0f32;
+                for j in 0..TAPS {
+                    v += self.hist[j][c] * (k0[j] + (k1[j] - k0[j]) * t);
+                }
+                self.lowpass[c] += alpha * (v / 32768.0 - self.lowpass[c]);
                 frame[c] += self.lowpass[c];
             }
         }
         self.check_voice_irq();
     }
 
+    fn rendered_to(&mut self, t: Instant) {
+        self.rendered_to = Some(t);
+    }
+
     fn skip(&mut self, frames: u64, rate: u32) {
         let mut n = (frames as f64 * self.rate_hz / f64::from(rate)) as u64;
         while n > 0 && self.active > 0 {
-            self.gf1_frame();
+            if self.ahead.pop_front().is_none() {
+                self.gf1_frame();
+            }
             n -= 1;
         }
         self.check_voice_irq();
@@ -929,5 +1075,59 @@ mod tests {
         g.write_port(BASE + 0x009, 0x80, false);
         g.write_port(BASE + 0x009, 0x41, false);
         assert_eq!(g.timer_period(), None);
+    }
+
+    /// Transfert DMA vers la carte : rien à la sortie de VM qui démasque le canal, tout après
+    /// `DMA_LATENCY`, avec l'IRQ de fin ; l'échéance est annoncée pour réveiller un invité en `hlt`.
+    #[test]
+    fn dma_completes_after_latency() {
+        use crate::io::IoDevice;
+        let mem = GuestMem::new(0x10_0000).unwrap();
+        mem.fill(0x3000, 16, 0x5A);
+        let dma = Dma::new().shared();
+        let mut d = crate::dma::DmaPorts(dma.clone());
+        // Canal 3 : 16 octets en 3000h, lecture de la mémoire, démasqué.
+        for (p, v) in [(0x0A, 7), (0x0C, 0), (0x06, 0x00), (0x06, 0x30), (0x07, 15), (0x07, 0), (0x82, 0), (0x0B, 0x4B), (0x0A, 3)] {
+            d.write(p, 1, v);
+        }
+        let mut g = Gus::new();
+        reg(&mut g, 0x4C, 0x0700);
+        reg(&mut g, 0x42, 0x0010); // octet 100h de la carte
+        reg(&mut g, 0x41, 0x2100); // en route, IRQ de fin
+        let t = Instant::now();
+        g.service_dma_at(&mut dma.borrow_mut(), &mem, t);
+        assert_eq!(g.ram[0x100], 0);
+        assert!(!g.irq_line());
+        assert_eq!(g.next_irq_due(), Some(t + DMA_LATENCY));
+        g.service_dma_at(&mut dma.borrow_mut(), &mem, t + DMA_LATENCY);
+        assert_eq!(&g.ram[0x100..0x110], &[0x5A; 16]);
+        assert!(g.irq_line());
+        assert_eq!(g.next_irq_due(), None);
+    }
+
+    #[test]
+    fn resampler_kernel_is_normalised_and_reproduces_a_sine() {
+        let k = resample_kernel();
+        for p in 0..=PHASES {
+            let sum: f32 = k[p * TAPS..(p + 1) * TAPS].iter().sum();
+            assert!((sum - 1.0).abs() < 1e-4, "phase {p}: {sum}");
+        }
+        // Sinus à 3 kHz échantillonné à 44,1 kHz, relu à 48 kHz : erreur sous -60 dB.
+        let f = 3000.0f64;
+        let src = |n: f64| (2.0 * std::f64::consts::PI * f * n / 44_100.0).sin();
+        let mut worst = 0.0f64;
+        for m in 200..400 {
+            let t = m as f64 * 44_100.0 / 48_000.0;
+            let (i, a) = (t.floor(), t - t.floor());
+            let ph = (a * PHASES as f64) as usize;
+            let tt = (a * PHASES as f64 - ph as f64) as f32;
+            let mut v = 0.0f64;
+            for j in 0..TAPS {
+                let c = k[ph * TAPS + j] + (k[(ph + 1) * TAPS + j] - k[ph * TAPS + j]) * tt;
+                v += f64::from(c) * src(i - 7.0 + j as f64);
+            }
+            worst = worst.max((v - src(t)).abs());
+        }
+        assert!(worst < 1e-3, "erreur {worst}");
     }
 }
