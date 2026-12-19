@@ -731,9 +731,7 @@ fn main() -> ExitCode {
             // Une image de plus de 100 Mo (deep2 de Dilemma : BSS de 255,6 Mo, puis des textures et des tampons de sommets par-dessus) demande
             // le double de sa taille, au plus 1 Go. La mémoire invitée n'est consommée qu'une fois touchée.
             let image_mb = dos::win32::image_size(&image).div_ceil(1 << 20);
-            if image_mb > 100 {
-                cfg.extended_kb = (255 * 1024).max((image_mb * 2).min(1024) * 1024);
-            }
+            cfg.extended_kb = if image_mb > 100 { (255 * 1024).max((image_mb * 2).min(1024) * 1024) } else { 255 * 1024 };
         }
         // HX n'a pas de pilote GUS : le son des programmes Windows passe par la SB16 (waveOut), que `--gus` retire.
         if cfg.gus && !cfg.also_sb {
