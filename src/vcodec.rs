@@ -13,6 +13,7 @@
 //! - 3 DEMARRER (poignée) : 1 si la première image se décode
 //! - 4 IMAGE (poignée, numéro, adresse, capacité) : 1 si l'image est écrite
 //! - 5 FERMER (poignée)
+//! - 9 TRACE (adresse, longueur) : écrit un texte du programme sur la sortie d'erreur (diagnostic)
 //!
 //! Les images sont comptées à la sortie de `ffmpeg` (un paquet vide du fichier
 //! ne donne pas d'image) : c'est à l'appelant d'en tenir compte.
@@ -30,6 +31,7 @@ const DATA: u32 = 2;
 const START: u32 = 3;
 const FRAME: u32 = 4;
 const CLOSE: u32 = 5;
+const TRACE: u32 = 9;
 
 /// Taille maximale d'une image acceptée (largeur × hauteur × 3).
 const MAX_FRAME: usize = 64 << 20;
@@ -142,6 +144,9 @@ impl Vcodec {
         write: &mut dyn FnMut(u32, &[u8]),
     ) -> u32 {
         let w = |i: usize| words.get(i).copied().unwrap_or(0);
+        if trace() {
+            eprintln!("[vcodec] {:?}", words);
+        }
         match w(0) {
             OPEN => {
                 let (width, height) = (w(1) as usize, w(2) as usize);
@@ -167,7 +172,13 @@ impl Vcodec {
                 read(w(2), &mut buf);
                 u32::from(s.file.as_mut().is_some_and(|f| f.write_all(&buf).is_ok()))
             }
-            START => u32::from(self.streams.get_mut(&w(1)).is_some_and(|s| s.start())),
+            START => {
+                let ok = self.streams.get_mut(&w(1)).is_some_and(|s| s.start());
+                if trace() {
+                    eprintln!("[vcodec] start -> {ok}");
+                }
+                u32::from(ok)
+            }
             FRAME => {
                 let Some(s) = self.streams.get_mut(&w(1)) else { return 0 };
                 let cap = w(4) as usize;
@@ -183,6 +194,12 @@ impl Vcodec {
                 self.streams.remove(&w(1));
                 1
             }
+            TRACE => {
+                let mut buf = vec![0u8; (w(2) as usize).min(512)];
+                read(w(1), &mut buf);
+                eprintln!("[avifil32] {}", String::from_utf8_lossy(&buf));
+                1
+            }
             _ => 0,
         }
     }
@@ -190,4 +207,10 @@ impl Vcodec {
 
 fn ffmpeg_present() -> bool {
     Command::new("ffmpeg").arg("-version").stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).status().is_ok_and(|s| s.success())
+}
+
+/// `BARE86_VCODEC=1` : journal des appels sur la sortie d'erreur (diagnostic).
+fn trace() -> bool {
+    static T: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *T.get_or_init(|| std::env::var_os("BARE86_VCODEC").is_some())
 }
