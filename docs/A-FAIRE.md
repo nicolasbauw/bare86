@@ -88,8 +88,14 @@ Règles : un point repoussé s'ajoute ICI (plus dans une section du SUIVI) ; un 
       un profil avec touche suffit (squish avec `n` : 3 scènes, avec `y` : 4) ;
     * « d3d error » (**alcastone**, **sexmachine**) ; « Can't Lock Surface » (**miracle**) ; « Assert: deskw » (**ana_dside**,
       moteur Neo3D, sondage FBO juste avant) ; « Could not initialize an effect » (**kvp_sm1**) ;
-    * fichier à nom non ASCII : **dewitt** (« Couldn't load ?PPLE.JPG » : probablement « ÄPPLE.JPG »), **pulp function-time edge**
-      (« Bug µlitres.jpg ») : le nom OEM du zip n'est pas celui que demande l'ANSI du programme ;
+    * fichier à nom non ASCII : **RÉGLÉ le 2026-12-19** pour dewitt (« Äpple.jpg » : `unzip` décodait les noms sans indicateur UTF-8
+      en CP866, « Дpple.jpg » ; `survey.extract` passe maintenant `-O cp437`, 5 scènes) et pulp (nom long « Bug élitres.jpg » :
+      `find_long` accepte le nom UTF-8 demandé en CP1252 ou CP437, majuscules et accents compris, test `utf8_long_name_asked_in_ansi` ;
+      le fichier est trouvé, pulp s'arrête ensuite sur « Texture::combine failed »). Sur les 30 zip du corpus à noms non ASCII
+      (hors graphismes), 14 démos relancées : natrium, lostinth, en_massa, fse_memo, energia, vinyl_by rendent. Restes : engine_goes_bananas
+      (« ?texture probably not found » : aucune ouverture échouée, donc pas un nom ; erreur D3DX), smokesom, solids, renz303
+      (INT 06h), nce_welt (pas d'exécutable Windows). `BARE86_OPENFAIL` signale aussi les ouvertures à noms longs (716Ch) ;
+    * fable et squish : profils à touche `y` ajoutés à `profiles.json` (sauvegarde `.bak-20261219`) ;
     * décodeur AVI (**tpb-03** : « Are you lacking proper decoders ? ») ; erreur d'exécution MSVC (**anadune** ×2, BASS.dll absente).
   - Non-régression de HX .52 candidate (OLE32 + OLEAUT32 + DKRNL32) : A/B sur `nr-win32-20.txt`, 20 démos identiques (flt-r0x en
     `exit` des deux côtés, comme à la .42).

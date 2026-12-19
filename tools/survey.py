@@ -172,7 +172,9 @@ def extract(path, dest, depth=0):
     os.makedirs(dest, exist_ok=True)
     low = path.lower()
     if low.endswith(".zip"):
-        cmd = ["unzip", "-qq", "-o", "-LL", path, "-d", dest]
+        # `-O cp437` : les noms sans l'indicateur UTF-8 sont de l'OEM (« ä » 84h) ; sans cela unzip les décode avec une autre
+        # page (CP866 ici : « Äpple.jpg » devenait « Дpple.jpg » et dewitt ne trouvait plus son image).
+        cmd = ["unzip", "-qq", "-o", "-LL", "-O", "cp437", path, "-d", dest]
     elif low.endswith(".rar"):
         cmd = ["unrar", "x", "-idq", "-o+", path, dest + "/"]
     elif low.endswith((".lzh", ".lha")):

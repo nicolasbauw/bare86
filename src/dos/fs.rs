@@ -119,15 +119,40 @@ fn utf8_to_oem(name: &[u8]) -> Option<Vec<u8>> {
     std::str::from_utf8(name).ok()?.chars().map(cp437_byte).collect()
 }
 
-/// Octet ANSI (CP1252, celui des programmes Windows) en CP437 : « ä » E4h devient 84h.
-fn ansi_to_oem(c: u8) -> u8 {
+/// Caractère d'un octet ANSI (CP1252, celui des programmes Windows).
+fn ansi_char(c: u8) -> char {
     const CP1252_80: &str = "€\u{81}‚ƒ„…†‡ˆ‰Š‹Œ\u{8d}Ž\u{8f}\u{90}‘’“”•–—˜™š›œ\u{9d}žŸ";
-    let ch = match c {
-        0..=0x7F => return c,
+    match c {
+        0..=0x7F => char::from(c),
         0x80..=0x9F => CP1252_80.chars().nth(usize::from(c - 0x80)).unwrap_or('?'),
         _ => char::from(c),
-    };
-    cp437_byte(ch).unwrap_or(c)
+    }
+}
+
+/// Octet ANSI (CP1252, celui des programmes Windows) en CP437 : « ä » E4h devient 84h.
+fn ansi_to_oem(c: u8) -> u8 {
+    if c < 0x80 {
+        return c;
+    }
+    cp437_byte(ansi_char(c)).unwrap_or(c)
+}
+
+/// Un composant long demandé par un programme (octets ANSI sous HX, OEM pour un programme DOS) désigne-t-il ce nom hôte
+/// (UTF-8 accentué, « Bug élitres.jpg ») ? Casse indifférente, accents compris (« É » E9h/C9h, « Ä » 8Eh).
+fn host_name_matches(host: &[u8], comp: &[u8]) -> bool {
+    let Ok(host) = std::str::from_utf8(host) else { return false };
+    if host.is_ascii() || comp.is_ascii() {
+        return false;
+    }
+    let host = host.to_lowercase();
+    let ansi: String = comp.iter().map(|&c| ansi_char(c)).collect();
+    let oem: String = comp.iter().map(|&c| if c < 0x80 { char::from(c) } else { CP437_HIGH.chars().nth(usize::from(c - 0x80)).unwrap_or('?') }).collect();
+    if host == ansi.to_lowercase() || host == oem.to_lowercase() {
+        return true;
+    }
+    // Archive de Windows dont les noms (octets ANSI bruts) ont été lus comme de l'OEM à l'extraction (« SILMõ.BMP » devenu « SILM⌡.BMP ») :
+    // le nom hôte, remis en octets CP437, est le nom ANSI demandé.
+    utf8_to_oem(host.as_bytes()).is_some_and(|b| b.iter().map(|&c| ansi_char(c)).collect::<String>().to_lowercase() == ansi.to_lowercase())
 }
 
 /// Nom court d'une entrée égal au composant demandé : tel quel, ou, pour un programme Windows qui donne ses
@@ -444,7 +469,7 @@ impl Drives {
     /// Entrée de `dir` désignée par un composant court ou long.
     fn find_long(dir: &Path, comp: &[u8]) -> Option<DirEntry> {
         let up = oem_upper(comp);
-        list(dir).into_iter().find(|e| short_matches(&e.short, &up) || long_name(e).eq_ignore_ascii_case(comp))
+        list(dir).into_iter().find(|e| short_matches(&e.short, &up) || long_name(e).eq_ignore_ascii_case(comp) || host_name_matches(&long_name(e), comp))
     }
 
     /// Répertoire hôte et noms courts des composants (qui doivent exister).
@@ -752,6 +777,23 @@ mod tests {
             }
         }
         assert_eq!(CP437_HIGH.chars().count(), 128);
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn utf8_long_name_asked_in_ansi() {
+        let dir = std::env::temp_dir().join(format!("bare86-utf8long-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        fs::write(dir.join("bug élitres.jpg"), b"x").unwrap();
+        let mut d = Drives::new();
+        d.mount(2, dir.clone());
+        // « Bug élitres.jpg » en CP1252 (É = C9h ou é = E9h) et en CP437 (82h).
+        for p in [&b"Bug \xe9litres.jpg"[..], b"BUG \xc9LITRES.JPG", b"bug \x82litres.jpg"] {
+            let Target::Path { host, exists, .. } = d.resolve_long(p).unwrap() else { panic!() };
+            assert!(exists, "{p:?}");
+            assert_eq!(host, dir.join("bug élitres.jpg"));
+        }
         let _ = fs::remove_dir_all(&dir);
     }
 

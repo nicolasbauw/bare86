@@ -264,7 +264,12 @@ impl Dos {
         let (action, mode) = (cpu.lo(DX), cpu.lo(BX));
         let target = match self.drives.resolve_long(&path) {
             Ok(t) => t,
-            Err(e) => return Out::Err(e),
+            Err(e) => {
+                if std::env::var_os("BARE86_OPENFAIL").is_some() {
+                    eprintln!("[open-fail] {}", String::from_utf8_lossy(&path));
+                }
+                return Out::Err(e);
+            }
         };
         let exists = matches!(target, Target::Path { exists: true, .. } | Target::Device(_));
         let r = match (exists, action & 0x0F, action >> 4) {
@@ -280,7 +285,12 @@ impl Dos {
                 cpu.set_w(CX, status);
                 Out::Ok
             }
-            Err(e) => Out::Err(e),
+            Err(e) => {
+                if matches!(e, fs::ERR_FILE_NOT_FOUND | fs::ERR_PATH_NOT_FOUND) && action & 0xF0 == 0 && std::env::var_os("BARE86_OPENFAIL").is_some() {
+                    eprintln!("[open-fail] {}", String::from_utf8_lossy(&path));
+                }
+                Out::Err(e)
+            }
         }
     }
 
