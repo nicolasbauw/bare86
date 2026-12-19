@@ -66,11 +66,33 @@ Règles : un point repoussé s'ajoute ICI (plus dans une section du SUIVI) ; un 
   - **`BASS.dll` absente de l'archive** (5 : ms2k1, corrosion-killerclouds, anadune-update 1 et 2, the_s patch1) : défaut
     de l'archive, pas de Bare86 (« File not found » puis « cannot load PE file »). `bass.dll` d'époque (92 660 octets, 2000, celle de
     reason, kprincefinal, channel…) ajoutée au `runtime-pack` local : ms2k1 passe à 4 scènes ; les autres vont plus loin sans rendre.
-  - **`OleLoadPicture` manquante** (ordinal 418 d'OLEAUT32 ; sf2k_invitation, kapital-fixed) : le `OLEAUT32.DLL` de HX n'exporte
-    que 33 fonctions (`SrcEmu/OLEAUT32/OLEAUT32.DEF`). C'est le chargeur d'images JPEG/GIF/BMP de l'époque : à implémenter
-    (décodage côté hôte par un relais, comme `opengl32`, plus probable qu'un décodeur JPEG en assembleur). Hors D3D8, à compter sur tout le corpus Win32.
-  - **Plantages dans le tas de DKRNL32** (`HeapFree`, kernel32 +712A : testament, population_zero ; +BF18 : tuti) : sans validation
-    du bloc ni du tas libérant, comme Windows 9x ne s'en plaignait pas ; à instruire (tas privé libéré par le mauvais handle ? double libération ?).
+  - ~~**`OleLoadPicture` manquante**~~ (ordinal 418 d'OLEAUT32 ; sf2k_invitation, kapital-fixed, fr-minus-04) : **FAIT le 2026-12-19, HX
+    commit `a014fff` (local, PAS publié, sera la .52)**. `SrcEmu/OLEAUT32/OLEPIC.C` : `OleLoadPicture` décode JPEG/GIF/BMP/PNG avec
+    `stb_image` (en C, clang, compilé par `build-simple.sh`) et rend un `IPicture` (`Render` met à l'échelle et retourne tout seul) ;
+    `SrcEmu/OLE32/OLESTRM.C` : `CreateStreamOnHGlobal` (l'ancien était un bouchon `E_FAIL` que les démos ne vérifient pas, d'où le
+    plantage sur un pointeur de flux illisible) et `GetHGlobalFromStream`. Vérifié : JPEG 256x256 identique à l'original (DIB 24 et
+    32 bits) ; sf2k_invitation 0 → 11 scènes, kapital charge ses 14 images (puis écran noir : autre cause).
+  - ~~**Plantages dans le tas de DKRNL32**~~ (`HeapFree`, testament, population_zero, tuti) : le `free()` du CRT de la démo reçoit un
+    pointeur non mappé (`0xC1B41FD0` : tas à `0x01B2…`, bits hauts parasites) ; Windows répond FALSE. **FAIT** (même commit :
+    `HeapFree` rend FALSE si le pointeur n'est pas multiple de 4 ou si l'en-tête est illisible). tuti : 6 scènes. testament et
+    population_zero passent ce point puis tombent sur **DirectShow** (voir plus bas). La cause du pointeur parasite n'est pas
+    cherchée (inoffensive sous Windows).
+  - **DirectShow absent** (`CoCreateInstance(CLSID_FilterGraph)` non vérifié, puis `QueryInterface` sur un pointeur fou) : testament,
+    population_zero, metsaeteollisuuden_laajuus (mtl), dilemma-deep2 (4 sur 86 ; recherche des 16 octets du CLSID dans les
+    exécutables) ; The Toy Box dit « MP3 Object init failed » (exécutable compressé, même famille probable). Piste : un `quartz`
+    minimal (IGraphBuilder/IMediaControl/IMediaSeeking) muet avec une horloge, pour que les démos tournent sans musique, ou
+    lecture réelle du MP3 par l'hôte.
+  - **Boîtes de message que personne ne ferme** (`[MessageBox]` dans `hxstderr.log` ; le balayage de base ne gardait pas ce
+    fichier : `tools/scenes.py` classe ces démos « noir ») — rebalayage de 48 démos à ≤ 2 scènes le 2026-12-19, 25 s chacune :
+    * question « plein écran ? » : **fable** (« Would you like to run in fullscreen mode? »), **squish** (« 640x480 Fullscreen ? ») :
+      un profil avec touche suffit (squish avec `n` : 3 scènes, avec `y` : 4) ;
+    * « d3d error » (**alcastone**, **sexmachine**) ; « Can't Lock Surface » (**miracle**) ; « Assert: deskw » (**ana_dside**,
+      moteur Neo3D, sondage FBO juste avant) ; « Could not initialize an effect » (**kvp_sm1**) ;
+    * fichier à nom non ASCII : **dewitt** (« Couldn't load ?PPLE.JPG » : probablement « ÄPPLE.JPG »), **pulp function-time edge**
+      (« Bug µlitres.jpg ») : le nom OEM du zip n'est pas celui que demande l'ANSI du programme ;
+    * décodeur AVI (**tpb-03** : « Are you lacking proper decoders ? ») ; erreur d'exécution MSVC (**anadune** ×2, BASS.dll absente).
+  - Non-régression de HX .52 candidate (OLE32 + OLEAUT32 + DKRNL32) : A/B sur `nr-win32-20.txt`, 20 démos identiques (flt-r0x en
+    `exit` des deux côtés, comme à la .42).
   - Plantages dans l'exécutable (faerytale, newmillenium, novamark : accès à `F000FF53`, zalem/sbi), piles épuisées (`C00000FD` :
     konstiga, hjb_orb dans USER32 +650C), `SETUPAPI.dll` absente (marutaka501), INT 06h en boucle (ttoem_tap, kakebunn).
   - **33 écrans noirs ou presque sans message**, presque tous avec `sound_peak = 0` : suspect n° 1 = démos qui attendent la musique
@@ -79,8 +101,8 @@ Règles : un point repoussé s'ajoute ICI (plus dans une section du SUIVI) ; un 
   - **Détecteur de son rejoué** (`audio_repeat`, `76bfaf2`) : il signale aussi 36 de ces démos. Écart de 88 200 octets = boucle musicale
     légitime ; 8 192 / 14 144 / 16 384 = tampon DMA ou anneau FMOD relu parce que le mixeur de la démo est en retard (ordinateur trop lent :
     la 3D relayée coûte cher). À lire comme un signal de charge, pas comme un bogue de carte son.
-  Prochaines étapes proposées : (1) `OleLoadPicture` ; (2) tas de DKRNL32 (3 démos, une seule cause probable) ; (3) 5 écrans noirs types avec
-  trace GL ; (4) rebalayer et comparer (`survey_diff.py`).
+  Suite : (1) et (2) faits (voir plus haut) ; (3) écrans noirs : taxonomie ci-dessus, à traiter par familles (profils à touche, DirectShow,
+  noms non ASCII, « d3d error », Lock Surface) ; (4) rebalayer les 86 et comparer (`survey_diff.py`) une fois la .52 publiée.
 - **Priorité DOS et intros 64K (décision du 2026-12-10)** : DirectX 8 et le reste du chantier Windows attendent ; on
   revoit les démos DOS, intros 64K d'abord. Revue du 2026-12-10 (`tools/intro-audit.py`, SUIVI « Revue des intros 64K ») :
   CD 21-83, toutes les intros DOS tournent hors défauts connus (MELONI réglée) ; scene.org (CD 51, 61, 76) : 9 réglées,
