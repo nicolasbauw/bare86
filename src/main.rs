@@ -19,6 +19,7 @@ mod font;
 mod gameport;
 mod glide;
 mod gus;
+mod vcodec;
 mod video;
 mod hle;
 mod host;

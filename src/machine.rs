@@ -709,6 +709,8 @@ pub struct Pc<B: Backend = KvmVm> {
     glide: std::cell::RefCell<Option<Box<crate::glide::Glide>>>,
     /// OpenGL 1.1 servi par l'hôte, créé au premier appel de la DLL.
     opengl: std::cell::RefCell<Option<Box<crate::opengl::OpenGl>>>,
+    /// Décodage vidéo servi par l'hôte (`vcodec`), pour l'AVIFIL32.DLL de HX.
+    vcodec: std::cell::RefCell<crate::vcodec::Vcodec>,
     started: Instant,
     limit: Option<Duration>,
     last_frame: Option<Instant>,
@@ -1020,6 +1022,7 @@ impl<B: Backend> Pc<B> {
             font: None,
             glide: std::cell::RefCell::new(None),
             opengl: std::cell::RefCell::new(None),
+            vcodec: std::cell::RefCell::new(Default::default()),
             started: Instant::now(),
             limit: cfg.limit,
             last_frame: None,
@@ -1904,6 +1907,7 @@ impl<B: Backend> Pc<B> {
             let mut host_call = false;
             let mut glide_call = false;
             let mut opengl_call = false;
+            let mut vcodec_call = false;
             let mut win32_notice = None;
             let mut ignne = false;
             let mut mmio = false;
@@ -1956,6 +1960,7 @@ impl<B: Backend> Pc<B> {
                 Exit::IoOut { port: HOST_CALL_PORT, .. } => host_call = true,
                 Exit::IoOut { port: crate::glide::proto::PORT, .. } => glide_call = true,
                 Exit::IoOut { port: crate::opengl::PORT, .. } => opengl_call = true,
+                Exit::IoOut { port: crate::vcodec::PORT, .. } => vcodec_call = true,
                 Exit::IoOut { port: crate::dos::win32::NOTICE_PORT, data, .. } => win32_notice = data.first().copied(),
                 // Port F0h : fin de l'état occupé du coprocesseur et IGNNE# (gestionnaire INT 75h du BIOS).
                 Exit::IoOut { port: FPU_CLEAR_BUSY, .. } => ignne = true,
@@ -2202,6 +2207,9 @@ impl<B: Backend> Pc<B> {
             if opengl_call {
                 self.opengl_call()?;
             }
+            if vcodec_call {
+                self.vcodec_call()?;
+            }
             if win32_notice == Some(crate::dos::win32::NOTICE_INTERFACE_REFUSED) {
                 let cpu = self.vm.state()?;
                 let mut iid = [0u8; 16];
@@ -2374,6 +2382,31 @@ impl<B: Backend> Pc<B> {
     /// longueur ; EAX = valeur rendue.
     fn glide_call(&mut self) -> Result<()> {
         self.gl_call(false)
+    }
+
+    /// Appel du décodeur vidéo de l'hôte (`vcodec`) : EBX = tampon dans DS,
+    /// ECX = sa longueur ; EAX = valeur rendue.
+    fn vcodec_call(&mut self) -> Result<()> {
+        let mut cpu = self.vm.state()?;
+        let ds = cpu.seg[3].base;
+        let len = (cpu.gpr[1] as usize).min(1 << 12) & !3;
+        let mut bytes = vec![0u8; len];
+        let mem = self.vm.mem();
+        let ret = if interp::read_linear(&cpu, mem, ds.wrapping_add(cpu.gpr[3]), &mut bytes) {
+            let words: Vec<u32> = bytes.chunks_exact(4).map(|c| u32::from_le_bytes([c[0], c[1], c[2], c[3]])).collect();
+            let mut read = |at: u32, buf: &mut [u8]| {
+                interp::read_linear(&cpu, mem, ds.wrapping_add(at), buf);
+            };
+            let mut write = |at: u32, data: &[u8]| {
+                interp::write_linear(&cpu, mem, ds.wrapping_add(at), data);
+            };
+            self.vcodec.borrow_mut().execute(&words, &mut read, &mut write)
+        } else {
+            0
+        };
+        cpu.gpr[0] = ret;
+        self.vm.set_state(&cpu)?;
+        Ok(())
     }
 
     fn opengl_call(&mut self) -> Result<()> {
