@@ -97,6 +97,7 @@ Règles : un point repoussé s'ajoute ICI (plus dans une section du SUIVI) ; un 
       (INT 06h), nce_welt (pas d'exécutable Windows). `BARE86_OPENFAIL` signale aussi les ouvertures à noms longs (716Ch) ;
     * fable et squish : profils à touche `y` ajoutés à `profiles.json` (sauvegarde `.bak-20261219`) ;
     * décodeur AVI (**tpb-03** : « Are you lacking proper decoders ? ») ; erreur d'exécution MSVC (**anadune** ×2, BASS.dll absente).
+  - **DirectShow : QUARTZ.DLL minimal (2026-12-19, fork HX, commit poussé, PAS de release)** : graphe de filtres qui joue un fichier audio (MP3 par minimp3, WAV PCM) via waveOut ; `CoCreateInstance` (OLE32) l'essaie quand le registre n'a pas de serveur. Essai 60 s : testament 5 scènes (son 9096), mtl 3 (son 10976), population_zero 3 (son 9928) ; avant : plantage ou écran noir. NR 20 démos : 0 changement. **Restes** : deep2 (triple faute après le changement de mode 640x480x32, déjà avant ; le CLSID n'est peut-être pas en cause), The Toy Box (plus de « MP3 Object init failed » mais 0 scène, écran noir).
   - **« d3d error » RÉGLÉ (2026-12-19, alcastone, sexmachine)** : l'intro liste les modes d'affichage dans une boîte de liste et y
     sélectionne « 800x600 à 75 Hz » ; HX ne donnait que 60 Hz, donc aucune sélection, `LB_GETCURSEL` = -1, mode -1 et
     `CreateDevice` avec 0x0. Trouvé avec un `d3d8.dll` mandataire (journal des appels `IDirect3D8` et image mémoire de l'exécutable
