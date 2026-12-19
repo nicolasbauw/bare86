@@ -723,10 +723,13 @@ fn main() -> ExitCode {
     // Un programme Windows (sous HX) charge toute son image en mémoire, BSS compris : certains en réservent des dizaines de
     // Mo (madeby.exe : 32 Mo) et, à 64 Mo, finissent en triple faute dans HDPMI. Sans `--mem`, 256 Mo pour eux.
     if let Some(p) = &program
-        && std::fs::read(p).is_ok_and(|image| dos::win32::is_win32(&image))
+        && let Ok(image) = std::fs::read(p)
+        && dos::win32::is_win32(&image)
     {
         if !mem_given {
-            cfg.extended_kb = 255 * 1024;
+            // Une image plus grande que 255 Mo (deep2 de Dilemma : BSS de 255,6 Mo) demande sa taille et 48 Mo de plus, au plus 1 Go.
+            let image_mb = dos::win32::image_size(&image).div_ceil(1 << 20);
+            cfg.extended_kb = (255 * 1024).max((image_mb + 48).min(1024) * 1024);
         }
         // HX n'a pas de pilote GUS : le son des programmes Windows passe par la SB16 (waveOut), que `--gus` retire.
         if cfg.gus && !cfg.also_sb {

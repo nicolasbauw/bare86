@@ -118,6 +118,16 @@ pub struct Loader {
 /// Stubs des PE pour Windows : Microsoft, Borland, HX (PESTUB).
 const WINDOWS_STUBS: [&[u8]; 3] = [b"cannot be run in DOS mode", b"must be run under Win32", b"DPMILD32"];
 
+/// `SizeOfImage` du PE (octets), 0 s'il manque. HX charge toute l'image en mémoire, BSS compris.
+pub fn image_size(image: &[u8]) -> usize {
+    let dword = |at: usize| image.get(at..at + 4).map(|b| u32::from_le_bytes([b[0], b[1], b[2], b[3]]) as usize);
+    let Some(pe) = dword(0x3C) else { return 0 };
+    if image.get(pe..pe + 4) != Some(b"PE\0\0") {
+        return 0;
+    }
+    dword(pe + 24 + 56).unwrap_or(0)
+}
+
 /// Exécutable PE pour Windows, au stub connu.
 pub fn is_win32(image: &[u8]) -> bool {
     let word = |at: usize| image.get(at..at + 2).map(|b| u16::from_le_bytes([b[0], b[1]]));
@@ -224,6 +234,19 @@ pub fn with_path_dir(env: &[u8], dir: &[u8]) -> Vec<u8> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn image_size_reads_size_of_image() {
+        let mut img = vec![0u8; 0x200];
+        img[0] = b'M';
+        img[1] = b'Z';
+        img[0x3C] = 0x80;
+        img[0x80..0x84].copy_from_slice(b"PE\0\0");
+        img[0x80 + 24 + 56..0x80 + 24 + 60].copy_from_slice(&0x0F3A_6000u32.to_le_bytes());
+        assert_eq!(image_size(&img), 0x0F3A_6000);
+        assert_eq!(image_size(&img[..0x40]), 0);
+        assert_eq!(image_size(b"not a pe"), 0);
+    }
+
     use super::*;
 
     const STUB: &[u8] = b"This program cannot be run in DOS mode.";
