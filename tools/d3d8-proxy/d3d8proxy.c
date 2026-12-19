@@ -2,7 +2,7 @@
 #include <stdarg.h>
 typedef unsigned long U;
 static HANDLE LG;
-static void lp(const char *fmt, ...) { char b[600]; DWORD n; va_list a; va_start(a, fmt); n = wvsprintfA(b, fmt, a); va_end(a); if (!LG) LG = CreateFileA("d3dproxy.log", GENERIC_WRITE, FILE_SHARE_READ, 0, CREATE_ALWAYS, 0, 0); WriteFile(LG, b, n, &n, 0); }
+static void lp(const char *fmt, ...) { char b[600]; DWORD n; va_list a; va_start(a, fmt); n = wvsprintfA(b, fmt, a); va_end(a); if (!LG) LG = CreateFileA("d3dproxy.log", GENERIC_WRITE, FILE_SHARE_READ, 0, CREATE_ALWAYS, 0, 0); WriteFile(LG, b, n, &n, 0); FlushFileBuffers(LG); }
 typedef struct { void **vt; } Obj;
 static Obj *real;
 static void **rv(void) { return real->vt; }
@@ -53,6 +53,8 @@ static void patch_tex(void *t) { void **vt = *(void ***)t; patch(vt, 16, t_lock,
 static long __stdcall d_ctex(void *d, U w, U h, U lv, U us, U fm, U pl, void **t) { long r = ((long (__stdcall *)(void *, U, U, U, U, U, U, void **))orig_dev[20])(d, w, h, lv, us, fm, pl, t); lp("CreateTexture %lux%lu levels %lu usage %lx fmt %lu pool %lu -> %lx %08lx\n", w, h, lv, us, fm, pl, r, r == 0 ? (U)*t : 0); if (r == 0) patch_tex(*t); return r; }
 static long __stdcall d_crt(void *d, U w, U h, U fm, U ms, U lk, void **s) { long r = ((long (__stdcall *)(void *, U, U, U, U, U, void **))orig_dev[25])(d, w, h, fm, ms, lk, s); lp("CreateRenderTarget %lux%lu fmt %lu ms %lu lockable %lu -> %lx %08lx\n", w, h, fm, ms, lk, r, r == 0 ? (U)*s : 0); if (r == 0) patch_surf(*s); return r; }
 static long __stdcall d_cds(void *d, U w, U h, U fm, U ms, void **s) { long r = ((long (__stdcall *)(void *, U, U, U, U, void **))orig_dev[26])(d, w, h, fm, ms, s); lp("CreateDepthStencilSurface %lux%lu fmt %lu ms %lu -> %lx\n", w, h, fm, ms, r); if (r == 0) patch_surf(*s); return r; }
+static long __stdcall d_cvb(void *d, U len, U us, U fvf, U pl, void **v) { long r = ((long (__stdcall *)(void *, U, U, U, U, void **))orig_dev[23])(d, len, us, fvf, pl, v); lp("CreateVertexBuffer len %lu usage %lx fvf %lx pool %lu -> %lx %08lx\n", len, us, fvf, pl, r, r == 0 ? (U)*v : 0); return r; }
+static long __stdcall d_cib(void *d, U len, U us, U fm, U pl, void **v) { long r = ((long (__stdcall *)(void *, U, U, U, U, void **))orig_dev[24])(d, len, us, fm, pl, v); lp("CreateIndexBuffer len %lu usage %lx fmt %lu pool %lu -> %lx %08lx\n", len, us, fm, pl, r, r == 0 ? (U)*v : 0); return r; }
 static long __stdcall d_cis(void *d, U w, U h, U fm, void **s) { long r = ((long (__stdcall *)(void *, U, U, U, void **))orig_dev[27])(d, w, h, fm, s); lp("CreateImageSurface %lux%lu fmt %lu -> %lx\n", w, h, fm, r); if (r == 0) patch_surf(*s); return r; }
 static long __stdcall d_grt(void *d, void **s) { long r = ((long (__stdcall *)(void *, void **))orig_dev[32])(d, s); lp("GetRenderTarget -> %lx\n", r); if (r == 0) patch_surf(*s); return r; }
 static long __stdcall d_gds(void *d, void **s) { long r = ((long (__stdcall *)(void *, void **))orig_dev[33])(d, s); lp("GetDepthStencilSurface -> %lx\n", r); if (r == 0) patch_surf(*s); return r; }
@@ -62,7 +64,7 @@ static long __stdcall d_upd(void *d, void *a, void *b) { long r = ((long (__stdc
 static long __stdcall d_srt(void *d, void *a, void *b) { long r = ((long (__stdcall *)(void *, void *, void *))orig_dev[31])(d, a, b); lp("SetRenderTarget %08lx %08lx -> %lx\n", (U)a, (U)b, r); return r; }
 static void patch_dev(void *dev) {
     void **vt = *(void ***)dev;
-    patch(vt, 20, d_ctex, orig_dev, dd); patch(vt, 25, d_crt, orig_dev, dd); patch(vt, 26, d_cds, orig_dev, dd); patch(vt, 27, d_cis, orig_dev, dd);
+    patch(vt, 20, d_ctex, orig_dev, dd); patch(vt, 23, d_cvb, orig_dev, dd); patch(vt, 24, d_cib, orig_dev, dd); patch(vt, 25, d_crt, orig_dev, dd); patch(vt, 26, d_cds, orig_dev, dd); patch(vt, 27, d_cis, orig_dev, dd);
     patch(vt, 32, d_grt, orig_dev, dd); patch(vt, 33, d_gds, orig_dev, dd); patch(vt, 16, d_gbb, orig_dev, dd); patch(vt, 28, d_copy, orig_dev, dd);
     patch(vt, 29, d_upd, orig_dev, dd); patch(vt, 31, d_srt, orig_dev, dd);
 }
