@@ -115,7 +115,7 @@
 ~ pcteam_cd46_Volcanic99_demo_jumpy.zip__jumpywin.exe | version Win32 de jumpydos.exe (139 scènes déjà obtenues)
 - pcteam_cd47/PROXY99/demo/kaarina.zip   # démo Amiga OCS (Ninja Gefilus) : kaarina.exe est un exécutable AmigaOS, pas du PC (2026-12-06)
 - pcteam_cd49/TKOVER99/IN64$   # dossier : AXIA_SW.EXE est un zip auto-extractible Windows (setup d'un jeu), les .ZIP voisins sont vus à part (2026-12-06)
-! pcteam_cd49/TKOVER99/DEMOS/NOEXIT.ZIP | Win32 : réparée (tube anonyme : ReadFile rend ERROR_BROKEN_PIPE, fork HX .49, 2026-12-14) ; clic scripté sur START (profil) ; 9 scènes en 60 s avec musique (scan-noexit-20261219, 2026-12-19)
+! pcteam_cd49/TKOVER99/DEMOS/NOEXIT.ZIP | Win32 : réparée (tube anonyme : ReadFile rend ERROR_BROKEN_PIPE, fork HX .49, 2026-12-14) ; clic scripté sur START (profil) ; la démo va jusqu’au bout : sortie normale après 304 s, 41 scènes distinctes (scan-noexit-full-20261219, 2026-12-19)
 ! pcteam_cd49/TKOVER99/IN64/ELE.ZIP | intro 64 Ko très courte (texte « WELL HELLO THERE », 2 scènes), complète (2026-12-06)
 + pcteam_cd49/VIP99
 
