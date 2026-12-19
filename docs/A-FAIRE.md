@@ -97,6 +97,19 @@ Règles : un point repoussé s'ajoute ICI (plus dans une section du SUIVI) ; un 
       (INT 06h), nce_welt (pas d'exécutable Windows). `BARE86_OPENFAIL` signale aussi les ouvertures à noms longs (716Ch) ;
     * fable et squish : profils à touche `y` ajoutés à `profiles.json` (sauvegarde `.bak-20261219`) ;
     * décodeur AVI (**tpb-03** : « Are you lacking proper decoders ? ») ; erreur d'exécution MSVC (**anadune** ×2, BASS.dll absente).
+  - **« d3d error » RÉGLÉ (2026-12-19, alcastone, sexmachine)** : l'intro liste les modes d'affichage dans une boîte de liste et y
+    sélectionne « 800x600 à 75 Hz » ; HX ne donnait que 60 Hz, donc aucune sélection, `LB_GETCURSEL` = -1, mode -1 et
+    `CreateDevice` avec 0x0. Trouvé avec un `d3d8.dll` mandataire (journal des appels `IDirect3D8` et image mémoire de l'exécutable
+    compressé par UPX, écrite au premier `CreateDevice`) puis la lecture du code. HX (commits `37fa706`, `95b1bd6`, `7e9f602`, poussés,
+    PAS de release) : `EnumDisplaySettings` liste chaque mode à 60/75/85/100 Hz, avec un cache des modes du BIOS (wined3d rappelle
+    `EnumDisplaySettings` pour chaque mode : 147 ms → 3 ms pour 204 modes, sinon Steam démarrait 10 s plus tard), boîtes de liste à
+    256 éléments (la 64e limitait `LB_SETCURSEL`). Sexmachine : le balayage choisit `mojs_3dnow.exe` ; la bonne cible est
+    `dxmrel/mojs.exe` (7 scènes en essai), à fixer par un profil à exécutable.
+  - **Rebalayage des 86 (2026-12-19, runtime de test avec OLE32/OLEAUT32/DKRNL32/DUSER32 du fork, 60 s)** : rendu 34 → **38**, noir 30 → 24,
+    peu de scènes 18 → 20 ; 22 démos gagnent des scènes (alcastone 1 → 12, ms2k1 0 → 8, dewitt 0 → 5, sf2k_invitation 0 → 4,
+    fable 1 → 5, squish 0 → 3, tuti 0 → 1…), 10 en perdent 1 ou 2 (fr-minus-02 8 → 6, sub-standard 5 → 3 : rythme d'un passage à l'autre,
+    pas relancées) ; sexmachine 1 → 0 pour la raison ci-dessus. A/B de DUSER32 sur les 20 démos : aucun recul (steam, ralentie par le
+    quadruplement de la liste, réparée par le cache).
   - Non-régression de HX .52 candidate (OLE32 + OLEAUT32 + DKRNL32) : A/B sur `nr-win32-20.txt`, 20 démos identiques (flt-r0x en
     `exit` des deux côtés, comme à la .42).
   - Plantages dans l'exécutable (faerytale, newmillenium, novamark : accès à `F000FF53`, zalem/sbi), piles épuisées (`C00000FD` :
