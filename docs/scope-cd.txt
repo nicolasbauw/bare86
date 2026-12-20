@@ -313,6 +313,10 @@
 ~ sceneorg_cd51_flash99_demo_tf99-de1.zip | même démo que dlb_mixx (Monamixxx, Delabu Alama, Flash 99) : MONAMIX.EXE et MONAMIX.XM identiques à l'octet près (2026-12-20)
 ~ sceneorg_cd51_summerencounter99_demo_moralhardcandy.zip | même démo que moral_ha (« moral hard candy » by blasphemy, 1re à Summer Encounter 99) : candy.exe identique à l'octet près (constaté par l'utilisateur, vérifié par empreinte, 2026-12-20)
 ~ sceneorg_cd51_bizarre99_demo_randomruk2.zip | même exécutable que randomruk (setup.exe identique à l'octet près ; seuls les entry.txt diffèrent) (2026-12-20)
+! sceneorg_cd51/dialogos99/demo/china.zip | HX .57 : EnumFontsA présent, la démo (Delphi, Kolor) ouvre son formulaire de réglages puis reste sur un écran gris figé en 320x240, sans son ; formulaire VCL (contrôles dessinés en rectangles gris), puis moteur Kolor ; non instruit
+! sceneorg_cd51/dialogos99/demo/space-relations.zip | même famille que china (Delphi, Kolor) : boîte de dialogue grise vide, 1 scène, le son joue (13885) ; non instruit
+! sceneorg_cd51/evoke99/demo/herbst77.zip | même famille que china (Kolor) : 1 scène figée ; herbst77-patched identique ; non instruit
+! sceneorg_cd51/bizarre99/demo/randomruk.zip | setup.exe est l'amorce du kit d'installation Visual Basic 6 (« Copying Files, please stand by »), sans issue sous HX ; il faudrait Setup1.exe, MSVBVM60, MSCOMCTL.OCX et l'enregistrement COM pour lancer rukker.exe (VB6) ; non instruit
 # CD 51, hors sujet (java, Amiga), archives et dossiers de balayage supprimés le 2026-12-20 pour ne plus se poser la question :
 - sceneorg_cd51/convention99/demo/spb-madhatte1.lha   # Amiga (MadHatter, Spaceballs) : MadHatter.exe est un exécutable AmigaOS
 - sceneorg_cd51/convention99/demo/spb-madhatte2.lha   # idem
