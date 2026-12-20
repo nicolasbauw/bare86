@@ -970,7 +970,7 @@
 59488 0f49a10af0188d7a --mips 100 --gus # mip.exe — WEG.ZIP (PLACE2BE, PC Team 29)
 292 c1ad52d1351c5d14 --mips 100 --gus # mirekcze.com — PAIN0997.ZIP (MAGS, PC Team 31)
 1991091 1882700ad9850558 --gus --mips 100 # MISG.EXE — MISG (WIR97, PC Team 27)
-167424 582ef628c2e992b6 --mips 250 --dpmi | miss.exe -windowed # miss.exe — miss_gui.zip (summerencounter99, sceneorg_cd51)
+167424 582ef628c2e992b6 --mips 250 --dpmi # miss.exe — miss_gui.zip (summerencounter99, sceneorg_cd51) : plein écran 320x240 (« -windowed » = image dans un coin de l'écran 800x600)
 51985 b958efb615f850b0 --mips 200 --gus | DOUM.BAT # MMI.EXE — TFP (PC Team 22)
 2632942 d3a88080f6ff35f2 --mips 100 --gus # mmmm.exe — AU_MMMM.ZIP (DST97, PC Team 30)
 676428 34daaa7631881a76 --mips 170 --gus | dos4gw.exe moai.exe # moai.exe — moai.zip (TheParty98, PC Team 43)
