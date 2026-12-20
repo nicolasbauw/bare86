@@ -320,7 +320,7 @@
 - sceneorg_cd51/summerencounter99/in64/hoax_by_.zip   # Hoax by VoxPod : applet Java (hoax.jar), « THE blasphemy 4MB intro » en bonus
 - sceneorg_cd51/summerencounter99/in64/vox_hoax.zip   # idem hoax_by_
 ! sceneorg_cd51/flash99/demo/tf99-de2.zip | démo complète : elle boucle sur son animation de fin (un objet qui tourne, « the end » en surimpression) ; le statut « error » (session arrêtée après 1 300 s) et les 450 « scènes » ne sont que cette boucle (constaté par l'utilisateur, 2026-12-20)
-! sceneorg_cd51/gravity99/demo/wonder_sunflower.zip | fonctionne mais l'audio crachote, comme dans des cas déjà rencontrés (constaté par l'utilisateur, 2026-12-20) ; son non mesuré en --full : à instruire avec --wav
+! sceneorg_cd51/gravity99/demo/wonder_sunflower.zip | crachotements audio (relevés par l'utilisateur) : cause trouvée le 2026-12-20, le mélangeur FMOD est en retard à cause de la tranche de 20 ms des fils de HX (un bloc de 29 106 octets, le tampon DirectSound de FMOD, est rejoué) ; corrigé par DKRNL32 à tranche de 10 ms (branche sched-prio du fork, non publiée) ; à rejouer avec HX .57
 # réglé 2026-12-11 : mabinogi.zip — erreur x87 démasquée (0/0) : FERR#/IRQ 13 et IGNNE# émulés (CR0.NE = 0) ; cwsdpmi.exe copié à côté (étape prep, « cwsdpmi required » du NFO : sous HDPMI l'IRQ 13 devient l'exception 10h)
 = pcteam_cd28_ASM97_IN64_M_MELONI | scan-64k-a | « Sound (y/n)? » : y ; avec Entrée (= non), l'intro sautait à un « THE END – USE A SOUNDCARD STUPID!! » animé, plus long que la vraie intro (2026-12-10)
 = pcteam_cd32_ASSEMB_1_64K_M_MELONI.ZIP | scan-64k-b | idem
