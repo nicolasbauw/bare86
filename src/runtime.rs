@@ -48,10 +48,10 @@ const DX7_FILES: [&str; 2] = ["d3drm.dll", "d3dxof.dll"];
 /// (`wined3d.dll`), donc de l'`opengl32.dll` de Bare86. HX n'a ni Direct3D ni `d3d8.dll`/`d3d9.dll`.
 /// Binaires du fork de Bare86 (https://github.com/nicolasbauw/wine9x : `Lock` accepte toute taille de
 /// `DDSURFACEDESC`, comme Windows ; éclairage GLSL des lumières D3D ≤ 6 de portée nulle), compilés sans journaux ; `LockRect` de Direct3D 8 rogne un rectangle qui dépasse la surface (Miracle, bare86.3).
-const WINE9X_URL: &str = "https://github.com/nicolasbauw/wine9x/releases/download/v1.7.55.45-bare86.4/wine9x-1.7.55.45-bare86.4.zip";
-const WINE9X_SHA256: &str = "b84c91b3613f5fcb94a13e91a0f52d698a4610ad64e5a70dac40feecd4e84eb2";
+const WINE9X_URL: &str = "https://github.com/nicolasbauw/wine9x/releases/download/v1.7.55.45-bare86.5/wine9x-1.7.55.45-bare86.5.zip";
+const WINE9X_SHA256: &str = "b74bb5f2354b9e118aca0076a97de47e36dab6267c2990dd9a076b5eff1f9115";
 /// `WINED3D.DLL` de cette version : une autre (version officielle installée avant) est remplacée.
-const WINE9X_WINED3D_SHA256: &str = "13e917f0b7ad68bdbbc7c0b23d8ab8fb74cae79f403b287ff4f1bf375137922d";
+const WINE9X_WINED3D_SHA256: &str = "fedd1022dab6dac8ff2e8bca1f4e205f81cffa3a2b311d250b6e2c68b981e154";
 /// `WINED8.DLL` de cette version (bare86.3 : `LockRect` rogne un rectangle qui dépasse la surface ; bare86.4 : `CheckDeviceFormat` refuse L8) : l'installation est à jour si les deux concordent.
 const WINE9X_WINED8_SHA256: &str = "6360bbde4829186516732ce811c43221553c7fbfaddf7fdf42034c0ab293e9db";
 /// Fichier de l'archive -> nom sous `hx/BIN`. Le chargeur de HX renomme `ddraw.dll` en `dddraw.dll` avant de le
@@ -91,7 +91,7 @@ pub fn hx_dir() -> Option<PathBuf> {
 /// `StretchBlt` et `StretchDIBits`, `BitBlt` convertit entre pixels 5-6-5 et 5-5-5 (.28), `GetDeviceCaps` donne HORZSIZE/VERTSIZE/ASPECT* (.29) ; `DUSER32.DLL` : `UpdateWindow` sans WM_PAINT pour une fenêtre invisible (.31) ; `DDDRAW.DLL` : surfaces sans `DDSD_CAPS` et `DDSD_LPSURFACE` (.31). `DSOUND.DLL` : ordinaux DirectX 8 ; `DINPUT8.DLL` nouvelle (.32) ; `DINPUT.DLL` : axes relatifs de la souris (.37) ; `DUSER32.DLL` : `SendMessageA` ignore un handle qui n'est pas une fenêtre, `SetWindowContextHelpId` pour MFC42 6.0 (.38), `SetTimer` rend l'identifiant, texte d'une liste déroulante = élément choisi (.39), `GWL_ID`, file de messages (WM_PAINT retiré sans perdre le suivant, filtre par fenêtre parente) (.40), clic souris sur un bouton standard (BN_CLICKED), fenêtres agrandies redimensionnées au changement de mode (.41), `EndDialog` d'un dialogue non modal le cache, activation après un dialogue (.42) ; `DKRNL32.DLL` : `RtlUnwind` lève le verrou des fils posé par le répartiteur d'exceptions (.43) ; `DPMILD32.EXE` : pile d'au moins 64 Ko, `DUSER32.DLL` : `SendMessageA`/`IsWindow` sur un handle illisible (.44) ; `DKRNL32.DLL` : 4 octets de marge par bloc du tas, alignés sur 8 (.45) ; `DSOUND.DLL` : un tampon primaire lancé ne retient plus le secondaire, `SB16.DLL` : tampon DMA libéré réalloué (.50) ; `WINMM.DLL` : un bloc en boucle qui finit en cours de remplissage repart au début, `SB16.DLL` : tampon DMA de 8 Ko au lieu de 16 Ko (FMOD 3, Vpitrod) (.51) ; `OLE32.DLL` : `CreateStreamOnHGlobal`, repli sur `QUARTZ.DLL` ; `OLEAUT32.DLL` : `OleLoadPicture` ; `DKRNL32.DLL` : `HeapFree` d'un bloc invalide ; `DUSER32.DLL` : modes à 60/75/85/100 Hz, listes de 256 éléments ; `QUARTZ.DLL` nouvelle (.52). On ne remplace un fichier que s'il est le binaire officiel (celui de
 /// `DGDI32.DLL` a deux empreintes : brut, ou corrigé par `HX_PATCHES`) ; un fichier absent (que HX n'a pas :
 /// `MSVFW32.DLL`, `AVIFIL32.DLL`…) est installé ; un échec n'est pas fatal.
-const HX_FORK_RELEASE: &str = "https://github.com/nicolasbauw/HX/releases/download/v2.24-bare86.55";
+const HX_FORK_RELEASE: &str = "https://github.com/nicolasbauw/HX/releases/download/v2.24-bare86.56";
 const HX_FORK_FILES: [(&str, &str, &[&str]); 19] = [
     (
         "DPMILD32.EXE",
@@ -212,8 +212,8 @@ const HX_FORK_FILES: [(&str, &str, &[&str]); 19] = [
     // GetVersion avec les bits 31 et 30 comme Windows 9x, pas Win32s (.46)
     (
         "DKRNL32.DLL",
-        "a6e6e51830152c88323d94578b00c273c5eb03fac240d15f54627ebd57e9c6e6",
-        &["4d687c9dfa590eb29780103efe17c5ccdf7cf6ac815e2a09fad4f5fb9972c338", "31486876b2979f6d9eff590d5464f0d3c6709c3ab7abdfc679158f1c1b164d35", "d8844d1b05fe4a1b57ccca6ef5b4720a4bf310ed037da2a7db22ae2f2239605d", "12b0fa9019fe119068357279f37f2388bdaff3672c062ec0ef65cbcd1da5b577", "c5367b1ab94bc6d46cf0268a1c79209821bcb126a41f28c931bdac7773cd9cf8", "3c15a0da84cab195c2d9f1715cf3489b5e9aa077f7c94adc096bf8c967b76811", "3ed444448961dcde22b90d37193e58ac6fe494b1805ff45e183e8c887895fd07", "cee01c83bdb37f8b95e482328c766c76889b2589508a00322b7d07ed705e44e3", "9dbe3d381c144184176fa1f0d6f61bfd9220988310c2b22d68e074e02e253e1a", "21df5dcdb11bed38024a7a1b421a87a000f02d77caf96371aa015f640e63ac65", "e49cc88f16d44e486693c88950454f012335a271252a2e8c3f97b61809691251", "753d679b332a06218478a940fb5ba67cd947088d13a50290c4ccfe1da443309c"],
+        "d8226d0fa4462accc9eebb9fdb2f6a2cc17080a13f20daca7cd3dbec5dea077b",
+        &["a6e6e51830152c88323d94578b00c273c5eb03fac240d15f54627ebd57e9c6e6", "4d687c9dfa590eb29780103efe17c5ccdf7cf6ac815e2a09fad4f5fb9972c338", "31486876b2979f6d9eff590d5464f0d3c6709c3ab7abdfc679158f1c1b164d35", "d8844d1b05fe4a1b57ccca6ef5b4720a4bf310ed037da2a7db22ae2f2239605d", "12b0fa9019fe119068357279f37f2388bdaff3672c062ec0ef65cbcd1da5b577", "c5367b1ab94bc6d46cf0268a1c79209821bcb126a41f28c931bdac7773cd9cf8", "3c15a0da84cab195c2d9f1715cf3489b5e9aa077f7c94adc096bf8c967b76811", "3ed444448961dcde22b90d37193e58ac6fe494b1805ff45e183e8c887895fd07", "cee01c83bdb37f8b95e482328c766c76889b2589508a00322b7d07ed705e44e3", "9dbe3d381c144184176fa1f0d6f61bfd9220988310c2b22d68e074e02e253e1a", "21df5dcdb11bed38024a7a1b421a87a000f02d77caf96371aa015f640e63ac65", "e49cc88f16d44e486693c88950454f012335a271252a2e8c3f97b61809691251", "753d679b332a06218478a940fb5ba67cd947088d13a50290c4ccfe1da443309c"],
     ),
     // OLEAUT32 : OleLoadPicture (JPEG, GIF, BMP, PNG par stb_image) ; HX n'exporte que 33 fonctions
     (
@@ -243,8 +243,9 @@ const HX_FORK_FILES: [(&str, &str, &[&str]); 19] = [
     // ordinaux DirectX 8 (DirectSoundCreate8, énumérations ; fr-008, Kassiopeia, .32)
     (
         "DSOUND.DLL",
-        "800448b3edae61951933b4ea8b013b0bb00ea1de2b4629c604e5550f2aff454c",
+        "eddf2f7aca97f790bca65dac07128e8e3cc16b318b28463b7d137bda17d6d08b",
         &[
+            "800448b3edae61951933b4ea8b013b0bb00ea1de2b4629c604e5550f2aff454c",
             "bb192fa2157621b2da75aa2acaff6076dfeb6767abda9ce86e7fc3e004e64bcc",
             "fe0e44c63ad888d97efd358df9cf941176559120f24aa3d9e87e7a1415841be7",
             "4f70f45d75f3d024eb3b0507c8b2ab1f26c3b9fba8d8e63437ccd0a752b37753",
