@@ -202,8 +202,8 @@
 # --- CD 53 (2026-12-06) : Dreamhack 99, démos Win32 restées défauts connus ---
 ! pcteam_cd53/dreamhack99/demo/accel/plastorama2000.zip | Win32 accélérée : écran noir avec curseur, une seule image (2026-12-06)
 ! pcteam_cd53/dreamhack99/demo/no-accel/smokesom.zip | Win32 : l'assertion « bl\xe5.jpg » est réglée (profil prep rename vers les octets CP1252, extraction hors disque NTFS : survey.py --work), puis écran noir avec curseur (DirectDraw, sans surface) ; cause non trouvée (2026-12-06)
-! pcteam_cd53/dreamhack99/demo/no-accel/solids.zip | Win32 : exception C0000005 à solids.exe+E047, lecture de F0000054 (pointeur NULL) (2026-12-06)
-! pcteam_cd53/dreamhack99/in64/blocc_final.zip | la table des vecteurs est écrasée (37h-177h) par une écriture près de l'adresse 0 en mode protégé, puis saut à 0 ; avec --set DPMILDR=2064 plus de saut mais écran noir sans fenêtre (2026-12-08)
+! pcteam_cd53/dreamhack99/demo/no-accel/solids.zip | Win32 : cause trouvée le 2026-12-21 (agent Opus) : l'en-tête PE déclare une réserve de pile de 64 Ko et un commit de 512 Mo (Windows NT monte la réserve au commit), des fonctions de la démo ont plusieurs Mo de variables locales et la sonde `_chkstk` descend sous le bas de la pile ; corrigé dans DPMILD32 (branche null0 de HX, commit a9878d0, non publié) : la démo démarre (menu, scènes, musique) ; reste un écran noir et silence à 72 s (fin de 1.XM : attente dans BASS_Free / réinitialisation de BASS ?), non instruit
+! pcteam_cd53/dreamhack99/in64/blocc_final.zip | note périmée : le saut à 0 venait du gestionnaire SEH de Petite 2.x (corrigé dans HX .48) ; avec HX .57 tourne 150 s sans exception, une quinzaine de scènes ; à rejouer pour mettre à jour scan-cd53 (2026-12-21)
 
 # --- CD 54 (2026-12-06) ---
 ~ pcteam_cd54_norvegia99_demo_bevegels.zip__bevew.exe | variante fenêtrée de beve.exe (bevegels, 62 scènes) : résultat de beve.exe suffisant
@@ -220,7 +220,7 @@
 ! pcteam_cd57/Trax2K/intro64/romeo.zip | intro très courte (13 s, 2 scènes : « WITHIN ME ») : complète ; menu son 0 (2026-12-06)
 ! pcteam_cd57/ambiance2K/demo/straight.zip | démo courte (clock.exe, 8 MHz, lignes vectorielles) : 4 scènes, complète (2026-12-06)
 ! pcteam_cd57/Trax2K/demos/kml_strb.zip | PMODE/W : écran noir, « open-fail » d'un nom vide, tourne jusqu'à la limite ; touches sans effet ; cause non trouvée (2026-12-06)
-! pcteam_cd57/demobit2K/demos/mushca.zip | la table des vecteurs est écrasée (37h-177h) par une écriture près de l'adresse 0 en mode protégé, puis saut à 0 ; avec --set DPMILDR=2064 plus de saut mais écran noir sans fenêtre (2026-12-08)
+! pcteam_cd57/demobit2K/demos/mushca.zip | note périmée : plus d'exception avec HX .57 (le saut à 0 était la cause de Petite 2.x, corrigée dans HX .48) ; reste figée sur l'écran titre (le champignon) 150 s, parfois noir après 30 s ; elle se cale sur la musique (BASS_ChannelSetSync / GetPosition) ; non instruit (2026-12-21)
 ! pcteam_cd57/demobit2K/demos/level2.zip | l2window.exe (OpenGL) : rouverte le 2026-12-12, « réglée » à tort le 2026-12-06 : seulement le titre (17 s, 6 captures) puis « 3DS Loader: error: This is not a valid 3D Studio r4 mesh » et C0000005 à l2window+1087F ; SCENE.3DS est valide (version 3) ; la démo ouvre le fichier, fait IOCTL 4400h ×2 et INT 21h 71A6h (rendu correct, taille comprise) puis le referme SANS le lire : piste CreateFileMapping/MapViewOfFile de DKRNL32 (à tracer avec une DKRNL32 de débogage)
 ~ pcteam_cd57_demobit2K_in64_pbpt.zip__pbpt_pv.exe | exécutable Win32 vu comme DOS (« needs windows ») : variante du pbpt principal, dont le résultat suffit
 
