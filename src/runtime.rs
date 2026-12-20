@@ -91,7 +91,7 @@ pub fn hx_dir() -> Option<PathBuf> {
 /// `StretchBlt` et `StretchDIBits`, `BitBlt` convertit entre pixels 5-6-5 et 5-5-5 (.28), `GetDeviceCaps` donne HORZSIZE/VERTSIZE/ASPECT* (.29) ; `DUSER32.DLL` : `UpdateWindow` sans WM_PAINT pour une fenêtre invisible (.31) ; `DDDRAW.DLL` : surfaces sans `DDSD_CAPS` et `DDSD_LPSURFACE` (.31). `DSOUND.DLL` : ordinaux DirectX 8 ; `DINPUT8.DLL` nouvelle (.32) ; `DINPUT.DLL` : axes relatifs de la souris (.37) ; `DUSER32.DLL` : `SendMessageA` ignore un handle qui n'est pas une fenêtre, `SetWindowContextHelpId` pour MFC42 6.0 (.38), `SetTimer` rend l'identifiant, texte d'une liste déroulante = élément choisi (.39), `GWL_ID`, file de messages (WM_PAINT retiré sans perdre le suivant, filtre par fenêtre parente) (.40), clic souris sur un bouton standard (BN_CLICKED), fenêtres agrandies redimensionnées au changement de mode (.41), `EndDialog` d'un dialogue non modal le cache, activation après un dialogue (.42) ; `DKRNL32.DLL` : `RtlUnwind` lève le verrou des fils posé par le répartiteur d'exceptions (.43) ; `DPMILD32.EXE` : pile d'au moins 64 Ko, `DUSER32.DLL` : `SendMessageA`/`IsWindow` sur un handle illisible (.44) ; `DKRNL32.DLL` : 4 octets de marge par bloc du tas, alignés sur 8 (.45) ; `DSOUND.DLL` : un tampon primaire lancé ne retient plus le secondaire, `SB16.DLL` : tampon DMA libéré réalloué (.50) ; `WINMM.DLL` : un bloc en boucle qui finit en cours de remplissage repart au début, `SB16.DLL` : tampon DMA de 8 Ko au lieu de 16 Ko (FMOD 3, Vpitrod) (.51) ; `OLE32.DLL` : `CreateStreamOnHGlobal`, repli sur `QUARTZ.DLL` ; `OLEAUT32.DLL` : `OleLoadPicture` ; `DKRNL32.DLL` : `HeapFree` d'un bloc invalide ; `DUSER32.DLL` : modes à 60/75/85/100 Hz, listes de 256 éléments ; `QUARTZ.DLL` nouvelle (.52). On ne remplace un fichier que s'il est le binaire officiel (celui de
 /// `DGDI32.DLL` a deux empreintes : brut, ou corrigé par `HX_PATCHES`) ; un fichier absent (que HX n'a pas :
 /// `MSVFW32.DLL`, `AVIFIL32.DLL`…) est installé ; un échec n'est pas fatal.
-const HX_FORK_RELEASE: &str = "https://github.com/nicolasbauw/HX/releases/download/v2.24-bare86.54";
+const HX_FORK_RELEASE: &str = "https://github.com/nicolasbauw/HX/releases/download/v2.24-bare86.55";
 const HX_FORK_FILES: [(&str, &str, &[&str]); 19] = [
     (
         "DPMILD32.EXE",
@@ -104,7 +104,7 @@ const HX_FORK_FILES: [(&str, &str, &[&str]); 19] = [
     ),
     (
         "DGDI32.DLL",
-        "a155cb3d8c074dd5fb17a70d5d30806b01347aec80800b579d374edbd0f80f5c",
+        "e869a9f313d87e164fd7b521e0191b3de5b52e6288fcb06d71b8902f2fd6f565",
         &[
             "55c3c281b2ee63c58a5d90be3db933042465c77d904c53719c34f08b44d21030",
             "6fdc191980eab589cabf849d91aad9e6ec8178235abfa21d40aa2f52b7739e77",
@@ -121,6 +121,7 @@ const HX_FORK_FILES: [(&str, &str, &[&str]); 19] = [
             "e298f7f5da1e678317b25a144b610739cc42fc285e05c17f28a29071f28bd6e0",
             "860841f1442cbf700049cb2177850a8e641b3e4aadca6223b4a3a9476688929c",
             "598ac51c1102ec9b542c7e1168d9f902c670aefd9bee959f918cdb854000722c",
+            "a155cb3d8c074dd5fb17a70d5d30806b01347aec80800b579d374edbd0f80f5c",
         ],
     ),
     (
@@ -130,7 +131,7 @@ const HX_FORK_FILES: [(&str, &str, &[&str]); 19] = [
     ),
     (
         "DUSER32.DLL",
-        "d3f162e18968922b4f639e56dd4dcf4661e62861feb8b678647d20ab27292928",
+        "c36faa37fc142d16f0ba94cde134a8a74d3e948906283765e70e30d9b94f9bf5",
         &[
             "3f3f0f8418bc1d7de4dcd6166769c5e89fec0efb9b4c75f8deadbf9711c32732",
             "5ed7193db857da1def6a157143bb0ced7b440ca87ddab889a83dc58b1cfe5018",
@@ -156,34 +157,38 @@ const HX_FORK_FILES: [(&str, &str, &[&str]); 19] = [
             "5e28a471df2a623c399e5d61a02dc2181e4ec233b0d3fb3f70bd15c0711d1e0a",
             "7f09774905555f067936d68577249dac71e1cbd1efe6864a58453f772d7659f8",
             "d7f6eda251ab073a92f0d41c2b22482609ee4b3127a44c3e20160e99a75477cc",
+            "d3f162e18968922b4f639e56dd4dcf4661e62861feb8b678647d20ab27292928",
         ],
     ),
     (
         "WINMM.DLL",
-        "99642f54f06d74281ffe91aedb99d752a543af80df415b598767038747190d25",
+        "a3c745d5c27a7ea621a3fdfae6731af46e58e07f6202a7c37e08450d2025115c",
         &[
             "9d56c7d5501d6e3a85b78f028b6272d03fb950e4ffd40cb85499d7f9f2dce800",
             "feef20a07d4cff7201dc828a1e039e767756cb36a6cd6e16004785f316595b74",
             "569ecc69f6300dd646a14e28a920eb504e7a14ca0f8076693640ea913a9c6048",
             "c1757d8dc2a4005ed47e6c00d70db83eb46298f10c001e25a927c071dad37bdf",
+            "99642f54f06d74281ffe91aedb99d752a543af80df415b598767038747190d25",
         ],
     ),
     // OLE32 et COMCTL32 reconstruits (IsEqualGUID, CoBuildVersion ; InitCommonControlsEx)
     (
         "OLE32.DLL",
-        "7e2ac1b7ee298daac33c3e987e8507263ea95efed7e885847bf1d3188c6adece",
+        "13a4f18ced360809cbb9fdcacaa3c76ce16427da5b048ece7107e8b5e141d568",
         &[
             "6ad368dd773087a3e936668176d73afa4fca880f5a2402edf555c9b55e674b18",
             "26583ff37329eb4c792476df1acf87f66f5002ff5f7bf17edde9aba2ff14b4d8",
             "92d3cc2ef79cc8ab295866efd48f856628450f52b83302650de71abc23b1128a",
+            "7e2ac1b7ee298daac33c3e987e8507263ea95efed7e885847bf1d3188c6adece",
         ],
     ),
     (
         "COMCTL32.DLL",
-        "940e46fd80ffe6eb1c9a390933f882bdbb898978712881d9b57f5044d0453734",
+        "6607995a2541c5fde394be442622b55fa84c6822c8f1c3031be1a8ef0bc2fb8c",
         &[
             "3738907a38cd068780930452b10e86f759d559fcceff5dde519d253b1010f9f0",
             "969968782b79bab7c7c98074a815f5a5bfece24546466c47895da320e2108605",
+            "940e46fd80ffe6eb1c9a390933f882bdbb898978712881d9b57f5044d0453734",
         ],
     ),
     // VERSION : VerQueryValueA/W (bouchons dans HX 2.23) ; exigée par la DllMain de ijl11.dll (JPEG d'Intel)
@@ -195,11 +200,12 @@ const HX_FORK_FILES: [(&str, &str, &[&str]); 19] = [
     // DDDRAW : modes 8 bits palettisés, modes 15 bits annoncés en 16 bits 5-5-5 (OpenPTC : « unsupported bits per pixel »)
     (
         "DDDRAW.DLL",
-        "a53dd3771d325f0ad6ab3cafc05d495e47e68c87993e920fe1693cab55ee5461",
+        "0aaf2543aef4d4695df68bdba05ad91279b466a6ce626c670ddbb8b817c24133",
         &[
             "24b9598c3ec8b2aca10649d88b332c665f06d76ae1854ec9069c4ec1f670cdbd",
             "76e72561ce4a3c51bdf13f2f723550ff4b1da5de4a267be670246ffbb0310ca5",
             "f42cd62883939d453b41bee69ab3a54f4571a4ac192ebac7143b8a35decbf2aa",
+            "a53dd3771d325f0ad6ab3cafc05d495e47e68c87993e920fe1693cab55ee5461",
         ],
     ),
     // DKRNL32 : MulDiv comme Windows (erreur de division dans HX 2.23) ; exception rattrapée sans bloquer les fils (.43) ;
@@ -218,8 +224,8 @@ const HX_FORK_FILES: [(&str, &str, &[&str]); 19] = [
     // QUARTZ.DLL : graphe de filtres DirectShow pour la musique (MP3, WAV) ; HX n'en a pas, installée si elle manque
     (
         "QUARTZ.DLL",
-        "810db6def9c60fb279b2d03de9cc68c9d25f80efbec3d6c2846ba29106f7031b",
-        &[],
+        "6a0ead76525aba2622045b9f52589cd46bd9500f1bfa79d4fb1c7baddc23b4c8",
+        &["810db6def9c60fb279b2d03de9cc68c9d25f80efbec3d6c2846ba29106f7031b"],
     ),
     // WININET.DLL : HX n'en a pas (accès Internet absent : les fonctions répondent « non connecté ») ; installée si elle manque
     (
