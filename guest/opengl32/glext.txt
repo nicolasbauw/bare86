@@ -209,3 +209,15 @@ void glGetShaderSourceARB(GLhandleARB obj, GLsizei maxLength, GLsizei *length[ou
 void glBindAttribLocationARB(GLhandleARB programObj, GLuint index, const GLchar *name[inb:cstrlen(name) + 1]);
 void glGetActiveAttribARB(GLhandleARB programObj, GLuint index, GLsizei maxLength, GLsizei *length[out:1], GLint *size[out:1], GLenum *type[out:1], GLchar *name[out:maxLength]);
 GLint glGetAttribLocationARB(GLhandleARB programObj, const GLchar *name[inb:cstrlen(name) + 1]);
+
+# --- GL_ARB_texture_compression, cibles 3D (Optical, demos utilisant des textures volumiques compressees)
+void glCompressedTexImage3DARB(GLenum target, GLint level, GLenum internalformat, GLsizei width, GLsizei height, GLsizei depth, GLint border, GLsizei imageSize, const GLvoid *data[inb:imageSize]);
+void glCompressedTexSubImage3DARB(GLenum target, GLint level, GLint xoffset, GLint yoffset, GLint zoffset, GLsizei width, GLsizei height, GLsizei depth, GLenum format, GLsizei imageSize, const GLvoid *data[inb:imageSize]);
+alias glCompressedTexImage3D = glCompressedTexImage3DARB
+alias glCompressedTexSubImage3D = glCompressedTexSubImage3DARB
+void glCompressedTexImage1DARB(GLenum target, GLint level, GLenum internalformat, GLsizei width, GLint border, GLsizei imageSize, const GLvoid *data[inb:imageSize]);
+void glCompressedTexSubImage1DARB(GLenum target, GLint level, GLint xoffset, GLsizei width, GLenum format, GLsizei imageSize, const GLvoid *data[inb:imageSize]);
+alias glCompressedTexImage1D = glCompressedTexImage1DARB
+alias glCompressedTexSubImage1D = glCompressedTexSubImage1DARB
+void glGetCompressedTexImageARB(GLenum target, GLint level, GLvoid *img[out:0]);
+alias glGetCompressedTexImage = glGetCompressedTexImageARB

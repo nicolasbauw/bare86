@@ -1803,12 +1803,17 @@ pub mod opx {
     pub const glBindAttribLocationARB: u16 = 0x108D;
     pub const glGetActiveAttribARB: u16 = 0x108E;
     pub const glGetAttribLocationARB: u16 = 0x108F;
+    pub const glCompressedTexImage3DARB: u16 = 0x1090;
+    pub const glCompressedTexSubImage3DARB: u16 = 0x1091;
+    pub const glCompressedTexImage1DARB: u16 = 0x1092;
+    pub const glCompressedTexSubImage1DARB: u16 = 0x1093;
+    pub const glGetCompressedTexImageARB: u16 = 0x1094;
     pub const BASE: u16 = 0x1000;
-    pub const END: u16 = 0x1090;
+    pub const END: u16 = 0x1095;
 }
 
 /// Noms des fonctions d'extension, par numéro moins `opx::BASE` (traces).
-pub const EXT_NAMES: [&str; 144] = [
+pub const EXT_NAMES: [&str; 149] = [
     "glBlendColorEXT",
     "glBlendEquationEXT",
     "glBlendFuncSeparateEXT",
@@ -1953,6 +1958,11 @@ pub const EXT_NAMES: [&str; 144] = [
     "glBindAttribLocationARB",
     "glGetActiveAttribARB",
     "glGetAttribLocationARB",
+    "glCompressedTexImage3DARB",
+    "glCompressedTexSubImage3DARB",
+    "glCompressedTexImage1DARB",
+    "glCompressedTexSubImage1DARB",
+    "glGetCompressedTexImageARB",
 ];
 
 /// Fonctions d'extension de l'hôte (absentes : `None`, l'appel est ignoré).
@@ -2102,6 +2112,11 @@ pub struct ExtFns {
     pub glBindAttribLocationARB: Option<unsafe extern "C" fn(u32, u32, *const c_void)>,
     pub glGetActiveAttribARB: Option<unsafe extern "C" fn(u32, u32, i32, *const c_void, *const c_void, *const c_void, *const c_void)>,
     pub glGetAttribLocationARB: Option<unsafe extern "C" fn(u32, *const c_void) -> i32>,
+    pub glCompressedTexImage3DARB: Option<unsafe extern "C" fn(u32, i32, u32, i32, i32, i32, i32, i32, *const c_void)>,
+    pub glCompressedTexSubImage3DARB: Option<unsafe extern "C" fn(u32, i32, i32, i32, i32, i32, i32, i32, u32, i32, *const c_void)>,
+    pub glCompressedTexImage1DARB: Option<unsafe extern "C" fn(u32, i32, u32, i32, i32, i32, *const c_void)>,
+    pub glCompressedTexSubImage1DARB: Option<unsafe extern "C" fn(u32, i32, i32, i32, u32, i32, *const c_void)>,
+    pub glGetCompressedTexImageARB: Option<unsafe extern "C" fn(u32, i32, *const c_void)>,
 }
 
 /// Noms essayés chez l'hôte : le nom, puis sans suffixe de fabricant (cœur d'OpenGL).
@@ -2263,6 +2278,11 @@ impl ExtFns {
             s.glBindAttribLocationARB = f("glBindAttribLocationARB").map(|p| std::mem::transmute::<*const c_void, _>(p));
             s.glGetActiveAttribARB = f("glGetActiveAttribARB").map(|p| std::mem::transmute::<*const c_void, _>(p));
             s.glGetAttribLocationARB = f("glGetAttribLocationARB").map(|p| std::mem::transmute::<*const c_void, _>(p));
+            s.glCompressedTexImage3DARB = f("glCompressedTexImage3DARB").map(|p| std::mem::transmute::<*const c_void, _>(p));
+            s.glCompressedTexSubImage3DARB = f("glCompressedTexSubImage3DARB").map(|p| std::mem::transmute::<*const c_void, _>(p));
+            s.glCompressedTexImage1DARB = f("glCompressedTexImage1DARB").map(|p| std::mem::transmute::<*const c_void, _>(p));
+            s.glCompressedTexSubImage1DARB = f("glCompressedTexSubImage1DARB").map(|p| std::mem::transmute::<*const c_void, _>(p));
+            s.glGetCompressedTexImageARB = f("glGetCompressedTexImageARB").map(|p| std::mem::transmute::<*const c_void, _>(p));
         }
         s
     }
@@ -2413,6 +2433,11 @@ impl ExtFns {
                 x if x == opx::glBindAttribLocationARB => { let Some(fp) = self.glBindAttribLocationARB else { return Some(0) }; #[allow(unused_mut)] let mut k = 0usize; let p_programObj = w(k); k += 1; let p_index = w(k); k += 1; let name_v: Vec<u8> = if w(k) == u32::MAX { let (at, n) = (w(k + 1), w(k + 2) as usize); k += 3; let mut v = vec![0u8; n]; if at != 0 { read(at, &mut v); } v } else { let n = w(k) as usize; let v: Vec<u8> = a.iter().skip(k + 1).flat_map(|x| x.to_le_bytes()).take(n).collect(); k += 1 + n.div_ceil(4); v }; let _ = k; (fp)(p_programObj, p_index, if name_v.is_empty() { std::ptr::null() } else { name_v.as_ptr().cast::<c_void>() }); Some(0) }
                 x if x == opx::glGetActiveAttribARB => { let Some(fp) = self.glGetActiveAttribARB else { return Some(0) }; #[allow(unused_mut)] let mut k = 0usize; let p_programObj = w(k); k += 1; let p_index = w(k); k += 1; let p_maxLength = w(k) as i32; k += 1; let length_at = w(k); k += 1; let size_at = w(k); k += 1; let type_at = w(k); k += 1; let name_at = w(k); k += 1; let mut length_out = vec![0u8; ((1).max(0) as usize) * 4]; let mut size_out = vec![0u8; ((1).max(0) as usize) * 4]; let mut type_out = vec![0u8; ((1).max(0) as usize) * 4]; let mut name_out = vec![0u8; (((p_maxLength as i64)).max(0) as usize) * 1]; let _ = k; (fp)(p_programObj, p_index, p_maxLength, length_out.as_mut_ptr().cast::<c_void>().cast_const(), size_out.as_mut_ptr().cast::<c_void>().cast_const(), type_out.as_mut_ptr().cast::<c_void>().cast_const(), name_out.as_mut_ptr().cast::<c_void>().cast_const()); if length_at != 0 { write(length_at, &length_out); } if size_at != 0 { write(size_at, &size_out); } if type_at != 0 { write(type_at, &type_out); } if name_at != 0 { write(name_at, &name_out); } Some(0) }
                 x if x == opx::glGetAttribLocationARB => { let Some(fp) = self.glGetAttribLocationARB else { return Some(0) }; #[allow(unused_mut)] let mut k = 0usize; let p_programObj = w(k); k += 1; let name_v: Vec<u8> = if w(k) == u32::MAX { let (at, n) = (w(k + 1), w(k + 2) as usize); k += 3; let mut v = vec![0u8; n]; if at != 0 { read(at, &mut v); } v } else { let n = w(k) as usize; let v: Vec<u8> = a.iter().skip(k + 1).flat_map(|x| x.to_le_bytes()).take(n).collect(); k += 1 + n.div_ceil(4); v }; let _ = k; let r = (fp)(p_programObj, if name_v.is_empty() { std::ptr::null() } else { name_v.as_ptr().cast::<c_void>() }); Some(r as u32) }
+                x if x == opx::glCompressedTexImage3DARB => { let Some(fp) = self.glCompressedTexImage3DARB else { return Some(0) }; #[allow(unused_mut)] let mut k = 0usize; let p_target = w(k); k += 1; let p_level = w(k) as i32; k += 1; let p_internalformat = w(k); k += 1; let p_width = w(k) as i32; k += 1; let p_height = w(k) as i32; k += 1; let p_depth = w(k) as i32; k += 1; let p_border = w(k) as i32; k += 1; let p_imageSize = w(k) as i32; k += 1; let data_v: Vec<u8> = if w(k) == u32::MAX { let (at, n) = (w(k + 1), w(k + 2) as usize); k += 3; let mut v = vec![0u8; n]; if at != 0 { read(at, &mut v); } v } else { let n = w(k) as usize; let v: Vec<u8> = a.iter().skip(k + 1).flat_map(|x| x.to_le_bytes()).take(n).collect(); k += 1 + n.div_ceil(4); v }; let _ = k; (fp)(p_target, p_level, p_internalformat, p_width, p_height, p_depth, p_border, p_imageSize, if data_v.is_empty() { std::ptr::null() } else { data_v.as_ptr().cast::<c_void>() }); Some(0) }
+                x if x == opx::glCompressedTexSubImage3DARB => { let Some(fp) = self.glCompressedTexSubImage3DARB else { return Some(0) }; #[allow(unused_mut)] let mut k = 0usize; let p_target = w(k); k += 1; let p_level = w(k) as i32; k += 1; let p_xoffset = w(k) as i32; k += 1; let p_yoffset = w(k) as i32; k += 1; let p_zoffset = w(k) as i32; k += 1; let p_width = w(k) as i32; k += 1; let p_height = w(k) as i32; k += 1; let p_depth = w(k) as i32; k += 1; let p_format = w(k); k += 1; let p_imageSize = w(k) as i32; k += 1; let data_v: Vec<u8> = if w(k) == u32::MAX { let (at, n) = (w(k + 1), w(k + 2) as usize); k += 3; let mut v = vec![0u8; n]; if at != 0 { read(at, &mut v); } v } else { let n = w(k) as usize; let v: Vec<u8> = a.iter().skip(k + 1).flat_map(|x| x.to_le_bytes()).take(n).collect(); k += 1 + n.div_ceil(4); v }; let _ = k; (fp)(p_target, p_level, p_xoffset, p_yoffset, p_zoffset, p_width, p_height, p_depth, p_format, p_imageSize, if data_v.is_empty() { std::ptr::null() } else { data_v.as_ptr().cast::<c_void>() }); Some(0) }
+                x if x == opx::glCompressedTexImage1DARB => { let Some(fp) = self.glCompressedTexImage1DARB else { return Some(0) }; #[allow(unused_mut)] let mut k = 0usize; let p_target = w(k); k += 1; let p_level = w(k) as i32; k += 1; let p_internalformat = w(k); k += 1; let p_width = w(k) as i32; k += 1; let p_border = w(k) as i32; k += 1; let p_imageSize = w(k) as i32; k += 1; let data_v: Vec<u8> = if w(k) == u32::MAX { let (at, n) = (w(k + 1), w(k + 2) as usize); k += 3; let mut v = vec![0u8; n]; if at != 0 { read(at, &mut v); } v } else { let n = w(k) as usize; let v: Vec<u8> = a.iter().skip(k + 1).flat_map(|x| x.to_le_bytes()).take(n).collect(); k += 1 + n.div_ceil(4); v }; let _ = k; (fp)(p_target, p_level, p_internalformat, p_width, p_border, p_imageSize, if data_v.is_empty() { std::ptr::null() } else { data_v.as_ptr().cast::<c_void>() }); Some(0) }
+                x if x == opx::glCompressedTexSubImage1DARB => { let Some(fp) = self.glCompressedTexSubImage1DARB else { return Some(0) }; #[allow(unused_mut)] let mut k = 0usize; let p_target = w(k); k += 1; let p_level = w(k) as i32; k += 1; let p_xoffset = w(k) as i32; k += 1; let p_width = w(k) as i32; k += 1; let p_format = w(k); k += 1; let p_imageSize = w(k) as i32; k += 1; let data_v: Vec<u8> = if w(k) == u32::MAX { let (at, n) = (w(k + 1), w(k + 2) as usize); k += 3; let mut v = vec![0u8; n]; if at != 0 { read(at, &mut v); } v } else { let n = w(k) as usize; let v: Vec<u8> = a.iter().skip(k + 1).flat_map(|x| x.to_le_bytes()).take(n).collect(); k += 1 + n.div_ceil(4); v }; let _ = k; (fp)(p_target, p_level, p_xoffset, p_width, p_format, p_imageSize, if data_v.is_empty() { std::ptr::null() } else { data_v.as_ptr().cast::<c_void>() }); Some(0) }
+                x if x == opx::glGetCompressedTexImageARB => { let Some(fp) = self.glGetCompressedTexImageARB else { return Some(0) }; #[allow(unused_mut)] let mut k = 0usize; let p_target = w(k); k += 1; let p_level = w(k) as i32; k += 1; let img_at = w(k); k += 1; let mut img_out = vec![0u8; ((0).max(0) as usize) * 1]; let _ = k; (fp)(p_target, p_level, img_out.as_mut_ptr().cast::<c_void>().cast_const()); if img_at != 0 { write(img_at, &img_out); } Some(0) }
                 _ => None,
             }
         }

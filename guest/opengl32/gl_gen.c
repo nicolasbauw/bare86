@@ -804,6 +804,11 @@ GLAPI void glapi glPopName(void) { cmd(OP_glPopName, 0); }
 #define OP_glBindAttribLocationARB 0x108D
 #define OP_glGetActiveAttribARB 0x108E
 #define OP_glGetAttribLocationARB 0x108F
+#define OP_glCompressedTexImage3DARB 0x1090
+#define OP_glCompressedTexSubImage3DARB 0x1091
+#define OP_glCompressedTexImage1DARB 0x1092
+#define OP_glCompressedTexSubImage1DARB 0x1093
+#define OP_glGetCompressedTexImageARB 0x1094
 static void glapi glBlendColorEXT(GLclampf red, GLclampf green, GLclampf blue, GLclampf alpha) { u32 *p = cmd(OP_glBlendColorEXT, 4); u32 k = 0; (void)p; (void)k; p[k++] = fbits(red); p[k++] = fbits(green); p[k++] = fbits(blue); p[k++] = fbits(alpha); }
 static void glapi glBlendEquationEXT(GLenum mode) { u32 *p = cmd(OP_glBlendEquationEXT, 1); u32 k = 0; (void)p; (void)k; p[k++] = (u32)mode; }
 static void glapi glBlendFuncSeparateEXT(GLenum sfactorRGB, GLenum dfactorRGB, GLenum sfactorAlpha, GLenum dfactorAlpha) { u32 *p = cmd(OP_glBlendFuncSeparateEXT, 4); u32 k = 0; (void)p; (void)k; p[k++] = (u32)sfactorRGB; p[k++] = (u32)dfactorRGB; p[k++] = (u32)sfactorAlpha; p[k++] = (u32)dfactorAlpha; }
@@ -948,6 +953,11 @@ static void glapi glGetShaderSourceARB(GLhandleARB obj, GLsizei maxLength, GLsiz
 static void glapi glBindAttribLocationARB(GLhandleARB programObj, GLuint index, const GLchar *name) { u32 nb_name = name ? (u32)(cstrlen(name) + 1) * 1 : 0; u32 il_name = nb_name <= 1048576; u32 *p = cmd(OP_glBindAttribLocationARB, 2 + (il_name ? 1 + (nb_name + 3) / 4 : 3)); u32 k = 0; (void)p; (void)k; p[k++] = (u32)programObj; p[k++] = (u32)index; if (il_name) { p[k++] = nb_name; vcopy(p + k, name, nb_name); k += (nb_name + 3) / 4; } else { p[k++] = 0xFFFFFFFFu; p[k++] = (u32)name; p[k++] = nb_name; } if (!il_name) flush(); }
 static void glapi glGetActiveAttribARB(GLhandleARB programObj, GLuint index, GLsizei maxLength, GLsizei *length, GLint *size, GLenum *type, GLchar *name) { u32 *p = cmd(OP_glGetActiveAttribARB, 7); u32 k = 0; (void)p; (void)k; p[k++] = (u32)programObj; p[k++] = (u32)index; p[k++] = (u32)maxLength; p[k++] = (u32)length; p[k++] = (u32)size; p[k++] = (u32)type; p[k++] = (u32)name; flush(); }
 static GLint glapi glGetAttribLocationARB(GLhandleARB programObj, const GLchar *name) { u32 nb_name = name ? (u32)(cstrlen(name) + 1) * 1 : 0; u32 il_name = nb_name <= 1048576; u32 *p = cmd(OP_glGetAttribLocationARB, 1 + (il_name ? 1 + (nb_name + 3) / 4 : 3)); u32 k = 0; (void)p; (void)k; p[k++] = (u32)programObj; if (il_name) { p[k++] = nb_name; vcopy(p + k, name, nb_name); k += (nb_name + 3) / 4; } else { p[k++] = 0xFFFFFFFFu; p[k++] = (u32)name; p[k++] = nb_name; } return (GLint)flush(); }
+static void glapi glCompressedTexImage3DARB(GLenum target, GLint level, GLenum internalformat, GLsizei width, GLsizei height, GLsizei depth, GLint border, GLsizei imageSize, const GLvoid *data) { u32 nb_data = data ? (u32)(imageSize) * 1 : 0; u32 il_data = nb_data <= 1048576; u32 *p = cmd(OP_glCompressedTexImage3DARB, 8 + (il_data ? 1 + (nb_data + 3) / 4 : 3)); u32 k = 0; (void)p; (void)k; p[k++] = (u32)target; p[k++] = (u32)level; p[k++] = (u32)internalformat; p[k++] = (u32)width; p[k++] = (u32)height; p[k++] = (u32)depth; p[k++] = (u32)border; p[k++] = (u32)imageSize; if (il_data) { p[k++] = nb_data; vcopy(p + k, data, nb_data); k += (nb_data + 3) / 4; } else { p[k++] = 0xFFFFFFFFu; p[k++] = (u32)data; p[k++] = nb_data; } if (!il_data) flush(); }
+static void glapi glCompressedTexSubImage3DARB(GLenum target, GLint level, GLint xoffset, GLint yoffset, GLint zoffset, GLsizei width, GLsizei height, GLsizei depth, GLenum format, GLsizei imageSize, const GLvoid *data) { u32 nb_data = data ? (u32)(imageSize) * 1 : 0; u32 il_data = nb_data <= 1048576; u32 *p = cmd(OP_glCompressedTexSubImage3DARB, 10 + (il_data ? 1 + (nb_data + 3) / 4 : 3)); u32 k = 0; (void)p; (void)k; p[k++] = (u32)target; p[k++] = (u32)level; p[k++] = (u32)xoffset; p[k++] = (u32)yoffset; p[k++] = (u32)zoffset; p[k++] = (u32)width; p[k++] = (u32)height; p[k++] = (u32)depth; p[k++] = (u32)format; p[k++] = (u32)imageSize; if (il_data) { p[k++] = nb_data; vcopy(p + k, data, nb_data); k += (nb_data + 3) / 4; } else { p[k++] = 0xFFFFFFFFu; p[k++] = (u32)data; p[k++] = nb_data; } if (!il_data) flush(); }
+static void glapi glCompressedTexImage1DARB(GLenum target, GLint level, GLenum internalformat, GLsizei width, GLint border, GLsizei imageSize, const GLvoid *data) { u32 nb_data = data ? (u32)(imageSize) * 1 : 0; u32 il_data = nb_data <= 1048576; u32 *p = cmd(OP_glCompressedTexImage1DARB, 6 + (il_data ? 1 + (nb_data + 3) / 4 : 3)); u32 k = 0; (void)p; (void)k; p[k++] = (u32)target; p[k++] = (u32)level; p[k++] = (u32)internalformat; p[k++] = (u32)width; p[k++] = (u32)border; p[k++] = (u32)imageSize; if (il_data) { p[k++] = nb_data; vcopy(p + k, data, nb_data); k += (nb_data + 3) / 4; } else { p[k++] = 0xFFFFFFFFu; p[k++] = (u32)data; p[k++] = nb_data; } if (!il_data) flush(); }
+static void glapi glCompressedTexSubImage1DARB(GLenum target, GLint level, GLint xoffset, GLsizei width, GLenum format, GLsizei imageSize, const GLvoid *data) { u32 nb_data = data ? (u32)(imageSize) * 1 : 0; u32 il_data = nb_data <= 1048576; u32 *p = cmd(OP_glCompressedTexSubImage1DARB, 6 + (il_data ? 1 + (nb_data + 3) / 4 : 3)); u32 k = 0; (void)p; (void)k; p[k++] = (u32)target; p[k++] = (u32)level; p[k++] = (u32)xoffset; p[k++] = (u32)width; p[k++] = (u32)format; p[k++] = (u32)imageSize; if (il_data) { p[k++] = nb_data; vcopy(p + k, data, nb_data); k += (nb_data + 3) / 4; } else { p[k++] = 0xFFFFFFFFu; p[k++] = (u32)data; p[k++] = nb_data; } if (!il_data) flush(); }
+static void glapi glGetCompressedTexImageARB(GLenum target, GLint level, GLvoid *img) { u32 *p = cmd(OP_glGetCompressedTexImageARB, 3); u32 k = 0; (void)p; (void)k; p[k++] = (u32)target; p[k++] = (u32)level; p[k++] = (u32)img; flush(); }
 static const struct { const char *name; void *fn; } ext_procs[] = {
     {"glBlendColorEXT", (void *)glBlendColorEXT},
     {"glBlendEquationEXT", (void *)glBlendEquationEXT},
@@ -1093,6 +1103,11 @@ static const struct { const char *name; void *fn; } ext_procs[] = {
     {"glBindAttribLocationARB", (void *)glBindAttribLocationARB},
     {"glGetActiveAttribARB", (void *)glGetActiveAttribARB},
     {"glGetAttribLocationARB", (void *)glGetAttribLocationARB},
+    {"glCompressedTexImage3DARB", (void *)glCompressedTexImage3DARB},
+    {"glCompressedTexSubImage3DARB", (void *)glCompressedTexSubImage3DARB},
+    {"glCompressedTexImage1DARB", (void *)glCompressedTexImage1DARB},
+    {"glCompressedTexSubImage1DARB", (void *)glCompressedTexSubImage1DARB},
+    {"glGetCompressedTexImageARB", (void *)glGetCompressedTexImageARB},
     {"glBlendColor", (void *)glBlendColorEXT},
     {"glBlendEquation", (void *)glBlendEquationEXT},
     {"glBlendFuncSeparate", (void *)glBlendFuncSeparateEXT},
@@ -1131,4 +1146,9 @@ static const struct { const char *name; void *fn; } ext_procs[] = {
     {"glGetFramebufferAttachmentParameteriv", (void *)glGetFramebufferAttachmentParameterivEXT},
     {"glGenerateMipmap", (void *)glGenerateMipmapEXT},
     {"glBlitFramebuffer", (void *)glBlitFramebufferEXT},
+    {"glCompressedTexImage3D", (void *)glCompressedTexImage3DARB},
+    {"glCompressedTexSubImage3D", (void *)glCompressedTexSubImage3DARB},
+    {"glCompressedTexImage1D", (void *)glCompressedTexImage1DARB},
+    {"glCompressedTexSubImage1D", (void *)glCompressedTexSubImage1DARB},
+    {"glGetCompressedTexImage", (void *)glGetCompressedTexImageARB},
 };
