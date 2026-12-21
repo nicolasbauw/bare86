@@ -207,7 +207,6 @@
 # --- CD 54 (2026-12-06) ---
 ~ pcteam_cd54_norvegia99_demo_bevegels.zip__bevew.exe | variante fenêtrée de beve.exe (bevegels, 62 scènes) : résultat de beve.exe suffisant
 ! pcteam_cd54/norvegia99/demo/discoteque.zip | Win32 « Steinkul 3D » (ddraw + MIDAS, mode 320x240x32) : deux échecs distincts (2026-12-21, HX .58). (1) --ddraw hx : DirectDraw::QueryInterface(IID_IDirect3D2 = 6AAE1EC1-662A-11D0-889D-00AA00BBB76A) rend E_NOINTERFACE, donc la boîte « The request reported an unknown error. » : le DDRAW de HX n'a pas d'IDirect3D2, ni Direct3D (échec normal). (2) relais wine9x par défaut : exception C0000005 dans wined3d.dll+9CBD3 = _wined3d_surface_blt, « mov eax,[ebx+6Ch] » avec ebx = F0000060 (pointeur de surface source invalide, lu au début du chemin Blt) ; piste : la démo fait un Blt dont la source n'est pas une surface (ou une surface d'une autre interface DirectDraw) et ddraw de wine9x la traite sans la valider ; non instruit plus avant (journal d'appels DirectDraw à écrire côté wine9x)
-! pcteam_cd54/norvegia99/demo/n_brain.zip | Win32 (offbrain.exe) : depuis le correctif GetMessageA (fork HX, 2026-12-07) l'effet tourne mais reste sur une seule scène (horloge figée à 12:07:15) ; minuterie ? (avant : boîte DialogBoxParamA puis plantage à l'adresse 0)
 
 # --- CD 55 (2026-12-06) ---
 - pcteam_cd55/sunr99d_final.zip   # Sunray 99 : magazine disque (pages, articles, F7 recherche), pas une démo ; ajouté à tort par la passe de complétude
@@ -224,7 +223,7 @@
 
 # --- CD 58 (2026-12-06) ---
 ! pcteam_cd58/birdie2000/demo/Risa.zip | archive tronquée (7z : « Open Errors », seuls Bass.dll et bg.tga ressortent, pas d'exécutable) : inutilisable (2026-12-06)
-! pcteam_cd58/escape2k/breeze.zip | PMODE/W + MIDAS + VESA : les deux barres de chargement, puis « Precalculations » se fige après 1 caractère (240 s, avec ou sans --mips) ; cause non trouvée (2026-12-06)
+! pcteam_cd58/escape2k/breeze.zip | PMODE/W + MIDAS + VESA (exe de 8,4 Mo, module intégré) : a changé depuis le 2026-12-06 : plus de gel sur « Precalculations », la démo s'arrête au bout de 9 s sur « MIDAS Error: Invalid instrument in module » (erreur 16 ; avec GUS comme sans) ; le chargeur de PMODE/W lit l'exe par blocs de 4 Ko (1342 lectures INT 21h/3Fh, toutes complètes) puis plus aucun appel fichier tracé : le module est donc dans l'image chargée en mémoire ; piste : image corrompue ou incomplète en mémoire étendue (taille de l'exe > 5,5 Mo lus ?) ou contrôle MIDAS sur des instruments trop grands ; non instruit (2026-12-21)
 ~ pcteam_cd58_Thegathering2k_in64_scratch2.zip__mouse.exe | exécutable annexe de scratch2
 ~ pcteam_cd58_escape2k_matura97.zip__m2.exe | exécutable annexe de matura97
 
