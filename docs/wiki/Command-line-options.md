@@ -9,6 +9,7 @@ The same options, grouped by tab of the window interface and with the values the
 | `--config FILE` | Configuration file to read instead of `./bare86.conf` or `~/.config/bare86/bare86.conf`, see [Configuration file](Configuration-and-profiles#configuration-file) |
 | `--no-profile` | Ignore the profile of a known program, see [Program profiles](Configuration-and-profiles#program-profiles) |
 | `--mount DIR` | Host directory mounted as C: (default: the program's directory, or the current directory for the shell) |
+| `--mount-parent` | Mount the parent of the program's directory as C:, for a program in `bin/` whose data are in `../data` (the program still starts in its own folder). Has no effect with `--mount`. |
 | `--fda IMG`, `--fdb IMG` | Floppy image for A: or B:. Repeat `--fda` for a set of floppies, swapped with Ctrl+Alt+D or the menu |
 | `--hda IMG` | Hard disk image for C: (written in place: work on a copy) |
 | `--cdrom IMG` | CD image (`.iso`, or `.cue` with its `.bin` files and audio tracks), see [CD-ROM](CD-ROM) |

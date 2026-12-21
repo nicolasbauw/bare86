@@ -86,6 +86,8 @@ usage: bare86 [options] [program [arguments…]]
   --mount DIR               host directory mounted as C: (default: the
                             program's directory, or the current directory for
                             the shell)
+  --mount-parent            mount the parent of the program's directory as C:
+                            (a program in bin/ whose data are in ../data)
   --fda IMG                 floppy image for drive A: (also --fdb for B:);
                             repeat --fda for a set of floppies, swapped with
                             Ctrl+Alt+D
@@ -278,6 +280,7 @@ fn main() -> ExitCode {
     let mut program = None;
     let mut mem_given = false;
     let mut mount: Option<std::path::PathBuf> = None;
+    let mut mount_parent = false;
     let mut tail = Vec::new();
     // Arguments du programme, un à un (traduction des chemins Linux).
     let mut program_args: Vec<String> = Vec::new();
@@ -633,6 +636,7 @@ fn main() -> ExitCode {
             }
             "--back-to" => back_to = args.next(),
             "--launch-note" => launch_note = args.next(),
+            "--mount-parent" => mount_parent = true,
             "--mount" => match args.next() {
                 Some(d) => mount = Some(d.into()),
                 None => {
@@ -741,7 +745,7 @@ fn main() -> ExitCode {
     // Arguments à traduire : ceux de la ligne de commande seulement.
     let program_args = if host_paths { Some(program_args) } else { None };
     let video = video.map(|path| video::Settings { path, profile: video_profile, fps: video_fps, smooth: video_smooth, hardware: video_hardware });
-    let opts = RunOptions { cfg, program, mount, tail, program_args, debug, screen, shot, video, font, stats, boot, dpmi, shot_every };
+    let opts = RunOptions { cfg, program, mount, mount_parent, tail, program_args, debug, screen, shot, video, font, stats, boot, dpmi, shot_every };
     let menu = menu::State {
         floppy: opts.cfg.disks[0].first().cloned(),
         floppies: opts.cfg.disks[0].clone(),
@@ -843,6 +847,8 @@ struct RunOptions {
     cfg: Config,
     program: Option<String>,
     mount: Option<std::path::PathBuf>,
+    /// `--mount-parent` : C: est le dossier parent de celui du programme (sans effet avec `--mount`).
+    mount_parent: bool,
     tail: Vec<u8>,
     /// Programme lancé depuis Linux (binfmt) : ses arguments, dont les
     /// chemins sous le lecteur C: sont traduits (`binfmt::dos_argument`).
@@ -887,7 +893,16 @@ fn launch(o: &RunOptions, host: Host) -> Result<u8, String> {
             let path = std::path::Path::new(path);
             let root = match &o.mount {
                 Some(m) => m.clone(),
-                None => path.parent().map(|p| if p.as_os_str().is_empty() { ".".into() } else { p.to_path_buf() }).unwrap_or(".".into()),
+                None => {
+                    let dir: std::path::PathBuf = path.parent().map(|p| if p.as_os_str().is_empty() { ".".into() } else { p.to_path_buf() }).unwrap_or(".".into());
+                    if o.mount_parent {
+                        // Le programme est dans bin/ et lit ../data : C: est le dossier au-dessus (le chemin est
+                        // canonicalisé avant la comparaison, voir `dos_path_of`).
+                        std::fs::canonicalize(&dir).ok().and_then(|d| d.parent().map(|p| p.to_path_buf())).unwrap_or(dir)
+                    } else {
+                        dir
+                    }
+                }
             };
             pc.mount(2, root);
             let dos = pc.dos_path_of(path).ok_or_else(|| format!("{}: not found under drive C:", path.display()))?;

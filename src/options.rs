@@ -128,6 +128,7 @@ pub const OPTIONS: &[Opt] = &[
     // — Media —
     opt("--launch-dir", Path(Dir), Tab::Media, Live, "current directory", "Folder the Launch tab lists: games, zipped demos, programs", "~/demos"),
     opt("--mount", Path(Dir), Tab::Media, Restart, "program's directory", "Host directory mounted as C:", "dir"),
+    opt("--mount-parent", Flag, Tab::Media, Restart, "off", "Mount the program's parent as C: (exe in bin/, data in ../data)", ""),
     opt("--fda", Path(File), Tab::Media, Live, "none", "Floppy image(s) for A: (several: swap with Ctrl+Alt+D)", "a.img").repeat(),
     opt("--fdb", Path(File), Tab::Media, Restart, "none", "Floppy image for B:", "b.img"),
     opt("--hda", Path(File), Tab::Media, Restart, "none", "Hard disk image for C:", "c.img"),

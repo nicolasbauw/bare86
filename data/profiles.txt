@@ -234,6 +234,7 @@
 8642 68b95ab331f2b48c --mips 450 --gus # chess32k.exe — chess32k.zip (Mekka symposium 2000, PC Team 59)
 106455 345684c59dd0a279 --mips 450 --gus # chi_sb&g.exe — chimera.zip (kindergarden00, sceneorg_cd61)
 1788047 d708f05be7fbc43d --mips 600 --dpmi # chilloutq.exe — tg01_pcdemo_chillout2001invite20_chilloutcompocrew.zip (theGathering2001, PC Team 69)
+475136 80caac69b4104441 --mips 250 --mount-parent # china.exe — china.zip (dialogos99, sceneorg_cd51) ; exe in bin/, data in ../data and ../plugins
 3441497 a82bcd389e35a930 --mips 100 --gus # CHN88.EXE — CHAN88 (IO97, PC Team 28)
 163840 af04fb6a55336cd8 --mips 450 # chrome.exe — dmg_chrome.zip (Party2000, PC Team 65)
 65599 66692fd817a5143c --mips 100 --gus # CHRONIC2.EXE — CHRONIC2 (PIMP, PC Team 26)
@@ -662,6 +663,8 @@
 100352 00e5798f342a0488 --mips 250 # helium.exe — 3ssheliumfinal.zip (ICING99, PC Team 48)
 81989 8e4bc0f9c8849c43 --mips 450 --dpmi # hello world.exe — hwpf.zip (COVEN2000, PC Team 56)
 46592 8c0b2dafa1547bf9 --mips 450 # hello.exe — kaleido-hello.zip (takeover00, sceneorg_cd61)
+404992 77a6ad31af52afec --mips 250 --mount-parent # Herbst 77 - Patched in 2024.exe — herbst77-patched.zip (evoke99, sceneorg_cd51) ; exe in bin/, data in ../data
+404992 78833564911281f8 --mips 250 --mount-parent # Herbst 77.exe — herbst77.zip (evoke99, sceneorg_cd51) ; exe in bin/, data in ../data
 162087 2e99b3a45228a4a8 --mips 170 --gus --also-sb # heresy.exe — demo.zip (ms98, PC Team 36)
 109319 15745a8907b3b1c6 --mips 250 --dpmi # hifi.exe — hifi8032.zip (dialogos99, sceneorg_cd51)
 54698 ca4c3bd04e51309e --mips 450 --gus # hlt.exe — hlt.zip (fiasko00, sceneorg_cd61)
