@@ -200,7 +200,7 @@
 ! pcteam_cd24/JUHLA4/AAMUPANO | gag en mode texte (« Mikä vittu tää on? Mä haluun pois! ») qui s'arrête après 2 écrans ; des LBM sont fournis mais jamais affichés (2026-12-06)
 
 # --- CD 53 (2026-12-06) : Dreamhack 99, démos Win32 restées défauts connus ---
-! pcteam_cd53/dreamhack99/demo/accel/plastorama2000.zip | Win32 accélérée : écran noir avec curseur, une seule image (2026-12-06)
+! pcteam_cd53/dreamhack99/demo/accel/plastorama2000.zip | cause trouvée (2026-12-22) : bogue de la démo (Stream.Read dans l'adresse d'une case de tableau au lieu du tableau, déborde sur le tas) + écart de HX (ReadFile sur une page désengagée tue le processus au lieu de renvoyer ERROR_NOACCESS) ; correctif dans le master LOCAL de HX (ReadFile/WriteFile sondent les pages, README 81), non publié : la démo tourne alors 90 s (scènes de la sphère) ; à rejouer après la release suivante de HX
 ! pcteam_cd53/dreamhack99/demo/no-accel/smokesom.zip | Win32 : l'assertion « bl\xe5.jpg » est réglée (profil prep rename vers les octets CP1252, extraction hors disque NTFS : survey.py --work), puis écran noir avec curseur (DirectDraw, sans surface) ; cause non trouvée (2026-12-06)
 ! pcteam_cd53/dreamhack99/demo/no-accel/solids.zip | HX .58 : démarre (la réserve de pile de 64 Ko avec un commit de 512 Mo est corrigée) ; avec la touche a (plein écran) 15 scènes avec musique ; écran noir et silence vers 72 s, à la fin de 1.XM (BASS_Free ?), non instruit (2026-12-21)
 
@@ -212,12 +212,11 @@
 - pcteam_cd55/sunr99d_final.zip   # Sunray 99 : magazine disque (pages, articles, F7 recherche), pas une démo ; ajouté à tort par la passe de complétude
 
 # --- CD 56 (2026-12-06) ---
-! pcteam_cd56/ELEVATOR2000/demo/p.zip | Win32 (fsound.dll, un module IT) : faute de page (CR2=00126000) dans un REP STOSD du programme juste après le démarrage ; cause non trouvée (2026-12-06)
+! pcteam_cd56/ELEVATOR2000/demo/p.zip | deux causes trouvées (2026-12-22) : (1) faute de page au démarrage : réserve de pile de 1 000 000 octets non alignée sur une page, le bloc de contrôle du fil tombait sur une page non engagée (DPMILD32 arrondit à 64 Ko, README 79) ; (2) DDERR_INVALIDPARAMS : GL4_01 crée plusieurs périphériques Direct3D sur un même DirectDraw, que wine9x refusait (corrigé : wine9x commit fe752c2, périphériques partageant le wined3d). Les deux correctifs sont dans les dépôts locaux, non publiés ; la démo enchaîne alors ses scènes ; bandes noires à droite et en bas (image limitée à 560x420, origine non établie) ; à rejouer après publication
 
 # --- CD 57 (2026-12-06) : le balayage d'origine datait d'avant les correctifs HX ; relancé, 3 démos réglées (yearn, cn-der, therune) ; if réglée le 2026-12-12 (IOCTL 4400h : AX = DX, menu de modes visible, touche « e ») ---
 ! pcteam_cd57/Trax2K/intro64/romeo.zip | intro très courte (13 s, 2 scènes : « WITHIN ME ») : complète ; menu son 0 (2026-12-06)
 ! pcteam_cd57/ambiance2K/demo/straight.zip | démo courte (clock.exe, 8 MHz, lignes vectorielles) : 4 scènes, complète (2026-12-06)
-! pcteam_cd57/Trax2K/demos/kml_strb.zip | PMODE/W : écran noir, « open-fail » d'un nom vide, tourne jusqu'à la limite ; touches sans effet ; cause non trouvée (2026-12-06)
 ! pcteam_cd57/demobit2K/demos/level2.zip | l2window.exe (OpenGL) : rouverte le 2026-12-12, « réglée » à tort le 2026-12-06 : seulement le titre (17 s, 6 captures) puis « 3DS Loader: error: This is not a valid 3D Studio r4 mesh » et C0000005 à l2window+1087F ; SCENE.3DS est valide (version 3) ; la démo ouvre le fichier, fait IOCTL 4400h ×2 et INT 21h 71A6h (rendu correct, taille comprise) puis le referme SANS le lire : piste CreateFileMapping/MapViewOfFile de DKRNL32 (à tracer avec une DKRNL32 de débogage)
 ~ pcteam_cd57_demobit2K_in64_pbpt.zip__pbpt_pv.exe | exécutable Win32 vu comme DOS (« needs windows ») : variante du pbpt principal, dont le résultat suffit
 
@@ -309,8 +308,8 @@
 ~ sceneorg_cd51_flash99_demo_tf99-de1.zip | même démo que dlb_mixx (Monamixxx, Delabu Alama, Flash 99) : MONAMIX.EXE et MONAMIX.XM identiques à l'octet près (2026-12-20)
 ~ sceneorg_cd51_summerencounter99_demo_moralhardcandy.zip | même démo que moral_ha (« moral hard candy » by blasphemy, 1re à Summer Encounter 99) : candy.exe identique à l'octet près (constaté par l'utilisateur, vérifié par empreinte, 2026-12-20)
 ~ sceneorg_cd51_bizarre99_demo_randomruk2.zip | même exécutable que randomruk (setup.exe identique à l'octet près ; seuls les entry.txt diffèrent) (2026-12-20)
-! sceneorg_cd51/dialogos99/demo/china.zip | HX .58 : (1) côté Bare86, l'archive range l'exe dans bin/ et les données dans ../data et ../plugins, que Bare86 ne monte pas (avec --mount .. depuis bin/ on les trouve) ; (2) ensuite violation d'accès à adresse variable après le dessin de la photo du dialogue (piste : StretchBlt d'un bitmap 8 bits à palette vers l'écran 16 bits) ; non instruit (2026-12-21)
-! sceneorg_cd51/evoke99/demo/herbst77.zip | même cas que china (moteur Kolor : bin/ + ../data, puis violation d'accès) ; herbst77-patched identique ; non instruit (2026-12-21)
+! sceneorg_cd51/dialogos99/demo/china.zip | profil --mount-parent ; la violation d'accès venait de quatre bogues de DGDI32 (README 78) et le gel sur scrollpic.dll d'un changement de fil DKRNL32 sur un ESP qui n'est pas une pile (le plugin mono.dll utilise ESP comme registre, README 80) : corrigés dans le master LOCAL de HX, non publiés ; la démo tourne alors 120 s (15 scènes) ; son et fin non vérifiés ; à rejouer après la release suivante de HX (2026-12-22)
+! sceneorg_cd51/evoke99/demo/herbst77.zip | profil --mount-parent ; corrigé dans le master LOCAL de HX (DGDI32 README 78 ; WM_NCDESTROY et DestroyCursor README 80) : la démo joue et se termine proprement (mode GDI 320x240x32 ; un seul Entrée suffit pour lancer) ; mode DirectX et herbst77-patched non vérifiés ; à rejouer après la release suivante de HX (2026-12-22)
 ! sceneorg_cd51/bizarre99/demo/randomruk.zip | setup.exe est l'amorce du kit d'installation Visual Basic 6 (« Copying Files, please stand by »), sans issue sous HX ; il faudrait Setup1.exe, MSVBVM60, MSCOMCTL.OCX et l'enregistrement COM pour lancer rukker.exe (VB6) ; non instruit
 # CD 51, hors sujet (java, Amiga), archives et dossiers de balayage supprimés le 2026-12-20 pour ne plus se poser la question :
 - sceneorg_cd51/convention99/demo/spb-madhatte1.lha   # Amiga (MadHatter, Spaceballs) : MadHatter.exe est un exécutable AmigaOS
