@@ -29,7 +29,7 @@ use std::path::PathBuf;
 
 use crate::backend::Result;
 use crate::bios;
-use crate::hle::{AX, BX, CF, CX, DI, DS, DX, ES, Flow, Regs, SI, SP, SS, lin, set_ret_flag};
+use crate::hle::{AX, BP, BX, CF, CX, DI, DS, DX, ES, Flow, Regs, SI, SP, SS, lin, set_ret_flag};
 use crate::host::Host;
 use crate::interp::Cpu;
 use crate::mem::GuestMem;
@@ -37,6 +37,16 @@ use crate::mem::GuestMem;
 use fs::{Device, Drives, Target};
 use handles::{Kind, Sft};
 use process::{Process, PspInit, psp, psp_addr};
+
+/// Appelant d'AH=55h, repris à la fin du PSP créé.
+struct ChildFrame {
+    ss: u16,
+    sp: u16,
+    flags: u16,
+    regs: [u16; 7],
+    ds: u16,
+    es: u16,
+}
 
 pub use shell::Action;
 
@@ -154,9 +164,11 @@ pub struct Dos {
     strategy: u16,
     /// Code de retour du dernier programme terminé (AH=4Dh) : type << 8 | code.
     last_return: u16,
-    /// PSP créés par AH=55h : cadre d'IRET de l'appelant (SS, SP, drapeaux), où revient la fin du
-    /// programme (DOS restaure la pile de l'appelant, que le fils ait ou non changé de pile).
-    child_frames: std::collections::HashMap<u16, (u16, u16, u16)>,
+    /// PSP créés par AH=55h : cadre d'IRET de l'appelant (SS, SP, drapeaux) et ses registres
+    /// (AX, BX, CX, DX, SI, DI, BP, DS, ES), où revient la fin du programme : DOS reprend la pile
+    /// de l'appelant, que le fils ait ou non changé de pile, et y dépile les registres qu'il y
+    /// avait sauvés à l'entrée de cet appel.
+    child_frames: std::collections::HashMap<u16, ChildFrame>,
     last_error: u16,
     break_flag: bool,
     verify: bool,
@@ -554,10 +566,18 @@ impl Dos {
             self.dta = (parent, 0x80);
             // Le cadre d'IRET de l'appelant d'AH=55h reprend à l'adresse de fin (sa pile est
             // rétablie ; à défaut, celle de l'appel courant).
-            if let Some((ss, sp, flags)) = self.child_frames.remove(&child) {
-                cpu.set_sreg(SS, ss);
-                cpu.set_w(SP, sp);
-                mem.write_u16(lin(ss, sp) + 4, flags);
+            // Registres compris : le chargeur lié de kml_strb (Traxparty 2000) reprend à
+            // l'adresse de fin sans recharger DS et lit la suite de son fichier avec un handle
+            // pris dans DS.
+            if let Some(f) = self.child_frames.remove(&child) {
+                cpu.set_sreg(SS, f.ss);
+                cpu.set_w(SP, f.sp);
+                mem.write_u16(lin(f.ss, f.sp) + 4, f.flags);
+                for (r, v) in [AX, BX, CX, DX, SI, DI, BP].into_iter().zip(f.regs) {
+                    cpu.set_w(r, v);
+                }
+                cpu.set_sreg(DS, f.ds);
+                cpu.set_sreg(ES, f.es);
             }
             let frame = lin(cpu.sreg(SS), cpu.w(SP));
             mem.write(frame, &v[..4]);
@@ -1474,7 +1494,9 @@ impl Dos {
                 };
                 process::build_psp(mem, dx, &init);
                 let frame = lin(cpu.sreg(SS), cpu.w(SP));
-                self.child_frames.insert(dx, (cpu.sreg(SS), cpu.w(SP), mem.read_u16(frame + 4)));
+                let regs = [AX, BX, CX, DX, SI, DI, BP].map(|r| cpu.w(r));
+                let frame = ChildFrame { ss: cpu.sreg(SS), sp: cpu.w(SP), flags: mem.read_u16(frame + 4), regs, ds: cpu.sreg(DS), es: cpu.sreg(ES) };
+                self.child_frames.insert(dx, frame);
                 self.current_psp = dx;
                 Out::Keep
             }
