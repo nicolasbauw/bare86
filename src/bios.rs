@@ -125,9 +125,9 @@ const VBE_PM_LEN: u16 = 0x8A;
 
 /// Modes VBE : numéro, largeur, hauteur, bits par point. Numéros de VBE 1.2
 /// jusqu'à 11Bh ; au-delà, numéros propres (VBE 2.0 : les programmes
-/// parcourent la liste et lisent les caractéristiques de chaque mode) : 32 bits
+/// parcourent la liste et lisent les caractéristiques de chaque mode ; 215h, en dur dans une démo) : 32 bits
 /// (OpenGL logiciel et SDL sous HX), 512×384 (`sw_mode 2` de Quake 2 ; 24 bits : Mind Stammer), 320×240 et 320×200.
-const VBE_MODE_LIST: [(u16, usize, usize, usize); 51] = [
+const VBE_MODE_LIST: [(u16, usize, usize, usize); 52] = [
     // Ordre : les modes courants d'abord. Certains programmes ne lisent que les 24 premiers de la liste (« Past » ne voit sinon pas le 512×256).
     (0x100, 640, 400, 8),
     (0x101, 640, 480, 8),
@@ -180,7 +180,23 @@ const VBE_MODE_LIST: [(u16, usize, usize, usize); 51] = [
     (0x164, 320, 240, 8),
     (0x1F8, 320, 240, 8),
     (0x12F, 512, 384, 24),
+    // Numéro en dur au-delà de 1FFh, absent de la liste de 4F00h (`vbe_listed`) : Abort 99 « mc » (COUNTUP.EXE) demande
+    // 215h sans lire la liste et dessine en 24 bits.
+    (0x215, 320, 240, 24),
 ];
+
+/// Numéro de mode d'un appel 4F01h/4F02h : les 9 bits bas (VBE 1.2), sauf si le numéro sans les
+/// bits 14 (LFB), 15 (mémoire conservée) et 11 (CRTC de VBE 3.0) est dans la liste (215h).
+fn vbe_number(mode: u16) -> u16 {
+    let full = mode & 0x37FF;
+    if VBE_MODE_LIST.iter().any(|m| m.0 == full) { full } else { mode & 0x1FF }
+}
+
+/// Mode donné dans la liste de 4F00h : les numéros au-delà de 1FFh (215h) ne répondent qu'à 4F01h/4F02h, pour que la liste
+/// lue par les programmes (et par HX : `EnumDisplaySettings`, DirectDraw) reste la même.
+fn vbe_listed(mode: u16) -> bool {
+    mode < 0x200
+}
 
 /// Mode VBE de la liste.
 struct VbeMode {
@@ -265,10 +281,10 @@ pub fn install_rom(mem: &GuestMem) {
     let f8: Vec<u8> = crate::font::BUILTIN.chunks(16).flat_map(|g| (0..8).map(move |r| g[2 * r] | g[2 * r + 1])).collect();
     mem.write(ROM.start + usize::from(FONT_8X8), &f8);
     let modes = ROM.start + usize::from(VBE_MODES);
-    for (i, m) in VBE_MODE_LIST.iter().enumerate() {
-        mem.write_u16(modes + 2 * i, m.0);
+    let listed: Vec<u16> = VBE_MODE_LIST.iter().filter(|m| vbe_listed(m.0)).map(|m| m.0).chain([0xFFFF]).collect();
+    for (i, m) in listed.iter().enumerate() {
+        mem.write_u16(modes + 2 * i, *m);
     }
-    mem.write_u16(modes + 2 * VBE_MODE_LIST.len(), 0xFFFF);
     let set = |n: u16, off: u16| {
         mem.write_u16(usize::from(n) * 4, off);
         mem.write_u16(usize::from(n) * 4 + 2, ROM_SEG);
@@ -346,7 +362,7 @@ impl Bios {
         install_rom(mem);
         if self.no_vbe32 {
             let modes = ROM.start + usize::from(VBE_MODES);
-            let kept: Vec<u16> = VBE_MODE_LIST.iter().filter(|m| m.3 != 32).map(|m| m.0).chain([0xFFFF]).collect();
+            let kept: Vec<u16> = VBE_MODE_LIST.iter().filter(|m| m.3 != 32 && vbe_listed(m.0)).map(|m| m.0).chain([0xFFFF]).collect();
             for (i, m) in kept.iter().enumerate() {
                 mem.write_u16(modes + 2 * i, *m);
             }
@@ -836,7 +852,7 @@ impl Bios {
                 }
                 true
             }
-            0x01 => match vbe_mode(cpu.w(CX) & 0x1FF, self.truecolor32, self.no_vbe32) {
+            0x01 => match vbe_mode(vbe_number(cpu.w(CX)), self.truecolor32, self.no_vbe32) {
                 Some(m) => {
                     write_mode_info(mem, es_di, &m, self.vbe2, self.vbe3);
                     true
@@ -846,12 +862,13 @@ impl Bios {
             0x02 => {
                 let bx = cpu.w(BX);
                 let keep = bx & 0x8000 != 0;
-                if bx & 0x1FF < 0x100 {
+                let number = vbe_number(bx);
+                if number < 0x100 {
                     let _ = self.set_mode(mem, (bx as u8 & 0x7F) | if keep { 0x80 } else { 0 });
                     true
                 } else if bx & 0x4000 != 0 && !self.vbe2 {
                     false
-                } else if let Some(m) = vbe_mode(bx & 0x1FF, self.truecolor32, self.no_vbe32) {
+                } else if let Some(m) = vbe_mode(number, self.truecolor32, self.no_vbe32) {
                     let _ = self.set_mode(mem, 0x13 | 0x80);
                     let v = crate::vga::Vbe {
                         mode: m.mode,
@@ -1613,5 +1630,19 @@ mod truecolor_tests {
         assert_eq!(vbe_mode(0x10E, true, false).unwrap().bpp, 16);
         assert_eq!(vbe_mode(0x120, true, false).unwrap().bpp, 32);
         assert!(vbe_mode(0x121, false, true).is_none());
+    }
+
+    /// 215h (Abort 99 « mc ») : reconnu avec ou sans le bit LFB, absent de la liste ; les autres numéros gardent leurs 9 bits bas.
+    #[test]
+    fn mode_215_answered_but_not_listed() {
+        use super::{vbe_listed, vbe_number};
+        assert_eq!(vbe_number(0x215), 0x215);
+        assert_eq!(vbe_number(0xC215), 0x215);
+        assert_eq!(vbe_mode(vbe_number(0x4215), false, false).unwrap().bpp, 24);
+        assert!(!vbe_listed(0x215));
+        assert_eq!(vbe_number(0x4101), 0x101);
+        assert_eq!(vbe_number(0x0901), 0x101);
+        assert_eq!(vbe_number(0x8013), 0x013);
+        assert_eq!(vbe_number(0x0315), 0x115);
     }
 }
