@@ -77,6 +77,44 @@ const GETMAINARGS: [u8; 30] = [
 ];
 const GETMAINARGS_CALL: usize = 22; // déplacement du `call` (octet 21 : E8)
 
+/// `int _stat(const char *, struct _stat *)` et `int _fstat(int, struct _stat *)` de CRTDLL : la `struct _stat` de CRTDLL
+/// a un `_dev_t` de 16 bits (`st_dev` et `st_rdev`), d'où `st_size` à 10h et 20h octets en tout, contre `st_size` à 14h et
+/// 24h octets pour celle de MSVCRT (`_dev_t` de 32 bits). Un programme lié à CRTDLL qui lit `st_size` dans la structure de
+/// MSVCRT y trouve `st_rdev` (0 pour un fichier) : level2 (demobit 2000) alloue et lit 0 octet de sa scène 3DS. Le code
+/// appelle la fonction de MSVCRT sur une structure de 24h octets prise sur la pile et, en cas de succès (0), la recopie au
+/// format de CRTDLL. Les quatre octets `call rel32` sont complétés avec l'adresse relative de la fonction de MSVCRT.
+const STAT_WRAPPER: [u8; 94] = [
+    0x83, 0xEC, 0x24, // sub esp, 24h          (struct _stat de MSVCRT)
+    0x54, // push esp              (&tmp)
+    0xFF, 0x74, 0x24, 0x2C, // push [esp+2Ch]        (nom ou descripteur)
+    0xE8, 0, 0, 0, 0, // call _stat / _fstat de MSVCRT
+    0x83, 0xC4, 0x08, // add esp, 8
+    0x85, 0xC0, // test eax, eax
+    0x75, 0x46, // jnz fin
+    0x8B, 0x54, 0x24, 0x2C, // mov edx, [esp+2Ch]    (struct _stat de CRTDLL)
+    0x66, 0x8B, 0x0C, 0x24, // mov cx, [esp]         st_dev
+    0x66, 0x89, 0x0A, // mov [edx], cx
+    0x8B, 0x4C, 0x24, 0x04, // mov ecx, [esp+4]      st_ino, st_mode
+    0x89, 0x4A, 0x02, // mov [edx+2], ecx
+    0x8B, 0x4C, 0x24, 0x08, // mov ecx, [esp+8]      st_nlink, st_uid
+    0x89, 0x4A, 0x06, // mov [edx+6], ecx
+    0x66, 0x8B, 0x4C, 0x24, 0x0C, // mov cx, [esp+0Ch]     st_gid
+    0x66, 0x89, 0x4A, 0x0A, // mov [edx+0Ah], cx
+    0x0F, 0xB7, 0x4C, 0x24, 0x10, // movzx ecx, word [esp+10h]  st_rdev (et le remplissage à 0)
+    0x89, 0x4A, 0x0C, // mov [edx+0Ch], ecx
+    0x8B, 0x4C, 0x24, 0x14, // mov ecx, [esp+14h]    st_size
+    0x89, 0x4A, 0x10, // mov [edx+10h], ecx
+    0x8B, 0x4C, 0x24, 0x18, // mov ecx, [esp+18h]    st_atime
+    0x89, 0x4A, 0x14, // mov [edx+14h], ecx
+    0x8B, 0x4C, 0x24, 0x1C, // mov ecx, [esp+1Ch]    st_mtime
+    0x89, 0x4A, 0x18, // mov [edx+18h], ecx
+    0x8B, 0x4C, 0x24, 0x20, // mov ecx, [esp+20h]    st_ctime
+    0x89, 0x4A, 0x1C, // mov [edx+1Ch], ecx
+    0x83, 0xC4, 0x24, // fin: add esp, 24h
+    0xC3, // ret
+];
+const STAT_WRAPPER_CALL: usize = 9; // déplacement du `call` (octet 8 : E8)
+
 fn u16_at(d: &[u8], o: usize) -> Result<u16, String> {
     d.get(o..o + 2).map(|b| u16::from_le_bytes([b[0], b[1]])).ok_or_else(|| "MSVCRT: truncated".to_string())
 }
@@ -95,6 +133,14 @@ struct Section {
     vsize: u32,
     raw: u32,
     rsize: u32,
+}
+
+/// `d` est-elle une `CRTDLL.DLL` fabriquée par `from_msvcrt` (section `.crtdll`) ?
+pub fn is_fabricated(d: &[u8]) -> bool {
+    let Ok(pe) = u32_at(d, 0x3C).map(|v| v as usize) else { return false };
+    let (Ok(nsec), Ok(opt_size)) = (u16_at(d, pe + 6), u16_at(d, pe + 20)) else { return false };
+    let table = pe + 24 + opt_size as usize;
+    d.get(pe..pe + 4) == Some(b"PE\0\0") && (0..nsec as usize).any(|i| d.get(table + 40 * i..table + 40 * i + 8) == Some(b".crtdll\0"))
 }
 
 /// `CRTDLL.DLL` construite à partir du contenu de `MSVCRT.DLL`.
@@ -164,6 +210,19 @@ pub fn from_msvcrt(msvcrt: &[u8]) -> Result<Vec<u8>, String> {
     code[GETMAINARGS_CALL..GETMAINARGS_CALL + 4].copy_from_slice(&getmainargs.wrapping_sub(call_next).to_le_bytes());
     body.extend_from_slice(&code);
     add(&mut names, &mut funcs, "__GetMainArgs", new_va);
+    // _stat et _fstat : même nom que dans MSVCRT, structure de CRTDLL.
+    for name in ["_stat", "_fstat"] {
+        while body.len() % 4 != 0 {
+            body.push(0xCC);
+        }
+        let ord = names.iter().find(|(m, _)| m == name.as_bytes()).map(|(_, o)| *o as usize).ok_or_else(|| format!("MSVCRT: no export {name}"))?;
+        let rva = new_va + body.len() as u32;
+        let mut code = STAT_WRAPPER;
+        let call_next = rva + (STAT_WRAPPER_CALL + 4) as u32;
+        code[STAT_WRAPPER_CALL..STAT_WRAPPER_CALL + 4].copy_from_slice(&funcs[ord].wrapping_sub(call_next).to_le_bytes());
+        body.extend_from_slice(&code);
+        funcs[ord] = rva;
+    }
     for (name, bytes) in FUNCTIONS {
         while body.len() % 4 != 0 {
             body.push(0xCC);
@@ -251,6 +310,8 @@ mod tests {
         let mut needed: Vec<&str> = ALIASES.iter().map(|(_, t)| *t).collect();
         needed.push("__getmainargs");
         needed.push("printf");
+        needed.push("_stat");
+        needed.push("_fstat");
         needed.sort();
         needed.dedup();
         let mut d = vec![0u8; 0x1000];
@@ -348,5 +409,47 @@ mod tests {
             assert!(get(name).is_some(), "{name} manquant");
         }
         assert_eq!(u32_at(&out, 0x98 + 56).unwrap(), 0x3000, "SizeOfImage");
+    }
+
+    #[test]
+    fn fabricated_crtdll_is_recognised() {
+        let src = fake_msvcrt();
+        assert!(!is_fabricated(&src));
+        assert!(is_fabricated(&from_msvcrt(&src).unwrap()));
+        assert!(!is_fabricated(b"MZ"));
+    }
+
+    #[test]
+    fn crtdll_stat_wraps_msvcrt_stat() {
+        let src = fake_msvcrt();
+        let orig = exports(&src);
+        let out = from_msvcrt(&src).unwrap();
+        let ex = exports(&out);
+        let raw = u32_at(&out, 0x98 + 0xE0 + 40 + 20).unwrap() as usize;
+        for name in ["_stat", "_fstat"] {
+            let rva = ex.iter().find(|(m, _)| m == name).unwrap().1;
+            let target = orig.iter().find(|(m, _)| m == name).unwrap().1;
+            assert!(rva >= 0x2000, "{name} hors de la nouvelle section");
+            let at = raw + (rva - 0x2000) as usize;
+            assert_eq!(out[at..at + STAT_WRAPPER.len()][..STAT_WRAPPER_CALL - 1], STAT_WRAPPER[..STAT_WRAPPER_CALL - 1]);
+            let rel = u32_at(&out, at + STAT_WRAPPER_CALL).unwrap();
+            assert_eq!(rva + STAT_WRAPPER_CALL as u32 + 4 + rel, target, "{name} appelle la fonction de MSVCRT");
+        }
+    }
+
+    /// Le saut `jnz fin` du code de `_stat` arrive sur `add esp, 24h` ; le code se décode d'un bout à l'autre.
+    #[test]
+    fn stat_wrapper_decodes() {
+        use iced_x86::{Decoder, DecoderOptions, Mnemonic};
+        let mut dec = Decoder::with_ip(32, &STAT_WRAPPER, 0, DecoderOptions::NONE);
+        let ins: Vec<_> = dec.iter().collect();
+        assert!(ins.iter().all(|i| !i.is_invalid()));
+        assert_eq!(ins.iter().map(|i| i.len()).sum::<usize>(), STAT_WRAPPER.len());
+        let jnz = ins.iter().find(|i| i.mnemonic() == Mnemonic::Jne).unwrap();
+        let fin = &ins[ins.len() - 2];
+        assert_eq!(fin.mnemonic(), Mnemonic::Add);
+        assert_eq!(jnz.near_branch_target(), fin.ip());
+        assert_eq!(ins.last().unwrap().mnemonic(), Mnemonic::Ret);
+        assert_eq!(ins.iter().find(|i| i.mnemonic() == Mnemonic::Call).unwrap().ip() + 1, STAT_WRAPPER_CALL as u64);
     }
 }

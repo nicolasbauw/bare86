@@ -491,16 +491,18 @@ fn ensure_desktop_16bpp(hx: &Path) {
     }
 }
 
-/// `CRTDLL.DLL` fabriquée à partir de `MSVCRT.DLL` (voir `crtdll`) si elle manque ou si elle n'est qu'une copie de
-/// MSVCRT (installations antérieures : il lui manquait `_fmode_dll`, `__GetMainArgs`…).
+/// `CRTDLL.DLL` fabriquée à partir de `MSVCRT.DLL` (voir `crtdll`) si elle manque, si elle n'est qu'une copie de
+/// MSVCRT (installations antérieures : il lui manquait `_fmode_dll`, `__GetMainArgs`…) ou si c'est une fabrication
+/// antérieure différente (avant `_stat`/`_fstat` au format de CRTDLL, par exemple). Une autre CRTDLL reste.
 fn ensure_crtdll(bin: &Path) {
     let Ok(msvcrt) = std::fs::read(bin.join("MSVCRT.DLL")) else { return };
     let path = bin.join("CRTDLL.DLL");
-    match std::fs::read(&path) {
-        Ok(current) if current != msvcrt => return,
-        _ => {}
+    let current = std::fs::read(&path).ok();
+    if current.as_ref().is_some_and(|c| *c != msvcrt && !crate::crtdll::is_fabricated(c)) {
+        return;
     }
     match crate::crtdll::from_msvcrt(&msvcrt) {
+        Ok(dll) if current.as_ref() == Some(&dll) => {}
         Ok(dll) => {
             if let Err(e) = std::fs::write(&path, dll) {
                 eprintln!("[win32] CRTDLL.DLL: {e}");

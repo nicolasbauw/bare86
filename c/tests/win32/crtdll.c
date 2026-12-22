@@ -62,7 +62,7 @@ int main(void)
                 fc(f);
             }
         }
-        {   /* E/S bas niveau : _open(O_RDONLY|O_BINARY), taille par _fstat (st_size à l'octet 20), _read du tout */
+        {   /* E/S bas niveau : _open(O_RDONLY|O_BINARY), taille par _fstat (struct _stat de CRTDLL : _dev_t de 16 bits, st_size à l'octet 16, 32 octets), _read du tout */
             open_t op = (open_t)GetProcAddress(h, "_open");
             fstat_t st = (fstat_t)GetProcAddress(h, "_fstat");
             rd_t rd = (rd_t)GetProcAddress(h, "_read");
@@ -73,7 +73,7 @@ int main(void)
                 unsigned char all[16];
                 if (fd >= 0) {
                     memset(sbuf, 0, sizeof sbuf);
-                    if (st(fd, sbuf) == 0) size = (int)sbuf[5];
+                    if (st(fd, sbuf) == 0 && sbuf[8] == 0) size = (int)sbuf[4];
                     got = rd(fd, all, sizeof all);
                     cl(fd);
                 }

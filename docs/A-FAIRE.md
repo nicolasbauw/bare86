@@ -268,7 +268,7 @@ Règles : un point repoussé s'ajoute ICI (plus dans une section du SUIVI) ; un 
 - **DINPUT8 / DirectSoundCreate8** : faits (HX .32) ; pirtual (pirtuaalitodellisuus, CD 73) réglée (`--ddraw wine`, 62 scènes).
 - **Sorties muettes / plantages non élucidés** (relu le 2026-12-10 contre les lignes `!` de `docs/scope-cd.txt`) : restent
   oror-faded (écran d'accueil MFC, clic hors fenêtre), plastorama2000 (écran noir), solids (C0000005 à +E047),
-  paradox2001 `604.exe` (D3DRM, erreur 87), level2 (CD 57, rouverte le 2026-12-12 : SCENE.3DS fermé sans être lu, piste CreateFileMapping dans `docs/scope-cd.txt`), lbt, adrenalin, fr-020 (quittent sans image). Réglés depuis : 3s-h3o,
+  paradox2001 `604.exe` (D3DRM, erreur 87), level2 (CD 57 : RÉGLÉ le 2026-12-22, la CRTDLL de Bare86 exportait `_fstat`/`_stat` au format de MSVCRT ; voir `docs/SUIVI-RECHERCHE-DEMOS.md`), lbt, adrenalin, fr-020 (quittent sans image). Réglés depuis : 3s-h3o,
   cnf-style, bh-02, rzr-mind, newgen_backthen ; scwarzbild, jx_exinf, 07-6thjune, houston n'ont plus de défaut.
 - **CD 35 / CD 34** : Venom 3dfx Demo (voir plus haut), warpglid (noir). entry038 réglée ; les démos IXALANCE sont
   sans intérêt (décision du 2026-12-05). → `docs/scope-cd.txt`, SUIVI « CD 35 terminé ».

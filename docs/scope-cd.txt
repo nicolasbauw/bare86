@@ -217,7 +217,6 @@
 # --- CD 57 (2026-12-06) : le balayage d'origine datait d'avant les correctifs HX ; relancé, 3 démos réglées (yearn, cn-der, therune) ; if réglée le 2026-12-12 (IOCTL 4400h : AX = DX, menu de modes visible, touche « e ») ---
 ! pcteam_cd57/Trax2K/intro64/romeo.zip | intro très courte (13 s, 2 scènes : « WITHIN ME ») : complète ; menu son 0 (2026-12-06)
 ! pcteam_cd57/ambiance2K/demo/straight.zip | démo courte (clock.exe, 8 MHz, lignes vectorielles) : 4 scènes, complète (2026-12-06)
-! pcteam_cd57/demobit2K/demos/level2.zip | l2window.exe (OpenGL) : rouverte le 2026-12-12, « réglée » à tort le 2026-12-06 : seulement le titre (17 s, 6 captures) puis « 3DS Loader: error: This is not a valid 3D Studio r4 mesh » et C0000005 à l2window+1087F ; SCENE.3DS est valide (version 3) ; la démo ouvre le fichier, fait IOCTL 4400h ×2 et INT 21h 71A6h (rendu correct, taille comprise) puis le referme SANS le lire : piste CreateFileMapping/MapViewOfFile de DKRNL32 (à tracer avec une DKRNL32 de débogage)
 ~ pcteam_cd57_demobit2K_in64_pbpt.zip__pbpt_pv.exe | exécutable Win32 vu comme DOS (« needs windows ») : variante du pbpt principal, dont le résultat suffit
 
 # --- CD 58 (2026-12-06) ---
