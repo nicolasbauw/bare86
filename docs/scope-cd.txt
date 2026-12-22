@@ -200,7 +200,6 @@
 ! pcteam_cd24/JUHLA4/AAMUPANO | gag en mode texte (« Mikä vittu tää on? Mä haluun pois! ») qui s'arrête après 2 écrans ; des LBM sont fournis mais jamais affichés (2026-12-06)
 
 # --- CD 53 (2026-12-06) : Dreamhack 99, démos Win32 restées défauts connus ---
-! pcteam_cd53/dreamhack99/demo/no-accel/smokesom.zip | Win32 : l'assertion « bl\xe5.jpg » est réglée (profil prep rename vers les octets CP1252, extraction hors disque NTFS : survey.py --work), puis écran noir avec curseur (DirectDraw, sans surface) ; cause non trouvée (2026-12-06)
 ! pcteam_cd53/dreamhack99/demo/no-accel/solids.zip | HX .58 : démarre (la réserve de pile de 64 Ko avec un commit de 512 Mo est corrigée) ; avec la touche a (plein écran) 15 scènes avec musique ; écran noir et silence vers 72 s, à la fin de 1.XM (BASS_Free ?), non instruit (2026-12-21)
 
 # --- CD 54 (2026-12-06) ---
