@@ -200,7 +200,7 @@
 ! pcteam_cd24/JUHLA4/AAMUPANO | gag en mode texte (« Mikä vittu tää on? Mä haluun pois! ») qui s'arrête après 2 écrans ; des LBM sont fournis mais jamais affichés (2026-12-06)
 
 # --- CD 53 (2026-12-06) : Dreamhack 99, démos Win32 restées défauts connus ---
-! pcteam_cd53/dreamhack99/demo/no-accel/solids.zip | HX .58 : démarre (la réserve de pile de 64 Ko avec un commit de 512 Mo est corrigée) ; avec la touche a (plein écran) 15 scènes avec musique ; écran noir et silence vers 72 s, à la fin de 1.XM (BASS_Free ?), non instruit (2026-12-21)
++ pcteam_cd53/dreamhack99/demo/no-accel/solids.zip
 
 # --- CD 54 (2026-12-06) ---
 ~ pcteam_cd54_norvegia99_demo_bevegels.zip__bevew.exe | variante fenêtrée de beve.exe (bevegels, 62 scènes) : résultat de beve.exe suffisant
