@@ -221,7 +221,6 @@
 
 # --- CD 58 (2026-12-06) ---
 ! pcteam_cd58/birdie2000/demo/Risa.zip | archive tronquée (7z : « Open Errors », seuls Bass.dll et bg.tga ressortent, pas d'exécutable) : inutilisable (2026-12-06)
-! pcteam_cd58/escape2k/breeze.zip | PMODE/W + MIDAS + VESA (exe de 8,4 Mo, module intégré) : a changé depuis le 2026-12-06 : plus de gel sur « Precalculations », la démo s'arrête au bout de 9 s sur « MIDAS Error: Invalid instrument in module » (erreur 16 ; avec GUS comme sans) ; le chargeur de PMODE/W lit l'exe par blocs de 4 Ko (1342 lectures INT 21h/3Fh, toutes complètes) puis plus aucun appel fichier tracé : le module est donc dans l'image chargée en mémoire ; piste : image corrompue ou incomplète en mémoire étendue (taille de l'exe > 5,5 Mo lus ?) ou contrôle MIDAS sur des instruments trop grands ; non instruit (2026-12-21)
 ~ pcteam_cd58_Thegathering2k_in64_scratch2.zip__mouse.exe | exécutable annexe de scratch2
 ~ pcteam_cd58_escape2k_matura97.zip__m2.exe | exécutable annexe de matura97
 

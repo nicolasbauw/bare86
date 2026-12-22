@@ -203,7 +203,7 @@
 536576 eb54ad5f6af1db99 --mips 450 # brain.exe — bdrugs.zip (chaos00, sceneorg_cd61)
 2619172 c5e18a43a6cd0623 --mips 450 --gus # brain.exe — brain.zip (chaos00, sceneorg_cd61)
 301355 43de132ace4ae5df --mips 250 --gus # brainrap.exe — pr_brain.zip (antiq99, sceneorg_cd51)
-8479873 07ecaf84ac674a68 --mips 450 --gus # breeze.exe — breeze.zip (escape2k, PC Team 58)
+8479873 07ecaf84ac674a68 --mips 450 --dpmi # breeze.exe — breeze.zip (escape2k, PC Team 58)
 29136 aa64bd9c18e243c6 --mips 450 --gus # briscols.exe — briscols.zip (demobit2K, PC Team 57)
 29131 7a7657755c086cc7 --mips 450 --gus # briscols.exe — ebobr.zip (demobit2K, PC Team 57)
 1106753 43a951d48cdff476 --mips 100 --gus # brother.exe — BROTHER.ZIP (MOV97, PC Team 33)
