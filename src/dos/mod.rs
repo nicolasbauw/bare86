@@ -1147,9 +1147,16 @@ impl Dos {
                 cpu.set_lo(DX, t.tm_mday as u8);
                 Out::Keep
             }
-            // Réglage de la date ou de l'heure : l'horloge hôte fait foi.
-            0x2B | 0x2D => {
-                cpu.set_lo(AX, 0);
+            // Réglage de la date ou de l'heure : l'horloge hôte fait foi, mais les valeurs invalides sont refusées (AL = FFh) comme
+            // par DOS (NSSI et d'autres détectent DESQview par AH=2Bh, CX=4445h, DX=5351h : une année absurde doit échouer).
+            0x2B => {
+                let ok = date_is_valid(cpu.w(CX), cpu.hi(DX), cpu.lo(DX));
+                cpu.set_lo(AX, if ok { 0 } else { 0xFF });
+                Out::Keep
+            }
+            0x2D => {
+                let ok = time_is_valid(cpu.hi(CX), cpu.lo(CX), cpu.hi(DX), cpu.lo(DX));
+                cpu.set_lo(AX, if ok { 0 } else { 0xFF });
                 Out::Keep
             }
             0x2C => {
@@ -1854,6 +1861,25 @@ impl Dos {
 }
 
 /// Chaîne de MCB : (propriétaire, taille) de chaque bloc (tests).
+/// Date acceptée par INT 21h AH=2Bh : année 1980-2099, mois 1-12, jour existant ce mois-là.
+fn date_is_valid(year: u16, month: u8, day: u8) -> bool {
+    if !(1980..=2099).contains(&year) || !(1..=12).contains(&month) || day == 0 {
+        return false;
+    }
+    let leap = year % 4 == 0 && (year % 100 != 0 || year % 400 == 0);
+    let days = match month {
+        2 => if leap { 29 } else { 28 },
+        4 | 6 | 9 | 11 => 30,
+        _ => 31,
+    };
+    day <= days
+}
+
+/// Heure acceptée par INT 21h AH=2Dh : heures 0-23, minutes 0-59, secondes 0-59, centièmes 0-99.
+fn time_is_valid(hour: u8, minute: u8, second: u8, centis: u8) -> bool {
+    hour < 24 && minute < 60 && second < 60 && centis < 100
+}
+
 #[cfg(test)]
 mod env_tests {
     #[test]
@@ -1946,3 +1972,16 @@ pub fn load_com(mem: &GuestMem, image: &[u8]) -> std::result::Result<Cpu, String
     mem.write_u16(p + 0xFFFE, 0);
     Ok(Cpu::real_mode(SEG, 0x100, 0xFFFE))
 }
+
+    #[test]
+    fn set_date_and_time_reject_invalid_values() {
+        use super::{date_is_valid, time_is_valid};
+        assert!(date_is_valid(2026, 12, 22));
+        assert!(date_is_valid(2000, 2, 29));
+        assert!(!date_is_valid(1900, 2, 29));
+        assert!(!date_is_valid(0x4445, 0x53, 0x51)); // DESQview : AH=2Bh, CX=4445h, DX=5351h
+        assert!(!date_is_valid(2026, 13, 1));
+        assert!(!date_is_valid(2026, 4, 31));
+        assert!(time_is_valid(23, 59, 59, 99));
+        assert!(!time_is_valid(24, 0, 0, 0));
+    }
