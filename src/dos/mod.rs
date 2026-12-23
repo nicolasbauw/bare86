@@ -1975,7 +1975,6 @@ pub fn load_com(mem: &GuestMem, image: &[u8]) -> std::result::Result<Cpu, String
 
     #[test]
     fn set_date_and_time_reject_invalid_values() {
-        use super::{date_is_valid, time_is_valid};
         assert!(date_is_valid(2026, 12, 22));
         assert!(date_is_valid(2000, 2, 29));
         assert!(!date_is_valid(1900, 2, 29));
