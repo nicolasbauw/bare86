@@ -870,6 +870,9 @@ def run_one(item, args, src, only=None):
             db = disguised_bat(exe)
             script = (db, 2) if db else None
         forced = (args.profile_data.get(pkey) or {}).get("run")  # profil : commande à lancer (BAT écrit par un SETUP…)
+        # profil : dossier de lancement relatif à l'archive (« . » : chillzon, RUNME.BAT à la racine lance BIN\DEMO.EXE qui
+        # cherche MIDAS11.DLL et SHARE\ dans le dossier courant) ; sinon celui de l'exécutable
+        run_cwd = nocase(run_dir, (args.profile_data.get(pkey) or {})["cwd"]) if "cwd" in (args.profile_data.get(pkey) or {}) else os.path.dirname(exe)
         forced_cmd = (args.profile_data.get(pkey) or {}).get("cmd")  # profil : programme + paramètres tels quels (ex. ["dos4gw.exe", "kahn.exe"])
         if forced_cmd:
             cmd += forced_cmd
@@ -897,7 +900,7 @@ def run_one(item, args, src, only=None):
         # Profil de l'élément (clavier, options) : mémorisé, ou sondé (--probe).
         profile = args.profile_data.get(pkey)
         if profile is None and args.probe:
-            best, scores = probe_keys(cmd, os.path.dirname(exe), shots, args)
+            best, scores = probe_keys(cmd, run_cwd, shots, args)
             profile = {"keys": best, "probe": scores}
             save_profile(args.profiles, f"{rel}|{only}" if only else rel, profile)
         no_retry = bool(args.no_retry_all)
@@ -936,7 +939,7 @@ def run_one(item, args, src, only=None):
                 wargs = args
                 if profile and profile.get("idle"):  # profil : délai d'arrêt « écran figé » propre à cet élément (démo à longs passages sombres)
                     wargs = argparse.Namespace(**{**vars(args), "idle": profile["idle"]})
-                out, timed, kept, killed = watch_run(command, os.path.dirname(exe), shots, wargs, args.limit + 90)
+                out, timed, kept, killed = watch_run(command, run_cwd, shots, wargs, args.limit + 90)
                 res["kept"], res["idle_killed"] = kept, bool(killed)
                 if os.environ.get("SURVEY_DEBUG"):
                     print(f"[execute] {' '.join(command[-6:])} kept={kept} killed={killed} dur={LAST.duration:.0f}", file=sys.stderr, flush=True)
@@ -948,7 +951,7 @@ def run_one(item, args, src, only=None):
             if os.environ.get("SURVEY_DEBUG"):
                 print("[commande] " + " ".join(command), file=sys.stderr, flush=True)
             try:
-                p = subprocess.run(command, cwd=os.path.dirname(exe), stdin=subprocess.DEVNULL, capture_output=True, text=True,
+                p = subprocess.run(command, cwd=run_cwd, stdin=subprocess.DEVNULL, capture_output=True, text=True,
                                    errors="replace", timeout=args.limit + 90)
                 LAST.returncode = p.returncode
                 return p.stdout + p.stderr, False
