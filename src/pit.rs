@@ -37,6 +37,12 @@ struct Channel {
     status: Option<u8>,
     /// Comptage arrêté (mode 0 avant chargement, ou porte basse du canal 2).
     armed: bool,
+    /// Impulsions comptées quand la porte du canal 2 est tombée en mode 0,
+    /// 2, 3 ou 4 : le comptage est suspendu et le compte reste lisible tel
+    /// quel (lecture simple sans verrouillage, la porte servant à inhiber
+    /// l'horloge : fiche Intel 8254, « Read Operations »). NSSI mesure
+    /// ainsi la vitesse du processeur.
+    held: Option<u64>,
     /// Mot de commande reçu, compte initial attendu : le prochain compte
     /// écrit démarre le comptage, quel que soit le mode.
     fresh: bool,
@@ -54,6 +60,7 @@ impl Channel {
             read_hi: false,
             status: None,
             armed: true,
+            held: None,
             fresh: false,
         }
     }
@@ -70,9 +77,11 @@ impl Channel {
     /// Compte après `t` impulsions depuis le chargement (ou le début de la
     /// période en cours, voir `Pit::ticks`).
     fn count(&self, t: u64) -> u16 {
-        if !self.armed {
-            return self.reload as u16;
-        }
+        let t = match (self.armed, self.held) {
+            (true, _) => t,
+            (false, Some(h)) => h,
+            (false, None) => return self.reload as u16,
+        };
         let r = u64::from(self.reload);
         let v = match self.mode {
             // Onde carrée : décrément de 2, deux fois par période. Le compte
@@ -93,9 +102,13 @@ impl Channel {
 
     /// Sortie OUT après `t` impulsions (canal 2 : bit 5 du port 61h).
     fn output(&self, t: u64) -> bool {
-        if !self.armed {
-            return self.mode != 0;
-        }
+        let t = match (self.armed, self.held) {
+            (true, _) => t,
+            // Porte basse en modes 2 et 3 : OUT forcée haute.
+            (false, Some(_)) if matches!(self.mode, 2 | 3 | 6 | 7) => return true,
+            (false, Some(h)) => h,
+            (false, None) => return self.mode != 0,
+        };
         let r = u64::from(self.reload);
         match self.mode {
             3 | 7 => t % r < r.div_ceil(2),
@@ -263,6 +276,7 @@ impl Pit {
         }
         c.reload = v;
         c.loaded_at = now;
+        c.held = None;
         c.armed = i != 2 || self.port61 & 1 != 0;
         if i == 0 {
             self.next_irq0 = Some(now + c.period());
@@ -321,6 +335,7 @@ impl Pit {
         c.write_lo = None;
         c.read_hi = false;
         c.latch = None;
+        c.held = None;
         // Mode 0 : sortie basse jusqu'au chargement du compte.
         if c.mode == 0 {
             c.armed = false;
@@ -373,13 +388,29 @@ impl Pit {
 
     fn write_61(&mut self, v: u8, now: Instant) {
         let gate_rising = v & 1 != 0 && self.port61 & 1 == 0;
+        let gate_falling = v & 1 == 0 && self.port61 & 1 != 0;
         self.port61 = v;
         let c = &mut self.ch[2];
+        let level = matches!(c.mode, 0 | 2 | 3 | 4 | 6 | 7);
         if v & 1 == 0 {
-            c.armed = false;
+            // Modes 0, 2, 3, 4 : porte basse = comptage suspendu, compte
+            // gardé. Modes 1 et 5 : la porte ne fait que déclencher.
+            if level {
+                if gate_falling && c.armed {
+                    c.held = Some(c.elapsed_ticks(now));
+                }
+                c.armed = false;
+            }
         } else if gate_rising {
+            match c.held.take() {
+                // Modes 0 et 4 : le comptage reprend où il s'était arrêté.
+                Some(h) if matches!(c.mode, 0 | 4) => {
+                    c.loaded_at = now.checked_sub(Duration::from_nanos(h * 1_000_000_000 / PIT_HZ)).unwrap_or(now);
+                }
+                // Modes 1, 2, 3, 5 : un front montant recharge le compte.
+                _ => c.loaded_at = now,
+            }
             c.armed = true;
-            c.loaded_at = now;
         }
     }
 
@@ -523,5 +554,47 @@ mod tests {
         p.write_61(0x03, t);
         let f = p.speaker().unwrap();
         assert!((f - 1000.0).abs() < 1.0, "{f}");
+    }
+
+    /// Canal 2 : porte basse en mode 2 ou 3 = compte figé, lisible sans
+    /// verrouillage (NSSI : porte haute, boucle, porte basse, lecture).
+    /// Mode 0 : reprise au front montant ; mode 2 : rechargement.
+    #[test]
+    fn gate_low_holds_channel2_count() {
+        let mut p = Pit::new();
+        let t0 = Instant::now();
+        p.write_61(0x00, t0);
+        p.write_control(0xB4, t0);
+        p.write_counter(2, 0, t0);
+        p.write_counter(2, 0, t0);
+        let read = |p: &mut Pit, t| {
+            let lo = p.read_counter(2, t);
+            let hi = p.read_counter(2, t);
+            u16::from(lo) | (u16::from(hi) << 8)
+        };
+        // Porte basse depuis le chargement : compte initial.
+        assert_eq!(read(&mut p, t0 + Duration::from_millis(5)), 0);
+        p.write_61(0x01, t0);
+        p.write_61(0x00, t0 + Duration::from_millis(10));
+        // 10 ms = 11 932 tics : 65 536 - 11 932 = 53 604, et figé.
+        let v = read(&mut p, t0 + Duration::from_millis(11));
+        assert!((53_600..=53_606).contains(&v), "{v}");
+        assert_eq!(read(&mut p, t0 + Duration::from_millis(40)), v);
+        assert!(p.read_61(t0 + Duration::from_millis(40)) & 0x20 != 0, "OUT2 haute en mode 2, porte basse");
+        // Mode 2 : le front montant recharge.
+        p.write_61(0x01, t0 + Duration::from_millis(50));
+        let v = read(&mut p, t0 + Duration::from_millis(51));
+        assert!((64_340..=64_346).contains(&v), "{v}");
+        // Mode 0 : reprise sans rechargement.
+        p.write_61(0x00, t0 + Duration::from_millis(60));
+        p.write_control(0xB0, t0 + Duration::from_millis(60));
+        p.write_counter(2, 0, t0 + Duration::from_millis(60));
+        p.write_counter(2, 0, t0 + Duration::from_millis(60));
+        p.write_61(0x01, t0 + Duration::from_millis(61));
+        p.write_61(0x00, t0 + Duration::from_millis(66));
+        p.write_61(0x01, t0 + Duration::from_millis(80));
+        let v = read(&mut p, t0 + Duration::from_millis(85));
+        // 5 + 5 ms comptées : 65 536 - 11 932 = 53 604.
+        assert!((53_598..=53_608).contains(&v), "{v}");
     }
 }
