@@ -48,14 +48,14 @@ const DX7_FILES: [&str; 2] = ["d3drm.dll", "d3dxof.dll"];
 /// (`wined3d.dll`), donc de l'`opengl32.dll` de Bare86. HX n'a ni Direct3D ni `d3d8.dll`/`d3d9.dll`.
 /// Binaires du fork de Bare86 (https://github.com/nicolasbauw/wine9x : `Lock` accepte toute taille de
 /// `DDSURFACEDESC`, comme Windows ; éclairage GLSL des lumières D3D ≤ 6 de portée nulle), compilés sans journaux ; `LockRect` de Direct3D 8 rogne un rectangle qui dépasse la surface (Miracle, bare86.3).
-const WINE9X_URL: &str = "https://github.com/nicolasbauw/wine9x/releases/download/v1.7.55.45-bare86.6/wine9x-1.7.55.45-bare86.6.zip";
-const WINE9X_SHA256: &str = "f110093b0afa1c2009a986eb05f64aac52acec028728aad5f0e7ed8f1a6f20e3";
+const WINE9X_URL: &str = "https://github.com/nicolasbauw/wine9x/releases/download/v1.7.55.45-bare86.7/wine9x-1.7.55.45-bare86.7.zip";
+const WINE9X_SHA256: &str = "e22c6dc85a23865c1b54113d8a00020ae25770e7422ff0d01afa6553db391852";
 /// `WINED3D.DLL` de cette version : une autre (version officielle installée avant) est remplacée.
 const WINE9X_WINED3D_SHA256: &str = "fedd1022dab6dac8ff2e8bca1f4e205f81cffa3a2b311d250b6e2c68b981e154";
 /// `WINED8.DLL` de cette version (bare86.3 : `LockRect` rogne un rectangle qui dépasse la surface ; bare86.4 : `CheckDeviceFormat` refuse L8) : l'installation est à jour si les deux concordent.
 const WINE9X_WINED8_SHA256: &str = "6360bbde4829186516732ce811c43221553c7fbfaddf7fdf42034c0ab293e9db";
 /// `WINEDD.DLL` de cette version (bare86.6 : plusieurs périphériques Direct3D sur un même objet DirectDraw) : elle fait partie du contrôle, car une release peut ne changer que celle-là.
-const WINE9X_WINEDD_SHA256: &str = "772bfc1970ea6a53fca6a4d795771ccfd95c4399fd35ed87c3f79ef3e2e3b817";
+const WINE9X_WINEDD_SHA256: &str = "67e5307b720c53287aa01b097909fd32ceb3dceea63cd1c639c4af959ccb3544";
 /// Fichier de l'archive -> nom sous `hx/BIN`. Le chargeur de HX renomme `ddraw.dll` en `dddraw.dll` avant de le
 /// chercher : la DirectDraw de wine9x (`WINEDD.DLL`) est servie sous le nom `DDDRAW.DLL` aux programmes Direct3D
 /// seulement (`dos::win32::wants_wine_ddraw`), les autres gardent celle de HX.
@@ -93,7 +93,7 @@ pub fn hx_dir() -> Option<PathBuf> {
 /// `StretchBlt` et `StretchDIBits`, `BitBlt` convertit entre pixels 5-6-5 et 5-5-5 (.28), `GetDeviceCaps` donne HORZSIZE/VERTSIZE/ASPECT* (.29) ; `DUSER32.DLL` : `UpdateWindow` sans WM_PAINT pour une fenêtre invisible (.31) ; `DDDRAW.DLL` : surfaces sans `DDSD_CAPS` et `DDSD_LPSURFACE` (.31). `DSOUND.DLL` : ordinaux DirectX 8 ; `DINPUT8.DLL` nouvelle (.32) ; `DINPUT.DLL` : axes relatifs de la souris (.37) ; `DUSER32.DLL` : `SendMessageA` ignore un handle qui n'est pas une fenêtre, `SetWindowContextHelpId` pour MFC42 6.0 (.38), `SetTimer` rend l'identifiant, texte d'une liste déroulante = élément choisi (.39), `GWL_ID`, file de messages (WM_PAINT retiré sans perdre le suivant, filtre par fenêtre parente) (.40), clic souris sur un bouton standard (BN_CLICKED), fenêtres agrandies redimensionnées au changement de mode (.41), `EndDialog` d'un dialogue non modal le cache, activation après un dialogue (.42) ; `DKRNL32.DLL` : `RtlUnwind` lève le verrou des fils posé par le répartiteur d'exceptions (.43) ; `DPMILD32.EXE` : pile d'au moins 64 Ko, `DUSER32.DLL` : `SendMessageA`/`IsWindow` sur un handle illisible (.44) ; `DKRNL32.DLL` : 4 octets de marge par bloc du tas, alignés sur 8 (.45) ; `DSOUND.DLL` : un tampon primaire lancé ne retient plus le secondaire, `SB16.DLL` : tampon DMA libéré réalloué (.50) ; `WINMM.DLL` : un bloc en boucle qui finit en cours de remplissage repart au début, `SB16.DLL` : tampon DMA de 8 Ko au lieu de 16 Ko (FMOD 3, Vpitrod) (.51) ; `OLE32.DLL` : `CreateStreamOnHGlobal`, repli sur `QUARTZ.DLL` ; `OLEAUT32.DLL` : `OleLoadPicture` ; `DKRNL32.DLL` : `HeapFree` d'un bloc invalide ; `DUSER32.DLL` : modes à 60/75/85/100 Hz, listes de 256 éléments ; `QUARTZ.DLL` nouvelle (.52). On ne remplace un fichier que s'il est le binaire officiel (celui de
 /// `DGDI32.DLL` a deux empreintes : brut, ou corrigé par `HX_PATCHES`) ; un fichier absent (que HX n'a pas :
 /// `MSVFW32.DLL`, `AVIFIL32.DLL`…) est installé ; un échec n'est pas fatal.
-const HX_FORK_RELEASE: &str = "https://github.com/nicolasbauw/HX/releases/download/v2.24-bare86.59";
+const HX_FORK_RELEASE: &str = "https://github.com/nicolasbauw/HX/releases/download/v2.24-bare86.60";
 const HX_FORK_FILES: [(&str, &str, &[&str]); 20] = [
     // SHELL32.DLL : ExtractIconA (HX 2.23 n'avait qu'un bouchon renvoyant 0) ; le SHELL32 officiel est remplacé
     (
@@ -251,8 +251,9 @@ const HX_FORK_FILES: [(&str, &str, &[&str]); 20] = [
     // ordinaux DirectX 8 (DirectSoundCreate8, énumérations ; fr-008, Kassiopeia, .32)
     (
         "DSOUND.DLL",
-        "eddf2f7aca97f790bca65dac07128e8e3cc16b318b28463b7d137bda17d6d08b",
+        "b829d1545a740615b4050874bc8b302568637506261798c85159acdd5aede2b9",
         &[
+            "eddf2f7aca97f790bca65dac07128e8e3cc16b318b28463b7d137bda17d6d08b",
             "800448b3edae61951933b4ea8b013b0bb00ea1de2b4629c604e5550f2aff454c",
             "bb192fa2157621b2da75aa2acaff6076dfeb6767abda9ce86e7fc3e004e64bcc",
             "fe0e44c63ad888d97efd358df9cf941176559120f24aa3d9e87e7a1415841be7",
