@@ -945,6 +945,8 @@ def run_one(item, args, src, only=None):
                     res["loop"] = LAST.loop
                 res.update(LAST.cpu)
                 return out, timed
+            if os.environ.get("SURVEY_DEBUG"):
+                print("[commande] " + " ".join(command), file=sys.stderr, flush=True)
             try:
                 p = subprocess.run(command, cwd=os.path.dirname(exe), stdin=subprocess.DEVNULL, capture_output=True, text=True,
                                    errors="replace", timeout=args.limit + 90)
