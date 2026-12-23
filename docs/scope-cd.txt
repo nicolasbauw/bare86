@@ -317,6 +317,7 @@
 - sceneorg_cd61/takeover00/demo/ryo_unt.zip   # musique IT (triage 2026-12-23)
 - sceneorg_cd61/underground_conference00/demo/mr_bios-ring.zip   # Java / MS JView (triage 2026-12-23)
 - sceneorg_cd61/underground_conference00/demo/unbekannter_spack-teczom.zip   # WAV, pas un programme (triage 2026-12-23)
+- sceneorg_cd61/norvegia00/demo/berg.zip   # jeu piloté à la souris soumis à la compo démo (décision de l'utilisateur, 2026-12-23) ; archive supprimée
 - sceneorg_cd76/theparty01/demo/damn_by_skp.zip   # « 4kb intro » (damn.nfo), rangée dans demo/ par la party : hors périmètre (2026-12-13)
 # réglé 2026-12-11 : dallas.zip — profil --dpmi --truecolor 24-only (LFB projeté sur 1 Mo en dur ; vecteurs 60h-66h nuls) ; « Protected mode stub and extender v1.0 » (Watcom LE + UPX) : réclame un hôte DPMI (--dpmi, ou cwsdpmi.exe à côté) ; mode 4121h (640×480×32, LFB) puis faute de page en écrivant 1 Mo après le début du LFB projeté (même chose sous HDPMI32 et CWSDPMI) : la projection ne couvre qu'1 Mo pour une image de 1,2 Mo ; TotalMemory (16 Mo) n'y est pour rien (essai à 8 Mo) (2026-12-10)
 # réglé 2026-12-11 : kmonofnl.zip — cwsdpmi.exe copié à côté (étape prep) ; sous HDPMI tas corrompu, cause non trouvée
