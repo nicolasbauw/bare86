@@ -232,8 +232,28 @@ pub fn with_path_dir(env: &[u8], dir: &[u8]) -> Vec<u8> {
     join_env(&vars, rest)
 }
 
+/// Bloc d'environnement (`env_block`) avec `TEMP` et `TMP` (`dir`) s'ils
+/// manquent : un programme Windows les trouve toujours (getenv sans repli).
+pub fn with_temp_dir(env: &[u8], dir: &[u8]) -> Vec<u8> {
+    let (mut vars, rest) = split_env(env);
+    for name in [&b"TEMP="[..], b"TMP="] {
+        if !vars.iter().any(|v| v.len() >= name.len() && v[..name.len()].eq_ignore_ascii_case(name)) {
+            vars.push([name, dir].concat());
+        }
+    }
+    join_env(&vars, rest)
+}
+
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn temp_and_tmp_are_added_once() {
+        let env = b"PATH=C:\\\0tmp=D:\\T\0\0\x01\0C:\\A.EXE\0";
+        let out = super::with_temp_dir(env, b"C:\\DEMO");
+        assert_eq!(out, b"PATH=C:\\\0tmp=D:\\T\0TEMP=C:\\DEMO\0\0\x01\0C:\\A.EXE\0");
+        assert_eq!(super::with_temp_dir(&out, b"C:\\"), out);
+    }
+
     #[test]
     fn image_size_reads_size_of_image() {
         let mut img = vec![0u8; 0x200];
