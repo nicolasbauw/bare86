@@ -350,3 +350,15 @@
 = pcteam_cd32_ASSEMB_1_64K_M_MELONI.ZIP | scan-64k-b | idem
 ! sceneorg_cd71/fiasko01/in64/pikchsel.zip | conforme : « pixel uprostred obrazovky s blbou hudbou » (FILE_ID.DIZ) : un pixel rouge au centre et de la musique AdLib ; une touche quitte (2026-12-12)
 ! sceneorg_cd82/assembly02/in64/return_by_karva.zip | Windows OpenGL dans une enveloppe DOS (pris pour DOS par dx-audit) : wglUseFontOutlinesA absent de notre opengl32, puis exception 0 ; chantier Windows (2026-12-12)
+
+# 2026-12-24 : balayage des démos Direct3D 8 faibles avec HX .64 (scan-d3d8-faibles-hx64-20261224)
+- sceneorg_cd83/abstract02/demo/anadune-beyond_the_invisible-update.zip   # correctif : seulement anadune3d.exe, ni données ni BASS.dll (2026-12-24)
+- sceneorg_cd83/abstract02/demo/anadune-beyond_the_invisible-update2.zip   # correctif, comme le précédent (2026-12-24)
+- sceneorg_cd83/abstract02/demo/the_s_patch1.zip   # correctif (« patch 0.1 alpha »), sans BASS.dll ni données (2026-12-24)
+! sceneorg_cd73/abstract01/demo/schism.zip | défaut d'archive : l'archive ne contient que les noms courts DATA/EXTRAS/LOGO~1.TMP et GALAXY~1.TMP, la démo ouvre logo.tmpl et galaxy.tmpl (noms longs perdus) et s'arrête après 2 s (2026-12-24)
+! sceneorg_cd82/assembly02/demo/marutaka501_by_surface_grant.zip | SETUPAPI.dll absente de HX (« cannot load PE file ») ; s'arrête après 2 s (2026-12-24)
+! sceneorg_cd73/slach01/demo/03-zalem-newmillenium.zip | plantage dans son code (écriture à F000FF53 : pointeur NULL déréférencé via le vecteur 0) ; même cause que novamark (2026-12-24)
+! sceneorg_cd82/slach02/demo/03_novamark_4.0-zalem.zip | plantage dans son code (écriture à F000FF53 : pointeur NULL déréférencé), même cause que newmillenium, les deux de Zalem (2026-12-24)
+! sceneorg_cd73/assembly01/in64/faerytale_by_sbi.zip | plantage : appel par un pointeur d'interface NULL (call [eax+2Ch], accès F000FF7F) dans faery.exe (2026-12-24)
+! sceneorg_cd83/evoke02/in64/hjb_orb.zip | plantage dans user32.dll+6718 (DUSER32 de HX), message 7Eh (WM_DISPLAYCHANGE) avec 640x480 (2026-12-24)
+! sceneorg_cd73/scene_strike01/demo/corrosion-killerclouds.zip | sortie silencieuse après 2 s, aucun message (2026-12-24)
