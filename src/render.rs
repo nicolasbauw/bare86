@@ -188,7 +188,7 @@ pub fn render_text(vga: &Vga, mem: &GuestMem, font: &crate::font::Font, blink_on
     }
     let snap = crate::bios::text_snapshot(mem)?;
     // Hauteur de cellule du BIOS (INT 10h AX=1112 : 8 points, 80×50) ; la police 8×16 est
-    // alors lue une ligne sur deux.
+    // alors réduite (`Font::cell_row`).
     let fw = font.width;
     let fh = match usize::from(mem.read_u8(0x485)) {
         h @ 1..=31 if h < font.height => h,
@@ -209,7 +209,7 @@ pub fn render_text(vga: &Vga, mem: &GuestMem, font: &crate::font::Font, blink_on
             }
             let fg_rgb = dac_rgb(vga, attr_color(vga, fg));
             for y in 0..fh {
-                let bits = font.row(ch, y * font.height / fh);
+                let bits = font.cell_row(ch, y, fh);
                 let line = &mut out[(row * fh + y) * w + col * fw..][..fw];
                 for (x, px) in line.iter_mut().enumerate() {
                     *px = if bits >> (7 - x) & 1 != 0 { fg_rgb } else { bg_rgb };
@@ -309,7 +309,7 @@ fn render_text_hw(vga: &Vga, mem: &GuestMem, font: &crate::font::Font, blink_on:
             let bg_rgb = dac_rgb(vga, attr_color(vga, bg));
             let fg_rgb = dac_rgb(vga, attr_color(vga, if hidden { bg } else { fg }));
             let (used, mbase) = if a & 0x08 != 0 { (a_used, map_a) } else { (b_used, map_b) };
-            let bits = if used { font_plane[(mbase + usize::from(ch) * 32 + sub) & 0xFFFF] } else { font.row(ch, sub * font.height / fh) };
+            let bits = if used { font_plane[(mbase + usize::from(ch) * 32 + sub) & 0xFFFF] } else { font.cell_row(ch, sub, fh) };
             for x in 0..fw {
                 let px = col * fw + x;
                 if px < pan || px - pan >= w {

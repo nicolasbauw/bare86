@@ -638,7 +638,7 @@ impl Bios {
                 }
             }
             // Police 8×8 avec reprogrammation (AL=12h, 22h) : mode texte 80×50 (WIPE_N64). La
-            // police 8×16 de la ROM sert de source (une ligne sur deux) au rendu.
+            // police 8×16 de la ROM sert de source au rendu (lignes réunies par paires).
             0x11 if matches!(al, 0x12 | 0x22) => {
                 if al == 0x12 {
                     self.vga.borrow_mut().set_cell_height(8);

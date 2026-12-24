@@ -146,6 +146,21 @@ impl Font {
         Some(Self { width, height, glyphs })
     }
 
+    /// Ligne `sub` d'un caractère dans une cellule de `cell` lignes. Cellule plus basse que la police (80×43,
+    /// 80×50) : 14 lignes sans la première ni la dernière, sinon les lignes réunies (OU), comme les polices de la
+    /// ROM ; n'en lire qu'une sur deux mutilait les glyphes (inq-hv).
+    pub fn cell_row(&self, ch: u8, sub: usize, cell: usize) -> u8 {
+        let h = self.height;
+        if cell >= h {
+            return self.row(ch, sub * h / cell);
+        }
+        if h - cell <= 2 {
+            return self.row(ch, sub + (h - cell) / 2);
+        }
+        let (from, to) = (sub * h / cell, (sub + 1) * h / cell);
+        (from..to.max(from + 1)).fold(0, |bits, y| bits | self.row(ch, y))
+    }
+
     /// Ligne `y` du glyphe du caractère CP437 `c`.
     pub fn row(&self, c: u8, y: usize) -> u8 {
         self.glyphs[usize::from(c)][y]
@@ -175,6 +190,20 @@ mod tests {
         assert_eq!((f.width, f.height), (8, 2));
         assert_eq!(f.row(b'A', 0), 3);
         assert_eq!(f.row(0xDB, 1), !7);
+    }
+
+    #[test]
+    fn short_cells_match_the_rom_fonts() {
+        let f = Font::builtin();
+        for ch in 0..=255u8 {
+            let at = usize::from(ch) * 16;
+            for y in 0..8 {
+                assert_eq!(f.cell_row(ch, y, 8), BUILTIN[at + 2 * y] | BUILTIN[at + 2 * y + 1]);
+            }
+            for y in 0..14 {
+                assert_eq!(f.cell_row(ch, y, 14), BUILTIN[at + 1 + y]);
+            }
+        }
     }
 
     #[test]
