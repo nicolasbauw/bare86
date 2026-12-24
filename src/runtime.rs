@@ -93,7 +93,7 @@ pub fn hx_dir() -> Option<PathBuf> {
 /// `StretchBlt` et `StretchDIBits`, `BitBlt` convertit entre pixels 5-6-5 et 5-5-5 (.28), `GetDeviceCaps` donne HORZSIZE/VERTSIZE/ASPECT* (.29) ; `DUSER32.DLL` : `UpdateWindow` sans WM_PAINT pour une fenêtre invisible (.31) ; `DDDRAW.DLL` : surfaces sans `DDSD_CAPS` et `DDSD_LPSURFACE` (.31). `DSOUND.DLL` : ordinaux DirectX 8 ; `DINPUT8.DLL` nouvelle (.32) ; `DINPUT.DLL` : axes relatifs de la souris (.37) ; `DUSER32.DLL` : `SendMessageA` ignore un handle qui n'est pas une fenêtre, `SetWindowContextHelpId` pour MFC42 6.0 (.38), `SetTimer` rend l'identifiant, texte d'une liste déroulante = élément choisi (.39), `GWL_ID`, file de messages (WM_PAINT retiré sans perdre le suivant, filtre par fenêtre parente) (.40), clic souris sur un bouton standard (BN_CLICKED), fenêtres agrandies redimensionnées au changement de mode (.41), `EndDialog` d'un dialogue non modal le cache, activation après un dialogue (.42) ; `DKRNL32.DLL` : `RtlUnwind` lève le verrou des fils posé par le répartiteur d'exceptions (.43) ; `DPMILD32.EXE` : pile d'au moins 64 Ko, `DUSER32.DLL` : `SendMessageA`/`IsWindow` sur un handle illisible (.44) ; `DKRNL32.DLL` : 4 octets de marge par bloc du tas, alignés sur 8 (.45) ; `DSOUND.DLL` : un tampon primaire lancé ne retient plus le secondaire, `SB16.DLL` : tampon DMA libéré réalloué (.50) ; `WINMM.DLL` : un bloc en boucle qui finit en cours de remplissage repart au début, `SB16.DLL` : tampon DMA de 8 Ko au lieu de 16 Ko (FMOD 3, Vpitrod) (.51) ; `OLE32.DLL` : `CreateStreamOnHGlobal`, repli sur `QUARTZ.DLL` ; `OLEAUT32.DLL` : `OleLoadPicture` ; `DKRNL32.DLL` : `HeapFree` d'un bloc invalide ; `DUSER32.DLL` : modes à 60/75/85/100 Hz, listes de 256 éléments ; `QUARTZ.DLL` nouvelle (.52). On ne remplace un fichier que s'il est le binaire officiel (celui de
 /// `DGDI32.DLL` a deux empreintes : brut, ou corrigé par `HX_PATCHES`) ; un fichier absent (que HX n'a pas :
 /// `MSVFW32.DLL`, `AVIFIL32.DLL`…) est installé ; un échec n'est pas fatal.
-const HX_FORK_RELEASE: &str = "https://github.com/nicolasbauw/HX/releases/download/v2.24-bare86.63";
+const HX_FORK_RELEASE: &str = "https://github.com/nicolasbauw/HX/releases/download/v2.24-bare86.64";
 const HX_FORK_FILES: [(&str, &str, &[&str]); 23] = [
     // SHELL32.DLL : ExtractIconA (HX 2.23 n'avait qu'un bouchon renvoyant 0) ; le SHELL32 officiel est remplacé
     (
@@ -112,8 +112,8 @@ const HX_FORK_FILES: [(&str, &str, &[&str]); 23] = [
     ),
     (
         "DGDI32.DLL",
-        "73f9b9ec031e31c5e3b8e60966610e607020e54f2df1350c96dc7c51c4883414",
-        &["792b24a42a2ba0eefe782d55204daef5cf50981942f22d248cc51c33feedeed5", "b411e0efd4920835c6e9f35ea96e2714e758c26fd26d9775786512311086049f", "095b0f50915dc1c81de4c6cb047a3a6f89c4924d1ded30b9c7e43d10a70d5a0b", "0d8ff604a6836b04581bdeb17d8b7c309407f63a0c8902a13a921f360454643e", "e869a9f313d87e164fd7b521e0191b3de5b52e6288fcb06d71b8902f2fd6f565", 
+        "ed499113d17922f83bb066d64a8028d216f87191bcfda9799c0f35597ebf3368",
+        &["73f9b9ec031e31c5e3b8e60966610e607020e54f2df1350c96dc7c51c4883414", "792b24a42a2ba0eefe782d55204daef5cf50981942f22d248cc51c33feedeed5", "b411e0efd4920835c6e9f35ea96e2714e758c26fd26d9775786512311086049f", "095b0f50915dc1c81de4c6cb047a3a6f89c4924d1ded30b9c7e43d10a70d5a0b", "0d8ff604a6836b04581bdeb17d8b7c309407f63a0c8902a13a921f360454643e", "e869a9f313d87e164fd7b521e0191b3de5b52e6288fcb06d71b8902f2fd6f565", 
             "55c3c281b2ee63c58a5d90be3db933042465c77d904c53719c34f08b44d21030",
             "6fdc191980eab589cabf849d91aad9e6ec8178235abfa21d40aa2f52b7739e77",
             "834bbbb9ff2e01c5c04cd00b72fc7306b6b65730511524c2879bc87d67af4913",
@@ -208,8 +208,8 @@ const HX_FORK_FILES: [(&str, &str, &[&str]); 23] = [
     // DDDRAW : modes 8 bits palettisés, modes 15 bits annoncés en 16 bits 5-5-5 (OpenPTC : « unsupported bits per pixel »)
     (
         "DDDRAW.DLL",
-        "0aaf2543aef4d4695df68bdba05ad91279b466a6ce626c670ddbb8b817c24133",
-        &[
+        "69372460e901531416226c671a2a4cd525929444166211e058d41b9ab560127c",
+        &["0aaf2543aef4d4695df68bdba05ad91279b466a6ce626c670ddbb8b817c24133", 
             "24b9598c3ec8b2aca10649d88b332c665f06d76ae1854ec9069c4ec1f670cdbd",
             "76e72561ce4a3c51bdf13f2f723550ff4b1da5de4a267be670246ffbb0310ca5",
             "f42cd62883939d453b41bee69ab3a54f4571a4ac192ebac7143b8a35decbf2aa",
