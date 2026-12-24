@@ -93,7 +93,7 @@ pub fn hx_dir() -> Option<PathBuf> {
 /// `StretchBlt` et `StretchDIBits`, `BitBlt` convertit entre pixels 5-6-5 et 5-5-5 (.28), `GetDeviceCaps` donne HORZSIZE/VERTSIZE/ASPECT* (.29) ; `DUSER32.DLL` : `UpdateWindow` sans WM_PAINT pour une fenêtre invisible (.31) ; `DDDRAW.DLL` : surfaces sans `DDSD_CAPS` et `DDSD_LPSURFACE` (.31). `DSOUND.DLL` : ordinaux DirectX 8 ; `DINPUT8.DLL` nouvelle (.32) ; `DINPUT.DLL` : axes relatifs de la souris (.37) ; `DUSER32.DLL` : `SendMessageA` ignore un handle qui n'est pas une fenêtre, `SetWindowContextHelpId` pour MFC42 6.0 (.38), `SetTimer` rend l'identifiant, texte d'une liste déroulante = élément choisi (.39), `GWL_ID`, file de messages (WM_PAINT retiré sans perdre le suivant, filtre par fenêtre parente) (.40), clic souris sur un bouton standard (BN_CLICKED), fenêtres agrandies redimensionnées au changement de mode (.41), `EndDialog` d'un dialogue non modal le cache, activation après un dialogue (.42) ; `DKRNL32.DLL` : `RtlUnwind` lève le verrou des fils posé par le répartiteur d'exceptions (.43) ; `DPMILD32.EXE` : pile d'au moins 64 Ko, `DUSER32.DLL` : `SendMessageA`/`IsWindow` sur un handle illisible (.44) ; `DKRNL32.DLL` : 4 octets de marge par bloc du tas, alignés sur 8 (.45) ; `DSOUND.DLL` : un tampon primaire lancé ne retient plus le secondaire, `SB16.DLL` : tampon DMA libéré réalloué (.50) ; `WINMM.DLL` : un bloc en boucle qui finit en cours de remplissage repart au début, `SB16.DLL` : tampon DMA de 8 Ko au lieu de 16 Ko (FMOD 3, Vpitrod) (.51) ; `OLE32.DLL` : `CreateStreamOnHGlobal`, repli sur `QUARTZ.DLL` ; `OLEAUT32.DLL` : `OleLoadPicture` ; `DKRNL32.DLL` : `HeapFree` d'un bloc invalide ; `DUSER32.DLL` : modes à 60/75/85/100 Hz, listes de 256 éléments ; `QUARTZ.DLL` nouvelle (.52). On ne remplace un fichier que s'il est le binaire officiel (celui de
 /// `DGDI32.DLL` a deux empreintes : brut, ou corrigé par `HX_PATCHES`) ; un fichier absent (que HX n'a pas :
 /// `MSVFW32.DLL`, `AVIFIL32.DLL`…) est installé ; un échec n'est pas fatal.
-const HX_FORK_RELEASE: &str = "https://github.com/nicolasbauw/HX/releases/download/v2.24-bare86.64";
+const HX_FORK_RELEASE: &str = "https://github.com/nicolasbauw/HX/releases/download/v2.24-bare86.65";
 const HX_FORK_FILES: [(&str, &str, &[&str]); 23] = [
     // SHELL32.DLL : ExtractIconA (HX 2.23 n'avait qu'un bouchon renvoyant 0) ; le SHELL32 officiel est remplacé
     (
@@ -112,8 +112,8 @@ const HX_FORK_FILES: [(&str, &str, &[&str]); 23] = [
     ),
     (
         "DGDI32.DLL",
-        "ed499113d17922f83bb066d64a8028d216f87191bcfda9799c0f35597ebf3368",
-        &["73f9b9ec031e31c5e3b8e60966610e607020e54f2df1350c96dc7c51c4883414", "792b24a42a2ba0eefe782d55204daef5cf50981942f22d248cc51c33feedeed5", "b411e0efd4920835c6e9f35ea96e2714e758c26fd26d9775786512311086049f", "095b0f50915dc1c81de4c6cb047a3a6f89c4924d1ded30b9c7e43d10a70d5a0b", "0d8ff604a6836b04581bdeb17d8b7c309407f63a0c8902a13a921f360454643e", "e869a9f313d87e164fd7b521e0191b3de5b52e6288fcb06d71b8902f2fd6f565", 
+        "071b4c54979450b22e5c944dce872a6a9949562258257eefb21831813477f3dd",
+        &["ed499113d17922f83bb066d64a8028d216f87191bcfda9799c0f35597ebf3368", "73f9b9ec031e31c5e3b8e60966610e607020e54f2df1350c96dc7c51c4883414", "792b24a42a2ba0eefe782d55204daef5cf50981942f22d248cc51c33feedeed5", "b411e0efd4920835c6e9f35ea96e2714e758c26fd26d9775786512311086049f", "095b0f50915dc1c81de4c6cb047a3a6f89c4924d1ded30b9c7e43d10a70d5a0b", "0d8ff604a6836b04581bdeb17d8b7c309407f63a0c8902a13a921f360454643e", "e869a9f313d87e164fd7b521e0191b3de5b52e6288fcb06d71b8902f2fd6f565", 
             "55c3c281b2ee63c58a5d90be3db933042465c77d904c53719c34f08b44d21030",
             "6fdc191980eab589cabf849d91aad9e6ec8178235abfa21d40aa2f52b7739e77",
             "834bbbb9ff2e01c5c04cd00b72fc7306b6b65730511524c2879bc87d67af4913",
@@ -139,8 +139,8 @@ const HX_FORK_FILES: [(&str, &str, &[&str]); 23] = [
     ),
     (
         "DUSER32.DLL",
-        "cd0377faa75c0284840b66259f5007f97ecd2e88391d5a46a005567bae053ba0",
-        &["ef9b11ad1d3abb86f0eb944b37b2e021431927d7acce8a3b97d1dbcb4e1bbebe", "9dd1f5f4835a9404c7fbe56c44f49e5cb1b37c20db4c4ba07e0ef23ab0b49295", "70507fc8d395a35c00b6208b4d09b1354c2c596c86fb3ffceb67de7459627bf2", "c36faa37fc142d16f0ba94cde134a8a74d3e948906283765e70e30d9b94f9bf5", 
+        "421e3a579b3198dc45195cb73517da375454fb2356459131e667b9f221510e15",
+        &["cd0377faa75c0284840b66259f5007f97ecd2e88391d5a46a005567bae053ba0", "ef9b11ad1d3abb86f0eb944b37b2e021431927d7acce8a3b97d1dbcb4e1bbebe", "9dd1f5f4835a9404c7fbe56c44f49e5cb1b37c20db4c4ba07e0ef23ab0b49295", "70507fc8d395a35c00b6208b4d09b1354c2c596c86fb3ffceb67de7459627bf2", "c36faa37fc142d16f0ba94cde134a8a74d3e948906283765e70e30d9b94f9bf5", 
             "3f3f0f8418bc1d7de4dcd6166769c5e89fec0efb9b4c75f8deadbf9711c32732",
             "5ed7193db857da1def6a157143bb0ced7b440ca87ddab889a83dc58b1cfe5018",
             "f91672c5780af04ace7f5c51f9ae06542e61daba3a3a6e3f73ce0d6aa5f098bc",
