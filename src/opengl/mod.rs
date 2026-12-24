@@ -223,6 +223,11 @@ fn pixel_layout(format: u32, ty: u32) -> (usize, usize) {
     }
 }
 
+/// Taille au-delà de laquelle une image passée par le programme est refusée (l'appel est ignoré) :
+/// des dimensions folles (cnf-new_work : glTexImage2D 16390×4233096) feraient avorter Bare86
+/// sur une allocation de 200 Go ; aucune image d'époque n'approche 256 Mo.
+const MAX_IMAGE: usize = 1 << 28;
+
 /// Octets lus ou écrits pour une image de `w`×`h` selon l'état de
 /// rangement (`base` = GL_UNPACK_ROW_LENGTH ou GL_PACK_ROW_LENGTH ; les
 /// trois suivants : lignes sautées, pixels sautés, alignement).
@@ -1027,19 +1032,35 @@ impl OpenGl {
                     return u32::from(ret);
                 }
                 op::glTexImage1D => {
-                    let v = fetch(w(7), image_bytes(f, GL_UNPACK_ROW_LENGTH, i(3), 1, w(5), w(6)));
+                    let n = image_bytes(f, GL_UNPACK_ROW_LENGTH, i(3), 1, w(5), w(6));
+                    if n > MAX_IMAGE {
+                        return 0;
+                    }
+                    let v = fetch(w(7), n);
                     (f.glTexImage1D)(w(0), i(1), i(2), i(3), i(4), w(5), w(6), ptr(w(7), &v));
                 }
                 op::glTexImage2D => {
-                    let v = fetch(w(8), image_bytes(f, GL_UNPACK_ROW_LENGTH, i(3), i(4), w(6), w(7)));
+                    let n = image_bytes(f, GL_UNPACK_ROW_LENGTH, i(3), i(4), w(6), w(7));
+                    if n > MAX_IMAGE {
+                        return 0;
+                    }
+                    let v = fetch(w(8), n);
                     (f.glTexImage2D)(w(0), i(1), i(2), i(3), i(4), i(5), w(6), w(7), ptr(w(8), &v));
                 }
                 op::glTexSubImage1D => {
-                    let v = fetch(w(6), image_bytes(f, GL_UNPACK_ROW_LENGTH, i(3), 1, w(4), w(5)));
+                    let n = image_bytes(f, GL_UNPACK_ROW_LENGTH, i(3), 1, w(4), w(5));
+                    if n > MAX_IMAGE {
+                        return 0;
+                    }
+                    let v = fetch(w(6), n);
                     (f.glTexSubImage1D)(w(0), i(1), i(2), i(3), w(4), w(5), ptr(w(6), &v));
                 }
                 op::glTexSubImage2D => {
-                    let v = fetch(w(8), image_bytes(f, GL_UNPACK_ROW_LENGTH, i(4), i(5), w(6), w(7)));
+                    let n = image_bytes(f, GL_UNPACK_ROW_LENGTH, i(4), i(5), w(6), w(7));
+                    if n > MAX_IMAGE {
+                        return 0;
+                    }
+                    let v = fetch(w(8), n);
                     (f.glTexSubImage2D)(w(0), i(1), i(2), i(3), i(4), i(5), w(6), w(7), ptr(w(8), &v));
                 }
                 op::glGetTexImage => {
@@ -1059,16 +1080,28 @@ impl OpenGl {
                 }
                 // --- Pixels ---
                 op::glDrawPixels => {
-                    let v = fetch(w(4), image_bytes(f, GL_UNPACK_ROW_LENGTH, i(0), i(1), w(2), w(3)));
+                    let n = image_bytes(f, GL_UNPACK_ROW_LENGTH, i(0), i(1), w(2), w(3));
+                    if n > MAX_IMAGE {
+                        return 0;
+                    }
+                    let v = fetch(w(4), n);
                     (f.glDrawPixels)(i(0), i(1), w(2), w(3), ptr(w(4), &v));
                 }
                 op::glReadPixels => {
-                    let buf = vec![0u8; image_bytes(f, GL_PACK_ROW_LENGTH, i(2), i(3), w(4), w(5))];
+                    let n = image_bytes(f, GL_PACK_ROW_LENGTH, i(2), i(3), w(4), w(5));
+                    if n > MAX_IMAGE {
+                        return 0;
+                    }
+                    let buf = vec![0u8; n];
                     (f.glReadPixels)(i(0), i(1), i(2), i(3), w(4), w(5), buf.as_ptr().cast());
                     write(w(6), &buf);
                 }
                 op::glBitmap => {
-                    let v = fetch(w(6), image_bytes(f, GL_UNPACK_ROW_LENGTH, i(0), i(1), 0x1900, 0x1A00));
+                    let n = image_bytes(f, GL_UNPACK_ROW_LENGTH, i(0), i(1), 0x1900, 0x1A00);
+                    if n > MAX_IMAGE {
+                        return 0;
+                    }
+                    let v = fetch(w(6), n);
                     (f.glBitmap)(i(0), i(1), fl(2), fl(3), fl(4), fl(5), ptr(w(6), &v));
                 }
                 // --- Listes ---
