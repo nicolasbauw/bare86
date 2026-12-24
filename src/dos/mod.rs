@@ -503,6 +503,12 @@ impl Dos {
         let mut env_bytes = process::env_block(mem, parent_env, &self.master_env(), path);
         if let Some(l) = &win32 {
             env_bytes = win32::with_path_dir(&env_bytes, &l.dir);
+            // Windows a toujours TEMP et TMP : le répertoire courant, comme le
+            // GetTempPath de HX sans eux (getenv("TEMP") nul : Zalem).
+            let drive = self.drives.current;
+            let mut cwd = fs::canonical(drive, &[]);
+            cwd.extend_from_slice(self.drives.cwd(drive));
+            env_bytes = win32::with_temp_dir(&env_bytes, &cwd);
         }
         let env_paras = (env_bytes.len() as u16).div_ceil(16);
         let env = memory::alloc(mem, env_paras, 0xFFFF, self.strategy).map_err(|(e, _)| e)?;
