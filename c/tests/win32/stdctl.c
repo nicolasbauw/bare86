@@ -1,7 +1,7 @@
 /* cible : win32 (Open Watcom, wcl386 -bt=nt -l=nt), programme de tests/hx_stdctl.rs
    DUSER32 du fork de HX de Bare86 : classes de contrôles standard (BUTTON, COMBOBOX...) créées par CreateWindowEx dans une
    fenêtre ordinaire (fenêtre de réglages faite à la main) ; un bouton BS_DEFPUSHBUTTON « clique » de lui-même (WM_COMMAND,
-   BN_CLICKED, posté à son parent), un bouton ordinaire non ; EnumDisplaySettings donne une fréquence (60 Hz) et aucun mode
+   BN_CLICKED, posté à son parent), un bouton ordinaire non ; EnumDisplaySettings liste chaque mode à 60, 75, 85 et 100 Hz, aucun
    à 15 bits (les modes 5-5-5 sont en 16 bits, comme sous Windows). Résultats dans STDCTL.TXT. */
 #include <windows.h>
 #include <stdio.h>
@@ -50,7 +50,7 @@ int main(void)
     }
     f = fopen("STDCTL.TXT", "w");
     fprintf(f, "created=%d def=%d/%d other=%d combo=%d/%d modes=%d hz60=%d bpp15=%d\n", hdef != NULL && combo != NULL,
-            clicked_def, from_button, clicked_other, count, sel, i > 10, n60 == i, n15);
+            clicked_def, from_button, clicked_other, count, sel, i > 10, n60 > 0 && n60 * 4 == i, n15);
     fclose(f);
     return 0;
 }

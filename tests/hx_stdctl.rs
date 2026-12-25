@@ -4,7 +4,7 @@
 //! `c/tests/win32/stdctl.exe` crée dans une fenêtre ordinaire des contrôles `BUTTON` et `COMBOBOX` (HX 2.23 n'a aucune
 //! classe standard : `CreateWindowEx` échouait, et les démos qui construisent elles-mêmes leur fenêtre de réglages
 //! attendaient un clic). Le bouton `BS_DEFPUSHBUTTON` doit « cliquer » de lui-même (une fois, venant de sa fenêtre), l'autre
-//! non ; la combo box garde ses chaînes et sa sélection. `EnumDisplaySettings` doit donner 60 Hz pour chaque mode et aucun
+//! non ; la combo box garde ses chaînes et sa sélection. `EnumDisplaySettings` doit donner chaque mode à quatre fréquences (dont 60 Hz) et aucun
 //! mode à 15 bits (la démo `232` cherche « 800x600:32@60 »). Ignoré sans KVM ni HX.
 
 use std::path::{Path, PathBuf};
