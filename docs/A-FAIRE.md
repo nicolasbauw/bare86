@@ -21,7 +21,7 @@ Règles : un point repoussé s'ajoute ICI (plus dans une section du SUIVI) ; un 
 - **Second Reality, triple faute rare** : à revérifier après le correctif de SD_COLF (même famille supposée). → SUIVI, CD 28.
 - **Bridage `--mips` pondéré** (x87, écritures VRAM) : à coût égal, 200 MIPS vont trop vite en 3D (coredump réglé à 5
   en attendant). → JOURNAL, « Questions ouvertes ».
-- **MINDSIEGE (CD 32, OBV!MIND.ZIP) réglé à 60 MIPS (2026-12-15)** : animation calée sur les images (compteurs d'itération,
+- **MINDSIEGE (CD 32, OBV!MIND.ZIP) passé à 100 MIPS (2026-12-25)** : à 60 MIPS les scènes, pilotées par la musique, duraient le double (vidéo de référence x89XzpPOQ0g) ; paysage plat entre 190 et 250 MIPS, cause inconnue, à creuser. Ancienne analyse (60 MIPS, 2026-12-15) : animation calée sur les images (compteurs d'itération,
   pas de lecture de l'heure), scènes pilotées par la musique : plus la machine est rapide, plus tout va vite ; DOSBox à cycles
   max le fait aussi (ce n'est pas un défaut d'émulation). Terrain, graine et tables identiques à 70 et 200 MIPS ; à 200 le
   relief du paysage s'aplatit, 60–70 est le meilleur compromis essayé (20–200). Le gestionnaire d'IRQ 0 de la démo recale
