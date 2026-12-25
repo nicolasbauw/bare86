@@ -188,7 +188,7 @@ pub fn render_text(vga: &Vga, mem: &GuestMem, font: &crate::font::Font, blink_on
     }
     let snap = crate::bios::text_snapshot(mem)?;
     // Hauteur de cellule du BIOS (INT 10h AX=1112 : 8 points, 80×50) ; la police 8×16 est
-    // alors réduite (`Font::cell_row`).
+    // alors remplacée par la police de cette hauteur (`Font::cell_row`).
     let fw = font.width;
     let fh = match usize::from(mem.read_u8(0x485)) {
         h @ 1..=31 if h < font.height => h,

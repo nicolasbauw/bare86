@@ -276,10 +276,9 @@ pub const MOUSE_STATE: usize = 0xF_E890;
 pub fn install_rom(mem: &GuestMem) {
     mem.write(ROM.start, BIOS_IMAGE);
     mem.write(ROM.start + usize::from(FONT_8X16), crate::font::BUILTIN);
-    mem.write(ROM.start + usize::from(FONT_8X14), &crate::font::builtin_8x14());
+    mem.write(ROM.start + usize::from(FONT_8X14), crate::font::BUILTIN_8X14);
     mem.write_u8(ROM.start + usize::from(FONT_ALT_EMPTY), 0);
-    let f8: Vec<u8> = crate::font::BUILTIN.chunks(16).flat_map(|g| (0..8).map(move |r| g[2 * r] | g[2 * r + 1])).collect();
-    mem.write(ROM.start + usize::from(FONT_8X8), &f8);
+    mem.write(ROM.start + usize::from(FONT_8X8), crate::font::BUILTIN_8X8);
     let modes = ROM.start + usize::from(VBE_MODES);
     let listed: Vec<u16> = VBE_MODE_LIST.iter().filter(|m| vbe_listed(m.0)).map(|m| m.0).chain([0xFFFF]).collect();
     for (i, m) in listed.iter().enumerate() {

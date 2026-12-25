@@ -12,11 +12,11 @@ use std::path::Path;
 /// placés en ROM, `INT 10h AX=1130h`).
 pub const BUILTIN: &[u8; 4096] = include_bytes!("../fonts/terminus-cp437-8x16.bin");
 
-/// Version 8×14 (modes 350 lignes) : les lignes 0 et 15, presque toujours
-/// vides chez Terminus, retirées.
-pub fn builtin_8x14() -> Vec<u8> {
-    BUILTIN.as_chunks::<16>().0.iter().flat_map(|g| g[1..15].iter().copied()).collect()
-}
+/// Vraies polices des cellules basses (mêmes 256 caractères, aussi en ROM) : Terminus 8×14 (modes 350 lignes) et,
+/// Terminus n'ayant pas de 8×8, unscii-8 (domaine public) pour les cellules de 8 lignes (80×43, 80×50, texte des
+/// modes graphiques). Réduire la 8×16 mutilait ou empâtait les glyphes (inq-hv).
+pub const BUILTIN_8X14: &[u8; 3584] = include_bytes!("../fonts/terminus-cp437-8x14.bin");
+pub const BUILTIN_8X8: &[u8; 2048] = include_bytes!("../fonts/unscii-cp437-8x8.bin");
 
 pub struct Font {
     pub width: usize,
@@ -24,6 +24,8 @@ pub struct Font {
     /// Glyphe de chaque caractère CP437 : `height` lignes, 1 bit par point
     /// (bit 7 = point de gauche), largeur ≤ 8.
     glyphs: Vec<[u8; 32]>,
+    /// Police embarquée : les cellules de 14 et 8 lignes ont leurs propres glyphes.
+    builtin: bool,
 }
 
 impl Font {
@@ -49,7 +51,7 @@ impl Font {
                 out
             })
             .collect();
-        Self { width: 8, height: 16, glyphs }
+        Self { width: 8, height: 16, glyphs, builtin: true }
     }
 
     fn parse(d: &[u8]) -> Option<Self> {
@@ -143,13 +145,19 @@ impl Font {
                 glyph(g)
             })
             .collect();
-        Some(Self { width, height, glyphs })
+        Some(Self { width, height, glyphs, builtin: false })
     }
 
-    /// Ligne `sub` d'un caractère dans une cellule de `cell` lignes. Cellule plus basse que la police (80×43,
-    /// 80×50) : 14 lignes sans la première ni la dernière, sinon les lignes réunies (OU), comme les polices de la
-    /// ROM ; n'en lire qu'une sur deux mutilait les glyphes (inq-hv).
+    /// Ligne `sub` d'un caractère dans une cellule de `cell` lignes. Police embarquée : glyphes 8×8 ou 8×14 pour
+    /// ces hauteurs. Police fournie (`--font`) plus haute que la cellule : 14 lignes sans la première ni la
+    /// dernière, sinon les lignes réunies (OU) ; n'en lire qu'une sur deux mutilait les glyphes.
     pub fn cell_row(&self, ch: u8, sub: usize, cell: usize) -> u8 {
+        let c = usize::from(ch);
+        match cell {
+            8 if self.builtin => return BUILTIN_8X8[c * 8 + sub % 8],
+            14 if self.builtin => return BUILTIN_8X14[c * 14 + sub % 14],
+            _ => {}
+        }
         let h = self.height;
         if cell >= h {
             return self.row(ch, sub * h / cell);
@@ -193,17 +201,20 @@ mod tests {
     }
 
     #[test]
-    fn short_cells_match_the_rom_fonts() {
+    fn short_cells_use_the_rom_fonts() {
         let f = Font::builtin();
         for ch in 0..=255u8 {
-            let at = usize::from(ch) * 16;
+            let c = usize::from(ch);
             for y in 0..8 {
-                assert_eq!(f.cell_row(ch, y, 8), BUILTIN[at + 2 * y] | BUILTIN[at + 2 * y + 1]);
+                assert_eq!(f.cell_row(ch, y, 8), BUILTIN_8X8[c * 8 + y]);
             }
             for y in 0..14 {
-                assert_eq!(f.cell_row(ch, y, 14), BUILTIN[at + 1 + y]);
+                assert_eq!(f.cell_row(ch, y, 14), BUILTIN_8X14[c * 14 + y]);
             }
         }
+        // Traits de cadre continus d'une cellule à l'autre : « │ » sur toute la hauteur, « ═ » sur toute la largeur.
+        assert!((0..8).all(|y| f.cell_row(0xB3, y, 8) != 0));
+        assert!((0..8).any(|y| f.cell_row(0xCD, y, 8) == 0xFF));
     }
 
     #[test]

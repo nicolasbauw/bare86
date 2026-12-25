@@ -11,7 +11,8 @@ compatible with it.
 | Nuked OPL3 (Nuke.YKT), OPL3 emulation | `third_party/nuked-opl3/` | LGPL-2.1-or-later |
 | libADLMIDI (Vitaly Novichkov), MIDI synthesis on OPL chips | `third_party/libadlmidi/` | GPL-3.0 and LGPL-2.1 parts (see its `LICENSE*` files) |
 | ESFMu, ESS ESFM emulation (part of libADLMIDI's chips) | `third_party/libadlmidi/src/chips/esfmu/` | LGPL-2.1-or-later |
-| Terminus font (Dimitar Zhekov), 8×16 CP437 rendering | `fonts/` | SIL Open Font License 1.1 (`fonts/OFL-Terminus.txt`) |
+| Terminus font (Dimitar Zhekov), 8×16 and 8×14 CP437 renderings | `fonts/` | SIL Open Font License 1.1 (`fonts/OFL-Terminus.txt`) |
+| unscii-8 font (Viznut, <http://viznut.fi/unscii/>), 8×8 CP437 rendering, four missing signs added | `fonts/` | Public domain |
 
 The guest libraries in `guest/` (`glide2x.dll`, `glide2x.ovl`, `opengl32.dll`)
 are Bare86's own code, shipped prebuilt with their sources.

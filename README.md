@@ -101,7 +101,7 @@ Bare86 is free software, under the GNU General Public License version 3 or
 later, see `LICENSE`. It includes in `third_party/` Nuked-OPL3 (LGPL 2.1 or
 later) and a subset of libADLMIDI (LGPL 2.1 or later, GPL 3, MIT: see its
 license files; its embedded FM banks carry their own terms), and the Terminus
-font (SIL Open Font License 1.1) in `fonts/`.
+font (SIL Open Font License 1.1) and unscii-8 (public domain) in `fonts/`.
 
 When needed, Bare86 downloads third-party software that it does not include:
 HX DOS Extender (freeware, with a fork of some of its files and a few DLLs it lacks), wine9x
