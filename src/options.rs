@@ -138,6 +138,7 @@ pub const OPTIONS: &[Opt] = &[
     opt("--mips", Number { min: 0.0, max: 100_000.0 }, Tab::Machine, Live, "full speed", "Throttle to N million instructions per second (0: full speed)", "200"),
     opt("--mem", Number { min: 2.0, max: 4000.0 }, Tab::Machine, Restart, "64", "Total memory in MB", "64"),
     opt("--ems", Number { min: 0.0, max: 32.0 }, Tab::Machine, Restart, "4", "EMS memory in MB, in addition (0 to 32)", "4"),
+    opt("--no-xms", Flag, Tab::Machine, Restart, "off", "No XMS driver (programs that refuse one)", ""),
     opt("--dpmi", Flag, Tab::Machine, Restart, "auto", "Load a DPMI host (HDPMI32 from HX) before the program", "").off("--no-dpmi"),
     opt("--jit", Flag, Tab::Machine, Restart, "auto", "Dynamic translator: always on (--no-jit: off; auto by default)", "").off("--no-jit"),
     opt("--no-pit-yield", Flag, Tab::Machine, Restart, "off", "Keep the CPU during timer-counter reads (random-source programs)", ""),

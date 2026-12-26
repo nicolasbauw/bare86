@@ -214,6 +214,8 @@ pub struct Config {
     pub extended_kb: usize,
     /// Mémoire EMS en Ko (gardée côté hôte, en plus de la mémoire étendue).
     pub ems_kb: usize,
+    /// XMS annoncée (INT 2Fh AX=43xxh) ; `--no-xms` la retire (démos qui refusent un gestionnaire XMS).
+    pub xms: bool,
     /// Débit visé en MIPS ; `None` : vitesse native.
     pub mips: Option<f64>,
     /// Journal des interruptions servies par l'hôte.
@@ -275,7 +277,7 @@ pub struct Config {
 
 impl Default for Config {
     fn default() -> Self {
-        Self { extended_kb: 63 * 1024, ems_kb: 4096, mips: None, trace_int: false, trace_io: false, interp: true, jit: crate::jit::policy::Mode::Auto, realtime: false, vbe2: true, vbe3: false, truecolor32: false, no_vbe32: false, pit_yield: true, limit: None, disks: Default::default(), net: None, cdrom: None, sb_pro: false, env: Vec::new(), sb_ess: false, gus: false, gus_base: crate::gus::BASE, also_sb: false, opl: crate::opl::OplModel::Opl3, midi_out: None, midi_bank: Some(crate::midisynth::DEFAULT_BANK) }
+        Self { extended_kb: 63 * 1024, ems_kb: 4096, xms: true, mips: None, trace_int: false, trace_io: false, interp: true, jit: crate::jit::policy::Mode::Auto, realtime: false, vbe2: true, vbe3: false, truecolor32: false, no_vbe32: false, pit_yield: true, limit: None, disks: Default::default(), net: None, cdrom: None, sb_pro: false, env: Vec::new(), sb_ess: false, gus: false, gus_base: crate::gus::BASE, also_sb: false, opl: crate::opl::OplModel::Opl3, midi_out: None, midi_bank: Some(crate::midisynth::DEFAULT_BANK) }
     }
 }
 
@@ -765,6 +767,7 @@ pub struct Pc<B: Backend = KvmVm> {
     /// Scrutation du compteur du PIT : début de la série et dernière lecture.
     pit_polls: Option<(Instant, Instant, u16)>,
     pit_yield: bool,
+    xms_on: bool,
     /// Scrutation du registre d'état VGA sans autre écriture sur un port :
     /// début de la série et dernière lecture.
     vga_polls: Option<(Instant, Instant)>,
@@ -836,11 +839,17 @@ impl<B: Backend> Pc<B> {
         bios.truecolor32 = cfg.truecolor32;
         bios.no_vbe32 = cfg.no_vbe32;
         bios.disks = crate::disk::Disks::open(&cfg.disks)?;
+        // Sans XMS (comme un DOS sans HIMEM), INT 15h AH=88h annonce la mémoire étendue.
+        bios.host_memory = cfg.xms;
         bios.install(vm.mem());
         let mut dos = dos::Dos::new();
         dos.sb_pro = cfg.sb_pro || cfg.sb_ess;
         dos.no_blaster = cfg.gus && !cfg.also_sb;
         dos.set_ems(cfg.ems_kb > 0);
+        if cfg.ems_kb == 0 {
+            // Sans EMS, vecteur INT 67h nul, comme sous un DOS sans EMM386 (quiet, Scenest 95, n'accepte que cela).
+            vm.mem().write_u32(0x67 * 4, 0);
+        }
         dos.env = cfg.env.clone();
         if cfg.gus {
             // Avant celles de `--set`, qui peuvent les remplacer.
@@ -1057,6 +1066,7 @@ impl<B: Backend> Pc<B> {
             ip_profile_if_off: 0,
             pit_polls: None,
             pit_yield: cfg.pit_yield,
+            xms_on: cfg.xms,
             vga_polls: None,
             kbd_polls: None,
             spin_retries: 0,
@@ -2597,7 +2607,7 @@ impl<B: Backend> Pc<B> {
             self.polled_after_drain = true;
         }
         let driver = match vector {
-            0x2F if self.dos_hle => match self.xms.int2f(&mut cpu, (ROM_SEG, bios::XMS_ENTRY)) {
+            0x2F if self.dos_hle => match self.xms_on.then(|| self.xms.int2f(&mut cpu, (ROM_SEG, bios::XMS_ENTRY))).flatten() {
                 Some(f) => Some(f),
                 None => self.dos.int2f(&mut cpu, mem),
             },

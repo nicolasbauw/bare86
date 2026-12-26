@@ -144,7 +144,9 @@ usage: bare86 [options] [program [arguments…]]
                             HX is downloaded on first use (--no-dpmi: without)
   --mips N                  throttle to N million instructions per second
   --mem MB                  total memory in MB (default 64)
-  --ems MB                  EMS memory in MB, in addition (default 4, 0 to 32)
+  --ems MB                  EMS memory in MB, in addition (default 4, 0 to 32;
+                            0: no EMS driver)
+  --no-xms                  no XMS driver (programs that ask to remove it)
   --trace-int               log of interrupts serviced by the host
   --trace-io                report I/O ports with no device
   --debug                   debugger (registers, memory, single step)
@@ -534,6 +536,7 @@ fn main() -> ExitCode {
             "--jit" => cfg.jit = crate::jit::policy::Mode::On,
             "--no-jit" => cfg.jit = crate::jit::policy::Mode::Off,
             "--no-pit-yield" => cfg.pit_yield = false,
+            "--no-xms" => cfg.xms = false,
             "--realtime" => cfg.realtime = true,
             "--no-realtime" => cfg.realtime = false,
             "--vbe1" => cfg.vbe2 = false,
