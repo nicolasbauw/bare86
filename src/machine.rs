@@ -659,6 +659,42 @@ pub enum Event {
     Breakpoint,
 }
 
+/// Fil d'écriture des captures périodiques (`--shot-every`). La compression et l'écriture d'un PNG prennent des
+/// millisecondes (davantage sur un disque USB) : faites dans le fil du processeur, elles arrêtaient le programme à
+/// chaque capture, et « Phenotype » (Wired 95, GUS) s'y figeait six fois sur six à une image toutes les 2 s (2026-12-26).
+#[derive(Default)]
+struct ShotWriter(Option<(std::sync::mpsc::Sender<Shot>, std::thread::JoinHandle<()>)>);
+
+type Shot = (String, usize, usize, Vec<u32>);
+
+impl ShotWriter {
+    fn push(&mut self, path: String, w: usize, h: usize, px: Vec<u32>) {
+        let (tx, _) = self.0.get_or_insert_with(|| {
+            let (tx, rx) = std::sync::mpsc::channel::<Shot>();
+            let thread = std::thread::spawn(move || {
+                for (path, w, h, px) in rx {
+                    if let Err(e) = std::fs::write(&path, crate::render::png(w, h, &px)) {
+                        eprintln!("{path}: {e}");
+                    }
+                }
+            });
+            (tx, thread)
+        });
+        // Le fil ne s'arrête qu'à la fermeture du canal : l'envoi ne peut pas échouer.
+        let _ = tx.send((path, w, h, px));
+    }
+}
+
+/// Les captures en attente sont écrites avant la fin.
+impl Drop for ShotWriter {
+    fn drop(&mut self) {
+        if let Some((tx, thread)) = self.0.take() {
+            drop(tx);
+            let _ = thread.join();
+        }
+    }
+}
+
 pub struct Pc<B: Backend = KvmVm> {
     pub vm: B,
     /// Le point d'arrêt matériel arrête `resume` (débogueur, commande `g`).
@@ -729,6 +765,8 @@ pub struct Pc<B: Backend = KvmVm> {
     render_cost: std::cell::Cell<Duration>,
     /// Branchement du son de la session sur l'enregistrement vidéo.
     audio_tap: crate::audio::AudioTap,
+    /// Écriture des captures périodiques hors du fil du processeur.
+    shot_writer: ShotWriter,
     /// Captures périodiques (`--shot-every`) : base du nom (sans `.png`),
     /// période, prochaine échéance.
     shots: Option<(String, Duration, Instant)>,
@@ -1040,6 +1078,7 @@ impl<B: Backend> Pc<B> {
             video: None,
             render_cost: std::cell::Cell::new(Duration::from_micros(300)),
             audio_tap,
+            shot_writer: ShotWriter::default(),
             shots: None,
             input_paused_until: None,
             until_text: None,
@@ -2361,9 +2400,7 @@ impl<B: Backend> Pc<B> {
             let secs = next.saturating_duration_since(self.started).as_secs();
             if let (Some((w, h, px)), Some((base, ..))) = (self.frame(), &self.shots) {
                 let path = format!("{base}-{secs:04}.png");
-                if let Err(e) = std::fs::write(&path, crate::render::png(w, h, &px)) {
-                    eprintln!("{path}: {e}");
-                }
+                self.shot_writer.push(path, w, h, px);
             }
             if let Some(s) = &mut self.shots {
                 s.2 = next + every;
