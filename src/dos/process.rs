@@ -124,6 +124,11 @@ impl Exe<'_> {
             return (min, 0xFFFF);
         }
         let base = 0x10 + self.image_paras();
+        // « Chargé en haut » : MS-DOS donne au programme tout le plus grand bloc (GUST.EXE de Camorra, qui
+        // s'arrêtait faute de place sous son module).
+        if self.min_extra == 0 && self.max_extra == 0 {
+            return (base, 0xFFFF);
+        }
         (base + u32::from(self.min_extra), (base + u32::from(self.max_extra)).min(0xFFFF))
     }
 
@@ -293,5 +298,13 @@ mod tests {
         let exe = parse(&image).unwrap();
         assert_eq!(exe.data.len(), 35 * 512 + 40 - 8 * 16);
         assert_eq!(exe.paras(), (0x10 + 0x478 + 0x0D1F, 0x10 + 0x478 + 0x0D1F));
+    }
+
+    #[test]
+    fn a_high_loaded_program_gets_the_largest_block() {
+        // min = max = 0 : le bloc entier est demandé, l'image ira à sa fin.
+        let image = mz(4, 0, 2, 0);
+        let exe = parse(&image).unwrap();
+        assert_eq!(exe.paras(), (0x10 + 4 * 32 - 2, 0xFFFF));
     }
 }

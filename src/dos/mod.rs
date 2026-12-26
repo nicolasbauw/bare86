@@ -1408,7 +1408,12 @@ impl Dos {
             },
             0x49 => Out::from(memory::free(mem, cpu.sreg(ES))),
             0x4A => match memory::resize(mem, cpu.sreg(ES), cpu.w(BX)) {
-                Ok(()) => Out::Ok,
+                Ok(()) => {
+                    // Comme MS-DOS (et FreeDOS) : le bloc redimensionné, même libre, revient au programme
+                    // courant. GUST.EXE de Camorra se déplace ainsi sur un bloc qu'il vient de libérer.
+                    memory::set_owner(mem, cpu.sreg(ES), self.current_psp);
+                    Out::Ok
+                }
                 Err((e, max)) => {
                     cpu.set_w(BX, max);
                     Out::Err(e)
