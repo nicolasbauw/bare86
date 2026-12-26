@@ -2672,12 +2672,20 @@ impl<B: Backend> Pc<B> {
             // Reprise après HLT : registres d'entrée, IP sur le tremplin du vecteur.
             Flow::Wait => {
                 cpu = entry;
-                cpu.ip = u32::from(match vector {
-                    0x16 => bios::WAIT16,
-                    0x15 => bios::WAIT15,
-                    0x10 => bios::WAIT10,
-                    _ => bios::WAIT21,
-                });
+                if cpu.flags & (1 << 17) != 0 {
+                    // Mode virtuel 8086 : HLT y est privilégié, et certains noyaux ne l'émulent pas (« Higher Desire » :
+                    // « Exception F4 »). L'appel est refait sur le stub du vecteur (F000:n*16), interruptions permises.
+                    cpu.ip = u32::from(vector) * 16;
+                    cpu.flags |= 0x200;
+                    std::thread::sleep(Duration::from_millis(1));
+                } else {
+                    cpu.ip = u32::from(match vector {
+                        0x16 => bios::WAIT16,
+                        0x15 => bios::WAIT15,
+                        0x10 => bios::WAIT10,
+                        _ => bios::WAIT21,
+                    });
+                }
                 // INT 15h et 10h : attente d'une durée, pas d'une touche.
                 self.waiting_key = !matches!(vector, 0x15 | 0x10);
                 self.vm.set_state(&cpu)?;
