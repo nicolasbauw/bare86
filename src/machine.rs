@@ -955,6 +955,7 @@ impl<B: Backend> Pc<B> {
         let heartbeat = Heartbeat::new(heartbeat_period(pit.borrow().irq0_period()))?;
         let rtc = Rc::new(RefCell::new(crate::rtc::Rtc::new(cfg.extended_kb)));
         io.map(0x70..=0x71, Box::new(crate::rtc::RtcPorts(rtc.clone())));
+        bios.clock = Some((pic.clone(), rtc.clone()));
         io.map(0x3B4..=0x3BA, Box::new(VgaPorts(vga.clone())));
         io.map(0x3C0..=0x3DF, Box::new(VgaPorts(vga.clone())));
         // Interface VBE 2.0 en mode protégé (code de la ROM).

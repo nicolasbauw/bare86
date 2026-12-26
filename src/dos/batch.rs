@@ -64,6 +64,10 @@ impl Dos {
     /// (écho actif et ligne ne commençant pas par `@`). `None` quand il n'y en a plus.
     pub fn batch_next(&mut self, mem: &GuestMem) -> Option<(Vec<u8>, bool)> {
         loop {
+            // Un fichier lancé par COMMAND.COM /C ou INT 2Eh ne déborde pas sur ceux de l'appelant.
+            if self.batch.len() <= self.batch_floors.last().copied().unwrap_or(0) {
+                return None;
+            }
             let frame = self.batch.last_mut()?;
             let Some(raw) = frame.lines.get(frame.pc).cloned() else {
                 self.batch.pop();

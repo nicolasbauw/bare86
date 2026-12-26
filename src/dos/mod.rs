@@ -65,6 +65,17 @@ const NUL_DEVICE_OFF: u16 = LOL_OFF + 0x22;
 /// IRET des vecteurs 01h, 03h et 04h, juste avant la List of Lists.
 const INTRET_OFF: u16 = 0x007C;
 
+/// Programme relais d'un fichier de commandes lancé par un programme : pile dans le PSP, mémoire réduite à
+/// 512 octets, puis INT 21h AX=BA86h jusqu'à CF=1, et fin.
+const BATCH_STUB: &[u8] = &[
+    0xBC, 0x00, 0x02, // mov sp, 200h
+    0xBB, 0x20, 0x00, // mov bx, 20h
+    0xB4, 0x4A, 0xCD, 0x21, // mov ah, 4Ah ; int 21h
+    0xB8, 0x86, 0xBA, 0xCD, 0x21, // mov ax, BA86h ; int 21h
+    0x73, 0xF9, // jnc (retour au mov ax)
+    0xB8, 0x00, 0x4C, 0xCD, 0x21, // mov ax, 4C00h ; int 21h
+];
+
 /// Environnement maître du shell racine.
 const MASTER_ENV_SB16: &[u8] = b"COMSPEC=C:\\COMMAND.COM\0PATH=C:\\\0PROMPT=$P$G\0BLASTER=A220 I5 D1 H5 P330 T6\0";
 /// Sound Blaster Pro (`--sb pro`) : pas de DMA 16 bits, type 4.
@@ -149,6 +160,8 @@ pub struct Dos {
     pub pending_media: Vec<crate::host::InputEvent>,
     /// Fichiers de commandes en cours (le dernier est le courant).
     batch: Vec<batch::Frame>,
+    /// Profondeur de `batch` à l'entrée de chaque fichier de commandes lancé par un programme (`run_batch_stub`).
+    batch_floors: Vec<usize>,
     /// Écho des lignes des fichiers de commandes (`ECHO ON/OFF`).
     echo: bool,
     /// Code de sortie du dernier programme lancé par le shell (`IF ERRORLEVEL`).
@@ -221,6 +234,7 @@ impl Dos {
             pending_media: Vec::new(),
             win32_started: false,
             batch: Vec::new(),
+            batch_floors: Vec::new(),
             echo: true,
             errorlevel: 0,
         }
@@ -546,6 +560,16 @@ impl Dos {
             mem.write_u16(psp_addr(parent, psp::SAVED_SS_SP), p.w(SP));
             mem.write_u16(psp_addr(parent, psp::SAVED_SS_SP + 2), p.sreg(SS));
         }
+        // Le parent reprend APRÈS l'appel à l'hôte (`out HOST_CALL, al` du stub, 2 octets). KVM ne saute cette
+        // instruction à la reprise que si l'on repart d'elle : un enfant fini par INT 20h ou RET (autre stub)
+        // laissait le parent rejouer son EXEC sans fin (380VOLT.COM avec FMODE3.COM, 11 octets).
+        let parent_cpu = parent_cpu.map(|mut p| {
+            let at = p.seg[1].base.wrapping_add(p.ip) as usize;
+            if at + 2 <= mem.size() && mem.read_u8(at) == 0xE6 && mem.read_u8(at + 1) == crate::machine::HOST_CALL_PORT as u8 {
+                p.ip += 2;
+            }
+            p
+        });
         self.procs.push(Process { psp: seg, parent_cpu });
         self.current_psp = seg;
         self.dta = (seg, 0x80);
@@ -641,6 +665,8 @@ impl Dos {
                 let _ = memory::resize(mem, self.current_psp, paras.max(0x10) as u16);
                 self.terminate(cpu, mem, 0, 3)
             }
+            // Porte dérobée de COMMAND.COM : exécuter la ligne en DS:SI.
+            0x2E => self.int2e(cpu, mem, host)?,
             // Sortie console rapide.
             0x29 => {
                 con_out(mem, host, &[cpu.lo(AX)]);
@@ -1419,6 +1445,8 @@ impl Dos {
                     Out::Err(e)
                 }
             },
+            // Privée : ligne suivante du fichier de commandes d'un programme (`BATCH_STUB`).
+            0xBA if al == 0x86 => self.batch_step(cpu, mem, host)?,
             0x4B => self.int21_exec(cpu, mem, host)?,
             0x4C => self.terminate(cpu, mem, al, 0),
             0x4D => {
@@ -1607,9 +1635,15 @@ impl Dos {
             let Some(line) = t.strip_prefix(b"/C").or_else(|| t.strip_prefix(b"/c")) else {
                 return Ok(Out::Err(fs::ERR_FILE_NOT_FOUND));
             };
+            let floor = self.batch.len();
             match self.shell_command(mem, host, line)? {
                 shell::Action::Run(prog, args) => (prog, Some(args)),
                 _ => {
+                    if self.batch.len() > floor {
+                        let env = mem.read_u16(block);
+                        self.run_batch_stub(cpu, mem, floor, env);
+                        return Ok(Out::Keep);
+                    }
                     self.last_return = 0;
                     return Ok(Out::Ok);
                 }
@@ -1622,6 +1656,85 @@ impl Dos {
             Err(e) => return Ok(Out::Err(e)),
         };
         Ok(self.exec_loaded(cpu, mem, block, &image, &dos, override_tail))
+    }
+
+    /// INT 2Eh : DS:SI → [longueur][commande][CR], exécutée comme par COMMAND.COM. Les fichiers batch compilés
+    /// (BatLite) lancent ainsi leurs commandes (« Oh No » de Zool : `ren 14.no 14.exe`, puis `14.exe`).
+    /// Un programme est lancé comme par AH=4Bh ; sa fin revient après l'interruption.
+    fn int2e(&mut self, cpu: &mut Cpu, mem: &GuestMem, host: &mut Host) -> Result<Out> {
+        let at = lin(cpu.sreg(DS), cpu.w(SI));
+        let mut line = vec![0u8; usize::from(mem.read_u8(at)).min(126)];
+        mem.read(at + 1, &mut line);
+        let cr = line.iter().position(|&c| c == b'\r').unwrap_or(line.len());
+        let floor = self.batch.len();
+        let shell::Action::Run(prog, args) = self.shell_command(mem, host, &line[..cr])? else {
+            if self.batch.len() > floor {
+                self.run_batch_stub(cpu, mem, floor, 0);
+            }
+            return Ok(Out::Keep);
+        };
+        let Ok((image, dos)) = self.read_program(&prog) else {
+            con_out(mem, host, b"Bad command or file name\r\n");
+            return Ok(Out::Keep);
+        };
+        let mut parent = cpu.clone();
+        parent.seg_dirty = true;
+        if let Ok(child) = self.exec(mem, &image.to_vec(), &dos.to_vec(), &args, 0, None, Some(parent)) {
+            *cpu = child;
+        }
+        Ok(Out::Keep)
+    }
+
+    /// Un programme a demandé un fichier de commandes (« COMMAND /C CALL HURK.BAT » de 380volt) : ses lignes
+    /// sont exécutées par un programme relais (`BATCH_STUB`), dont la fin rend la main à l'appelant.
+    fn run_batch_stub(&mut self, cpu: &mut Cpu, mem: &GuestMem, floor: usize, env: u16) {
+        set_ret_flag(cpu, mem, CF, false);
+        let mut parent = cpu.clone();
+        parent.seg_dirty = true;
+        match self.exec(mem, BATCH_STUB, b"C:\\COMMAND.COM", b"", env, None, Some(parent)) {
+            Ok(child) => {
+                self.batch_floors.push(floor);
+                *cpu = child;
+            }
+            Err(_) => self.batch.truncate(floor),
+        }
+    }
+
+    /// INT 21h AX=BA86h, appelée par le relais : exécute la ligne suivante ; CF=1 quand le fichier est fini.
+    fn batch_step(&mut self, cpu: &mut Cpu, mem: &GuestMem, host: &mut Host) -> Result<Out> {
+        let Some(&floor) = self.batch_floors.last() else {
+            set_ret_flag(cpu, mem, CF, true);
+            return Ok(Out::Keep);
+        };
+        let mut done = true;
+        if let Some((line, show)) = self.batch_next(mem) {
+            done = false;
+            set_ret_flag(cpu, mem, CF, false);
+            if show {
+                self.prompt(mem, host);
+                echo_line(mem, host, &line);
+            }
+            match self.shell_command(mem, host, &line)? {
+                shell::Action::Run(prog, args) => match self.read_program(&prog) {
+                    Ok((image, dos)) => {
+                        let mut parent = cpu.clone();
+                        parent.seg_dirty = true;
+                        if let Ok(child) = self.exec(mem, &image, &dos, &args, 0, None, Some(parent)) {
+                            *cpu = child;
+                        }
+                    }
+                    Err(_) => con_out(mem, host, b"Bad command or file name\r\n"),
+                },
+                shell::Action::Exit => done = true,
+                _ => {}
+            }
+        }
+        if done {
+            self.batch.truncate(floor);
+            self.batch_floors.pop();
+            set_ret_flag(cpu, mem, CF, true);
+        }
+        Ok(Out::Keep)
     }
 
     fn exec_loaded(&mut self, cpu: &mut Cpu, mem: &GuestMem, block: usize, image: &[u8], dos: &[u8], override_tail: Option<Vec<u8>>) -> Out {

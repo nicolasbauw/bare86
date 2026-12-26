@@ -28,9 +28,31 @@
     xor cx, cx
     mov dx, 100
     int 0x15
-    test byte ptr [flag], 0x80
+    # L'attente rend la main aussitôt ; INT 70h lève le drapeau à l'échéance.
     mov bl, 4
-    jz fail
+    jc fail
+    sti
+    mov cx, 0x40
+    xor dx, dx
+2:  test byte ptr [flag], 0x80
+    jnz 3f
+    dec dx
+    jnz 2b
+    loop 2b
+    jmp fail
+3:  # Attente longue en cours : une seconde demande est refusée (CF), puis annulation.
+    mov ax, 0x8300
+    mov cx, 0x7FFF
+    xor dx, dx
+    int 0x15
+    mov bl, 9
+    jc fail
+    mov ax, 0x8300
+    int 0x15
+    mov bl, 10
+    jnc fail
+    mov ax, 0x8301
+    int 0x15
     mov ah, 0x84
     xor dx, dx
     int 0x15

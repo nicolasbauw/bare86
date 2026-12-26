@@ -79,6 +79,15 @@ impl Rtc {
         rate_period(self.cmos[0x0A])
     }
 
+    /// Active ou coupe l'interruption périodique (bit PIE du registre B), pour le BIOS.
+    pub fn set_periodic(&mut self, on: bool) {
+        let v = if on { self.cmos[0x0B] | 0x40 } else { self.cmos[0x0B] & !0x40 };
+        if v != self.cmos[0x0B] {
+            self.cmos[0x0B] = v;
+            self.rearm(Instant::now());
+        }
+    }
+
     /// Échéance de la prochaine interruption périodique.
     pub fn next_irq(&self) -> Option<Instant> {
         self.next_periodic

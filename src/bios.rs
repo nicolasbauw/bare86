@@ -344,6 +344,8 @@ pub struct Bios {
     /// XMS et EMS fournies par l'hôte (sinon, démarrage d'un vrai DOS : ses
     /// propres gestionnaires prennent la mémoire étendue).
     pub host_memory: bool,
+    /// PIC et horloge temps réel, pour l'attente d'événement (INT 15h AH=83h).
+    pub clock: Option<(std::rc::Rc<std::cell::RefCell<crate::pic::Pic>>, std::rc::Rc<std::cell::RefCell<crate::rtc::Rtc>>)>,
     /// Échéance de l'attente INT 15h AH=86h en cours (`Flow::Wait` jusque-là).
     pub delay_until: Option<std::time::Instant>,
     /// Début du prochain retour vertical que l'appel INT 10h AX=4F07h BL=80h en cours attend (`Flow::Wait` jusque-là).
@@ -353,7 +355,7 @@ pub struct Bios {
 impl Bios {
     pub fn new(extended_kb: usize, vga: std::rc::Rc<std::cell::RefCell<crate::vga::Vga>>) -> Self {
         GFX_VGA.with(|g| *g.borrow_mut() = Some(vga.clone()));
-        Self { extended_kb, e0: false, warned_modes: BTreeSet::new(), mouse: crate::mouse::Mouse::new(), vbe2: true, vbe3: false, truecolor32: false, no_vbe32: false, vga, disks: Default::default(), host_memory: true, delay_until: None, vbl_until: None }
+        Self { extended_kb, e0: false, warned_modes: BTreeSet::new(), mouse: crate::mouse::Mouse::new(), vbe2: true, vbe3: false, truecolor32: false, no_vbe32: false, vga, disks: Default::default(), host_memory: true, delay_until: None, vbl_until: None, clock: None }
     }
 
     /// ROM, IVT, BDA, écran texte effacé.
@@ -1063,17 +1065,28 @@ impl Bios {
             (0x90 | 0x91, _) => ok(cpu, 0),
             // Ouverture/fermeture de périphérique, fin de programme, SysRq : rien à faire.
             (0x80..=0x82 | 0x85, _) => ok(cpu, 0),
-            // Attente d'événement : AL=0 attend CX:DX µs puis met à 1 le bit 7 de l'octet ES:BX ; AL=1 l'annule.
+            // Attente d'événement : AL=0 arme un décompte de CX:DX µs et revient aussitôt ; INT 70h (ROM) le
+            // tient sur l'interruption périodique de l'horloge et met à 1 le bit 7 de l'octet ES:BX à
+            // l'échéance. AL=1 l'annule.
             (0x83, al) => {
-                let flag = lin(cpu.sreg(ES), cpu.w(BX));
-                if al == 0 {
-                    let us = (u64::from(cpu.w(CX)) << 16) | u64::from(cpu.w(DX));
-                    std::thread::sleep(std::time::Duration::from_micros(us));
-                    mem.write_u8(flag, mem.read_u8(flag) | 0x80);
-                } else {
-                    mem.write_u8(flag, mem.read_u8(flag) & 0x7F);
+                let busy = al == 0 && mem.read_u8(0x4A0) & 1 != 0;
+                if !busy {
+                    if al == 0 {
+                        mem.write_u16(0x498, cpu.w(BX));
+                        mem.write_u16(0x49A, cpu.sreg(ES));
+                        mem.write_u16(0x49C, cpu.w(DX));
+                        mem.write_u16(0x49E, cpu.w(CX));
+                    }
+                    mem.write_u8(0x4A0, u8::from(al == 0));
+                    if let Some((pic, rtc)) = &self.clock {
+                        rtc.borrow_mut().set_periodic(al == 0);
+                        if al == 0 {
+                            pic.borrow_mut().unmask(crate::rtc::IRQ);
+                        }
+                    }
                 }
-                ok(cpu, 0);
+                cpu.set_hi(AX, if busy { 0x83 } else { 0 });
+                set_ret_flag(cpu, mem, CF, busy);
             }
             // EBDA (C1h), souris PS/2 (C2h, servie par la machine sous un vrai DOS) et autres services d'un PS/2 : absents, sans message.
             (0xC1..=0xC4 | 0x41 | 0x21 | 0x6F, _) => {

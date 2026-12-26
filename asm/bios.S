@@ -314,11 +314,7 @@ int70:
     mov al, 0x0C
     out 0x70, al
     in al, 0x71
-    mov al, 0x20
-    out 0xA0, al
-    out 0x20, al
-    pop ax
-    iret
+    jmp int70_wait
 
     # INT 71h, IRQ 9 : comme le BIOS d'un AT, fin d'interruption à l'esclave puis INT 0Ah
     # (la carte réglée sur « IRQ 2 » arrive ici ; le gestionnaire de l'IRQ 2 d'un programme
@@ -398,6 +394,41 @@ vbe_pm_end:
 
     # Table des paramètres de disquette (vecteur 1Eh, INT 13h AH=08h), à son
     # adresse traditionnelle : 1,44 Mo, 18 secteurs par piste.
+    # Suite d'INT 70h : décompte de l'attente d'événement (INT 15h AX=8300h), comme le BIOS d'un AT.
+    # 40:A0h bit 0 : attente en cours ; 40:9Ch : microsecondes restantes, 976 de moins par interruption ;
+    # à l'échéance, bit 7 de l'octet visé par 40:98h et fin de l'interruption périodique (registre B).
+    # Une démo arme une attente de FFFFFFFFh µs pour s'en servir de chronomètre (Creation, Movement'95).
+    .org 0xEF40, 0xFF
+int70_wait:
+    push ds
+    mov ax, 0x40
+    mov ds, ax
+    test byte ptr [0xA0], 1
+    jz 1f
+    sub word ptr [0x9C], 976
+    sbb word ptr [0x9E], 0
+    jnc 1f
+    mov byte ptr [0xA0], 0
+    push bx
+    lds bx, [0x98]
+    or byte ptr [bx], 0x80
+    pop bx
+    mov al, 0x0B
+    out 0x70, al
+    in al, 0x71
+    and al, 0xBF
+    mov ah, al
+    mov al, 0x0B
+    out 0x70, al
+    mov al, ah
+    out 0x71, al
+1:  pop ds
+    mov al, 0x20
+    out 0xA0, al
+    out 0x20, al
+    pop ax
+    iret
+
     .org 0xEFC7, 0xFF
 diskette_params:
     .byte 0xDF, 0x02, 0x25, 0x02, 0x12, 0x1B, 0xFF, 0x6C, 0xF6, 0x0F, 0x08
