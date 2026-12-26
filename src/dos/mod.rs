@@ -536,6 +536,11 @@ impl Dos {
         process::build_psp(mem, seg, &init);
         let mut cpu = exe.load(mem, seg, paras);
         cpu.set_w(AX, 0);
+        // EXEC ne touche pas à FS ni à GS : l'enfant reçoit ceux du parent (0 au premier programme). « Tempesta » :
+        // la partie lancée appelle sa bibliothèque son par FS:[0Ch], vecteur INT 3 posé par le chargeur, FS = 0.
+        for n in [4, 5] {
+            cpu.seg[n] = parent_cpu.as_ref().map_or(crate::interp::Seg::real(0), |p| p.seg[n]);
+        }
         if let Some(p) = &parent_cpu {
             // SS:SP du parent, comme le fait DOS.
             mem.write_u16(psp_addr(parent, psp::SAVED_SS_SP), p.w(SP));
