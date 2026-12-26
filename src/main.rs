@@ -975,6 +975,7 @@ fn launch(o: &RunOptions, host: Host) -> Result<u8, String> {
         println!("\n{}", pc.screen_text().join("\n").trim_end());
     }
     if o.stats {
+        pc.collect_render_times();
         eprintln!("{:#?}", pc.stats);
         // Framebuffer SVGA : octets non nuls (une démo VBE qui reste noire écrit-elle quelque chose ?).
         let (nonzero, first) = pc.fb_nonzero();

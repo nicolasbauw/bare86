@@ -528,6 +528,10 @@ pub struct Stats {
     pub io_ports: PortCounts,
     /// Retard de l'IRQ 0 entre son échéance et son acquittement par l'invité.
     pub irq0_latency: LatencyHistogram,
+    /// Durée d'une passe du mélange son (GUS, Sound Blaster, CD, MIDI) dans le fil du processeur.
+    pub mix_time: LatencyHistogram,
+    /// Durée du rendu d'une image (fenêtre, vidéo, capture) dans le fil du processeur.
+    pub render_time: LatencyHistogram,
 }
 
 /// Histogramme de latences, par tranches de largeur croissante (`LATENCY_EDGES_US`).
@@ -540,6 +544,8 @@ pub struct Stats {
 #[derive(Default, Clone)]
 pub struct LatencyHistogram {
     pub counts: [u64; LATENCY_EDGES_US.len() + 1],
+    pub max_us: u64,
+    pub sum_us: u64,
 }
 
 /// Bornes supérieures des tranches, en µs ; la dernière tranche est au-delà.
@@ -550,6 +556,8 @@ impl LatencyHistogram {
         let us = latency.as_micros() as u64;
         let i = LATENCY_EDGES_US.iter().position(|&e| us < e).unwrap_or(LATENCY_EDGES_US.len());
         self.counts[i] += 1;
+        self.max_us = self.max_us.max(us);
+        self.sum_us += us;
     }
 
     pub fn total(&self) -> u64 {
@@ -584,7 +592,8 @@ impl LatencyHistogram {
 impl std::fmt::Debug for LatencyHistogram {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         let q = |q: f64| self.quantile_bound(q).map_or("more".to_string(), |b| format!("<{b}us"));
-        write!(f, "n={} p50{} p99{} p999{} >=500us:{}", self.total(), q(0.5), q(0.99), q(0.999), self.at_least(500))
+        let mean = self.sum_us.checked_div(self.total()).unwrap_or(0);
+        write!(f, "n={} mean:{mean}us p50{} p99{} p999{} max:{}us >=500us:{}", self.total(), q(0.5), q(0.99), q(0.999), self.max_us, self.at_least(500))
     }
 }
 
@@ -616,6 +625,8 @@ impl std::fmt::Debug for Stats {
             .field("host_calls", &self.host_calls)
             .field("irqs", &self.irqs)
             .field("irq0_latency", &self.irq0_latency)
+            .field("mix_time", &self.mix_time)
+            .field("render_time", &self.render_time)
             .field("vram_emulated", &self.vram_emulated)
             .field("vram_maps", &self.vram_maps)
             .field("vram_unmaps", &self.vram_unmaps)
@@ -763,6 +774,8 @@ pub struct Pc<B: Backend = KvmVm> {
     video: Option<crate::video::VideoOut>,
     /// Durée d'un rendu d'image (`frame`) : monte vite au plus grand récent, redescend lentement. `render_now` en tient compte.
     render_cost: std::cell::Cell<Duration>,
+    /// Durées des rendus (`frame` ne prend que `&self`), reportées dans `stats`.
+    render_times: std::cell::RefCell<LatencyHistogram>,
     /// Branchement du son de la session sur l'enregistrement vidéo.
     audio_tap: crate::audio::AudioTap,
     /// Écriture des captures périodiques hors du fil du processeur.
@@ -1077,6 +1090,7 @@ impl<B: Backend> Pc<B> {
             text_ui: false,
             video: None,
             render_cost: std::cell::Cell::new(Duration::from_micros(300)),
+            render_times: Default::default(),
             audio_tap,
             shot_writer: ShotWriter::default(),
             shots: None,
@@ -1372,6 +1386,11 @@ impl<B: Backend> Pc<B> {
         }
     }
 
+    /// Reporte dans `stats` les durées des rendus, avant leur affichage.
+    pub fn collect_render_times(&mut self) {
+        self.stats.render_time = self.render_times.borrow().clone();
+    }
+
     /// Exécute jusqu'à la fin du programme.
     pub fn run(&mut self) -> Result<u8> {
         loop {
@@ -1527,7 +1546,9 @@ impl<B: Backend> Pc<B> {
             if let Some(g) = gus.as_deref_mut() {
                 sources.push(g);
             }
+            let t = Instant::now();
             self.mixer.advance(now, &mut sb, &mut self.opl.borrow_mut(), &mut self.dma.borrow_mut(), self.vm.mem(), speaker, &mut sources);
+            self.stats.mix_time.add(t.elapsed());
         }
         // IRQ de la carte : un front par événement, demande retirée si la
         // ligne retombe avant d'être servie.
@@ -2911,6 +2932,7 @@ impl<B: Backend> Pc<B> {
         let t0 = Instant::now();
         let f = self.frame_inner();
         let (took, cost) = (t0.elapsed(), self.render_cost.get());
+        self.render_times.borrow_mut().add(took);
         self.render_cost.set(if took > cost { took } else { cost - (cost - took) / 16 });
         f
     }
