@@ -8,6 +8,10 @@ Parties, compétitions, places et liens viennent du dump public de Demozoo (aucu
 classement est la place officielle en compétition ; les sorties hors compétition viennent après. Le dump est gardé
 dans COLLECTION/_meta (`--refresh` pour le reprendre).
 
+Quand une version finale d'une démo existe, elle seule est prise. Elle est reconnue parmi les liens de la
+production ; les archives de scene.org qui y ressemblent sans y être liées sont seulement signalées (colonne
+`final`), à vérifier à la main.
+
 Chaque démo retenue est téléchargée depuis scene.org dans un dossier temporaire, puis copiée dans
 COLLECTION/ANNÉE/Party/ seulement si elle n'est pas déjà dans `--known` (comparaison du contenu : taille et CRC
 des fichiers). Résultat de chaque démo dans COLLECTION/ANNÉE/index.tsv. Les archives sont des données non fiables :
@@ -44,6 +48,26 @@ def demo_compo(name):
 
 
 COMMON = re.compile(r"^(dos4gw|dos32a|cwsdpmi|pmodew|univbe|uvconfig|file_id\.diz)", re.I)
+
+
+def stem(path):
+    return os.path.splitext(os.path.basename(path))[0].lower()
+
+
+def variants(name):
+    """Noms (8.3 compris) que peut prendre la version finale de l'archive `name`."""
+    out = set()
+    for base in {name, name.replace("_", "")}:
+        for suffix in ("f", "_f", "fi", "_fi", "fin", "_fin", "final", "_final"):
+            out.add(base + suffix)
+            out |= {base[:-n] + suffix for n in range(1, 6) if len(base) - n >= 3 and len(base) - n + len(suffix) == 8}
+    return out - {name}
+
+
+def is_final(path, others):
+    """Version finale d'après le nom : « …final », « …fin », « …_f », ou variante en « f » d'un autre lien."""
+    s = stem(path)
+    return bool(re.search(r"(final|fin|_f)$", s)) or any(s in variants(o) for o in others)
 
 
 def fetch(url, path):
@@ -97,6 +121,10 @@ def select(zoo, year, top):
     for r in t["productions_productionlink"]:
         links[r["production_id"]].append(r)
     size = {f["path"]: int(f["size"] or 0) for f in t["sceneorg_file"]}
+    named = collections.defaultdict(list)
+    for p in size:
+        if p.lower().endswith(ARCHIVES) and "/music/" not in p.lower():
+            named[stem(p)].append(p)
     title = {p["id"]: p["title"] for p in t["productions_production"]}
     parties = {p["id"]: p for p in t["parties_party"] if (p["start_date_date"] or "").startswith(str(year))}
     comps = {c["id"]: c for c in t["parties_competition"] if c["party_id"] in parties}
@@ -118,14 +146,17 @@ def select(zoo, year, top):
         cand = []
         for i, (rank, compo) in prods.items():
             files = [l["parameter"] for l in links[i] if l["link_class"] == "SceneOrgFile" and l["is_download_link"] == "t"]
-            # la version de la party d'abord (les autres : miroirs, versions corrigées)
-            # un correctif seul (moins de la moitié du plus gros fichier) passe après la version complète
-            full = max((size.get(p, 0) for p in files), default=0) // 2
-            files.sort(key=lambda p: (0 < size.get(p, 0) < full, not p.startswith("/parties/"), p))
+            # la version finale d'abord, puis celle de la party (les autres : miroirs)
+            # un correctif seul (moins du quart du plus gros fichier) passe après la version complète
+            full = max((size.get(p, 0) for p in files), default=0) // 4
+            stems = {stem(p) for p in files}
+            files.sort(key=lambda p: (0 < size.get(p, 0) < full, not is_final(p, stems), not p.startswith("/parties/"), p))
+            maybe = sorted({p for s in stems for v in variants(s) - stems for p in named.get(v, [])}
+                           if files and not is_final(files[0], stems) else [])
             place = int(m.group()) if (m := re.match(r"\d+", rank)) else 999
             cand.append((place, compo, title[i].lower(), {
                 "party": parties[party]["name"], "title": title[i], "competition": compo, "placing": rank,
-                "demozoo": f"https://demozoo.org/productions/{i}/", "files": files}))
+                "demozoo": f"https://demozoo.org/productions/{i}/", "files": files, "final": " ".join(maybe)}))
         cand.sort(key=lambda c: c[:3])
         kept = [c[3] for c in cand if c[3]["files"]][:top or None]
         rows += kept + [dict(c[3], status="sans fichier scene.org") for c in cand if not c[3]["files"]]
@@ -203,6 +234,9 @@ def main():
 
     rows = select(dump(os.path.join(a.dest, "_meta"), a.refresh), a.year, a.top)
     print(f"{len({r['party'] for r in rows})} parties, {sum('status' not in r for r in rows)} démos retenues", flush=True)
+    for r in rows:
+        if r.get("final"):
+            print(f"version finale à vérifier : {r['party']} : {r['title']} : {r['final']}", flush=True)
     if a.dry_run:
         return
     idx = {}
@@ -243,7 +277,7 @@ def main():
                 time.sleep(1)
             print(f"{n}/{len(rows)} {r['party']} : {name} : {r['status']}", flush=True)
 
-    cols = ["party", "competition", "placing", "title", "status", "file", "url", "demozoo"]
+    cols = ["party", "competition", "placing", "title", "status", "file", "url", "demozoo", "final"]
     with open(os.path.join(year, "index.tsv"), "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, cols, delimiter="\t", extrasaction="ignore")
         w.writeheader()
