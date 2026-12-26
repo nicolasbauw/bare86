@@ -331,7 +331,14 @@ impl Xms {
             _ => Err(0x80),
         };
         match r {
-            Ok(()) => cpu.set_w(AX, 1),
+            Ok(()) => {
+                cpu.set_w(AX, 1);
+                // BL = 0 en cas de succès, comme HIMEM.SYS (l'allocateur de « NONAME00 » le teste, sinon il se rabat
+                // sur la mémoire DOS), sauf quand BX porte un résultat (0Ch adresse, 0Eh et 8Eh verrous, 10h segment).
+                if !matches!(ah, 0x0C | 0x0E | 0x8E | 0x10) {
+                    cpu.set_lo(BX, 0);
+                }
+            }
             Err(e) => {
                 cpu.set_w(AX, 0);
                 cpu.set_lo(BX, e);
