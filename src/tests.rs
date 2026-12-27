@@ -692,3 +692,15 @@ fn burst_keeps_mov_ss_interrupt_shadow() {
     let (mut pc, _) = machine(&cfg, program!("ssburst"));
     assert_eq!(pc.run().expect("exécution"), 0, "voir asm/tests/ssburst.S");
 }
+
+#[test]
+fn dos_file_io_goes_through_video_memory() {
+    let dir = std::env::temp_dir().join(format!("bare86-dosvram-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let mut pc = Pc::new(&Config::default(), Host::headless(Box::new(Capture::default()))).unwrap();
+    pc.mount(2, dir.clone());
+    pc.load_com(program!("dosvram")).unwrap();
+    assert_eq!(pc.run().unwrap(), 0, "n° du contrôle en échec (voir asm/tests/dosvram.S)");
+    std::fs::remove_dir_all(&dir).unwrap();
+}

@@ -77,6 +77,11 @@ impl Regs for Cpu {
     }
 }
 
+/// Drapeau tel que le service l'a posé pour le retour.
+pub fn ret_flag(cpu: &Cpu, mem: &GuestMem, mask: u16) -> bool {
+    mem.read_u16(lin(cpu.sreg(SS), cpu.w(SP).wrapping_add(4))) & mask != 0
+}
+
 /// Lève ou baisse un drapeau dans le FLAGS empilé par l'INT : l'IRET du
 /// stub le restaure, ce qui transmet CF / ZF à l'appelant sans toucher IF.
 pub fn set_ret_flag(cpu: &Cpu, mem: &GuestMem, mask: u16, on: bool) {

@@ -352,6 +352,33 @@ fn vga_plane_port(port: u16) -> bool {
     matches!(port, 0x3C4 | 0x3C5 | 0x3CE | 0x3CF)
 }
 
+/// Les services de l'hôte travaillent dans la RAM : la partie d'un tampon qui tombe dans la fenêtre A0000 passe par
+/// la carte vidéo, comme les accès du processeur. « Disgust » (Camorra) lit ses objets en A000.
+fn video_part(at: usize, len: usize) -> std::ops::Range<usize> {
+    let start = at.clamp(VGA_WINDOW.start, VGA_WINDOW.end);
+    start..(at + len).clamp(start, VGA_WINDOW.end)
+}
+
+fn video_to_ram(vga: &RefCell<crate::vga::Vga>, mem: &crate::mem::GuestMem, part: std::ops::Range<usize>) {
+    if !part.is_empty() {
+        let mut vga = vga.borrow_mut();
+        let bytes: Vec<u8> = part.clone().map(|a| vga.read(a - VGA_WINDOW.start)).collect();
+        mem.write(part.start, &bytes);
+    }
+}
+
+fn ram_to_video(vga: &RefCell<crate::vga::Vga>, mem: &crate::mem::GuestMem, part: std::ops::Range<usize>) {
+    if !part.is_empty() {
+        let mut vga = vga.borrow_mut();
+        let mut bytes = vec![0; part.len()];
+        mem.read(part.start, &mut bytes);
+        for (a, b) in part.zip(bytes) {
+            vga.write(a - VGA_WINDOW.start, b);
+        }
+        vga.touch();
+    }
+}
+
 /// Ports de la palette (DAC) : index d'écriture, de lecture, données.
 fn vga_dac_port(port: u16) -> bool {
     matches!(port, 0x3C7..=0x3C9)
@@ -2573,7 +2600,17 @@ impl<B: Backend> Pc<B> {
             self.stats.host_calls += 1;
             let mut cpu = cpu;
             let mut a20 = self.kbc.borrow().a20();
+            // AH=0Bh : la source ou la destination peut être en mémoire vidéo.
+            let video = (cpu.gpr[0] >> 8 & 0xFF == 0x0B).then(|| crate::xms::move_ends(&cpu, self.vm.mem()));
+            if let Some((len, Some(src), _)) = video {
+                video_to_ram(&self.vga, self.vm.mem(), video_part(src, len));
+            }
             self.xms.call(&mut cpu, self.vm.mem(), &mut a20);
+            if let Some((len, _, Some(dst))) = video
+                && cpu.gpr[0] as u16 == 1
+            {
+                ram_to_video(&self.vga, self.vm.mem(), video_part(dst, len));
+            }
             self.kbc.borrow_mut().set_a20(a20);
             self.sync_a20()?;
             self.vm.set_state(&cpu)?;
@@ -2720,6 +2757,14 @@ impl<B: Backend> Pc<B> {
             }
             _ => None,
         };
+        // Lecture ou écriture de fichier dont le tampon est en mémoire vidéo (INT 21h AH=3Fh, 40h).
+        let video = (self.dos_hle && vector == 0x21 && matches!(ah, 0x3F | 0x40)).then(|| {
+            let at = (usize::from(cpu.sreg(crate::hle::DS)) << 4) + usize::from(cpu.w(crate::hle::DX));
+            (ah, video_part(at, usize::from(cpu.w(crate::hle::CX))))
+        });
+        if let Some((0x40, part)) = &video {
+            video_to_ram(&self.vga, mem, part.clone());
+        }
         let flow = match driver {
             Some(flow) => flow,
             None => match if self.dos_hle { self.dos.call(vector, &mut cpu, mem, &mut self.host)? } else { None } {
@@ -2727,6 +2772,14 @@ impl<B: Backend> Pc<B> {
                 None => self.bios.call(vector, &mut cpu, mem, &mut self.host)?,
             },
         };
+        if let Some((0x3F, mut part)) = video {
+            // AX : octets lus (rien à recopier en cas d'erreur, CF posé).
+            let at = (usize::from(cpu.sreg(crate::hle::DS)) << 4) + usize::from(cpu.w(crate::hle::DX));
+            part.end = part.end.min(at + usize::from(cpu.w(AX))).max(part.start);
+            if !crate::hle::ret_flag(&cpu, mem, CF) {
+                ram_to_video(&self.vga, mem, part);
+            }
+        }
         match flow {
             Flow::Exit(code) => return Ok(Some(code)),
             // Le service a pu poser un code d'erreur (AH, CF) : on le transmet.

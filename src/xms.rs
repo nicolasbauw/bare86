@@ -348,6 +348,16 @@ impl Xms {
     }
 }
 
+/// Longueur et extrémités en mémoire conventionnelle (handle 0) d'une copie AH=0Bh : `(longueur, source, destination)`.
+pub fn move_ends(cpu: &Cpu, mem: &GuestMem) -> (usize, Option<usize>, Option<usize>) {
+    let s = lin(cpu.sreg(DS), cpu.w(SI));
+    let end = |at: usize| {
+        let off = mem.read_u32(at + 2);
+        (mem.read_u16(at) == 0).then(|| lin((off >> 16) as u16, off as u16))
+    };
+    (mem.read_u32(s) as usize, end(s + 4), end(s + 10))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
