@@ -48,6 +48,19 @@ done:
     cmp byte ptr [buf + 0x19], 16
     mov bl, 7
     jne fail
+    # Après un mode VESA, AH=1Bh annonce largeur / 8 colonnes (vérifié par « 6 years » après le mode 100h).
+    mov ax, 0x4F02
+    mov bx, 0x0100
+    int 0x10
+    push cs
+    pop es
+    mov di, offset buf
+    mov ax, 0x1B00
+    xor bx, bx
+    int 0x10
+    cmp word ptr [buf + 5], 80
+    mov bl, 8
+    jne fail
     xor bl, bl
 fail:
     mov al, bl

@@ -884,6 +884,9 @@ impl Bios {
                         bank: 0,
                         lfb: bx & 0x4000 != 0,
                     };
+                    // Colonnes et lignes de texte de ce mode, comme les BIOS VESA (AH=0Fh, AH=1Bh).
+                    mem.write_u16(bda::COLS, m.width as u16 / 8);
+                    mem.write_u8(bda::ROWS, (m.height / 16).saturating_sub(1) as u8);
                     mode_set_latency();
                     self.vga.borrow_mut().set_vbe(v, !keep);
                     true
