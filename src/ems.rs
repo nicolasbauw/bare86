@@ -23,6 +23,14 @@ const MAP_SIZE: usize = PHYS * 4;
 
 type Mapping = [Option<(u16, u16)>; PHYS];
 
+#[derive(Clone, Copy)]
+enum Region {
+    /// Adresse linéaire.
+    Conventional(usize),
+    /// Handle et position depuis le début de sa première page.
+    Expanded(u16, usize),
+}
+
 pub struct Ems {
     total_pages: usize,
     /// Pages logiques de chaque handle (le handle 0, du système, en a 0).
@@ -136,6 +144,89 @@ impl Ems {
             }
         }
         Ok(())
+    }
+
+    /// Extrémité d'une zone de AH=57h, lue dans la structure à `at` : mémoire conventionnelle ou pages d'un handle.
+    fn region(&self, mem: &GuestMem, at: usize, len: usize) -> Result<Region, u8> {
+        let (kind, handle) = (mem.read_u8(at), mem.read_u16(at + 1));
+        let (off, seg) = (mem.read_u16(at + 3), mem.read_u16(at + 5));
+        match kind {
+            0 => {
+                let start = lin(seg, off);
+                if start + len > 0x10_0000 { Err(0xA2) } else { Ok(Region::Conventional(start)) }
+            }
+            1 => {
+                let pages = self.handles.get(&handle).ok_or(0x83u8)?.len();
+                if usize::from(off) >= PAGE {
+                    return Err(0x95);
+                }
+                let start = usize::from(seg) * PAGE + usize::from(off);
+                if usize::from(seg) >= pages || start + len > pages * PAGE { Err(0x93) } else { Ok(Region::Expanded(handle, start)) }
+            }
+            _ => Err(0x98),
+        }
+    }
+
+    fn region_read(&self, mem: &GuestMem, r: Region, buf: &mut [u8]) {
+        match r {
+            Region::Conventional(at) => mem.read(at, buf),
+            Region::Expanded(h, at) => {
+                for (i, b) in buf.iter_mut().enumerate() {
+                    *b = self.handles[&h][(at + i) / PAGE][(at + i) % PAGE];
+                }
+            }
+        }
+    }
+
+    fn region_write(&mut self, mem: &GuestMem, r: Region, buf: &[u8]) {
+        match r {
+            Region::Conventional(at) => mem.write(at, buf),
+            Region::Expanded(h, at) => {
+                let pages = self.handles.get_mut(&h).expect("handle");
+                for (i, &b) in buf.iter().enumerate() {
+                    pages[(at + i) / PAGE][(at + i) % PAGE] = b;
+                }
+            }
+        }
+    }
+
+    /// AH=57h : copie (AL=0) ou échange (AL=1) de deux zones de 1 Mo au plus. Le statut 92h signale une copie
+    /// faite entre zones qui se recouvrent ; un échange entre elles est refusé (97h).
+    fn move_region(&mut self, mem: &GuestMem, at: usize, exchange: bool) -> Result<(), u8> {
+        let len = mem.read_u32(at) as usize;
+        if len > 0x10_0000 {
+            return Err(0x96);
+        }
+        let src = self.region(mem, at + 4, len)?;
+        let dst = self.region(mem, at + 11, len)?;
+        let overlap = match (src, dst) {
+            (Region::Conventional(a), Region::Conventional(b)) => a.abs_diff(b) < len,
+            (Region::Expanded(h, a), Region::Expanded(g, b)) => h == g && a.abs_diff(b) < len,
+            _ => false,
+        };
+        if exchange && overlap {
+            return Err(0x97);
+        }
+        self.flush(mem);
+        let mut from = vec![0u8; len];
+        self.region_read(mem, src, &mut from);
+        let mut writes = vec![(dst, from)];
+        if exchange {
+            let mut to = vec![0u8; len];
+            self.region_read(mem, dst, &mut to);
+            writes.push((src, to));
+        }
+        // Pages EMS d'abord, puis la page frame rechargée, puis la mémoire conventionnelle (qui peut la viser).
+        writes.sort_by_key(|(r, _)| matches!(r, Region::Conventional(_)));
+        let expanded = writes.iter().filter(|(r, _)| matches!(r, Region::Expanded(..))).count();
+        for (r, buf) in &writes[..expanded] {
+            self.region_write(mem, *r, buf);
+        }
+        self.load(mem, self.map);
+        for (r, buf) in &writes[expanded..] {
+            self.region_write(mem, *r, buf);
+        }
+        if overlap { Err(0x92) } else { Ok(()) }
     }
 
     pub fn int67(&mut self, cpu: &mut Cpu, mem: &GuestMem) -> Flow {
@@ -300,6 +391,10 @@ impl Ems {
                 }
                 _ => Err(0x8F),
             },
+            0x57 if al <= 1 => {
+                let at = lin(cpu.sreg(DS), cpu.w(SI));
+                self.move_region(mem, at, al == 1)
+            }
             0x58 => {
                 if al == 0 {
                     let at = lin(cpu.sreg(ES), cpu.w(DI));
@@ -343,6 +438,50 @@ mod tests {
         cpu.set_w(AX, ax);
         e.int67(cpu, mem);
         cpu.hi(AX)
+    }
+
+    #[test]
+    fn move_and_exchange_regions() {
+        let mem = GuestMem::new(0x10_0000).unwrap();
+        let mut e = Ems::new(1024);
+        let mut cpu = Cpu::real_mode(0, 0, 0);
+        cpu.set_w(BX, 2);
+        assert_eq!(call(&mut e, &mut cpu, &mem, 0x4300), 0);
+        let h = cpu.w(DX);
+        cpu.set_w(BX, 1);
+        call(&mut e, &mut cpu, &mem, 0x4400);
+        // 6 octets de 1000:0000 vers le handle, à cheval sur ses deux pages (dont la 1, mappée).
+        let at = 0x500usize;
+        let desc = |src: (u8, u16, u16, u16), dst: (u8, u16, u16, u16)| {
+            mem.write_u32(at, 6);
+            for (i, (kind, handle, off, seg)) in [src, dst].into_iter().enumerate() {
+                let p = at + 4 + 7 * i;
+                mem.write(p, &[kind]);
+                mem.write_u16(p + 1, handle);
+                mem.write_u16(p + 3, off);
+                mem.write_u16(p + 5, seg);
+            }
+        };
+        mem.write(0x10000, b"abcdef");
+        desc((0, 0, 0, 0x1000), (1, h, 0x3FFD, 0));
+        cpu.set_sreg(DS, 0);
+        cpu.set_w(SI, at as u16);
+        assert_eq!(call(&mut e, &mut cpu, &mem, 0x5700), 0);
+        let mut buf = [0u8; 3];
+        mem.read(Ems::frame(0), &mut buf);
+        assert_eq!(&buf, b"def");
+        // Échange : la conventionnelle reprend le contenu du handle et inversement.
+        mem.write(0x20000, b"uvwxyz");
+        desc((0, 0, 0, 0x2000), (1, h, 0x3FFD, 0));
+        assert_eq!(call(&mut e, &mut cpu, &mem, 0x5701), 0);
+        let mut six = [0u8; 6];
+        mem.read(0x20000, &mut six);
+        assert_eq!(&six, b"abcdef");
+        mem.read(Ems::frame(0), &mut buf);
+        assert_eq!(&buf, b"xyz");
+        // Hors du handle.
+        desc((0, 0, 0, 0x1000), (1, h, 0, 2));
+        assert_eq!(call(&mut e, &mut cpu, &mem, 0x5700), 0x93);
     }
 
     #[test]
