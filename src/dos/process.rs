@@ -146,6 +146,19 @@ impl Exe<'_> {
 
     /// Charge dans le bloc `psp` de `paras` paragraphes ; état initial du CPU.
     pub fn load(&self, mem: &GuestMem, psp: u16, paras: u16) -> Cpu {
+        let mut cpu = self.load_real(mem, psp, paras);
+        if UNREAL.load(std::sync::atomic::Ordering::Relaxed) {
+            // ES, SS, DS, FS, GS : le chargement d'un segment en mode réel garde la limite.
+            for i in [0, 2, 3, 4, 5] {
+                cpu.seg[i].limit = 0xFFFF_FFFF;
+                cpu.seg[i].g = true;
+            }
+            cpu.seg_dirty = true;
+        }
+        cpu
+    }
+
+    fn load_real(&self, mem: &GuestMem, psp: u16, paras: u16) -> Cpu {
         if self.com {
             let at = (usize::from(psp) << 4) + 0x100;
             mem.write(at, self.data);
@@ -174,6 +187,14 @@ impl Exe<'_> {
         cpu.seg[2] = real(start.wrapping_add(self.ss));
         cpu
     }
+}
+
+/// `--unreal` : les programmes démarrent avec des segments de données de 4 Go (« unreal mode »), pour ceux qui
+/// écrivent au-delà de 64 Ko en mode réel sans l'activer eux-mêmes.
+static UNREAL: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+pub fn set_unreal(on: bool) {
+    UNREAL.store(on, std::sync::atomic::Ordering::Relaxed);
 }
 
 /// Environnement : variables du parent (ou `default`), puis le chemin du

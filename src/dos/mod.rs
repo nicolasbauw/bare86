@@ -16,6 +16,7 @@ mod handles;
 mod memory;
 mod mscdex;
 mod process;
+pub use process::set_unreal;
 mod lfn;
 mod shell;
 mod dos4g;

@@ -147,6 +147,7 @@ usage: bare86 [options] [program [arguments…]]
   --ems MB                  EMS memory in MB, in addition (default 4, 0 to 32;
                             0: no EMS driver)
   --no-xms                  no XMS driver (programs that ask to remove it)
+  --unreal                  4 GB data segments in real mode (programs that write past 64 KB)
   --trace-int               log of interrupts serviced by the host
   --trace-io                report I/O ports with no device
   --debug                   debugger (registers, memory, single step)
@@ -537,6 +538,7 @@ fn main() -> ExitCode {
             "--no-jit" => cfg.jit = crate::jit::policy::Mode::Off,
             "--no-pit-yield" => cfg.pit_yield = false,
             "--no-xms" => cfg.xms = false,
+            "--unreal" => crate::dos::set_unreal(true),
             "--realtime" => cfg.realtime = true,
             "--no-realtime" => cfg.realtime = false,
             "--vbe1" => cfg.vbe2 = false,
