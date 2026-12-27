@@ -1719,8 +1719,9 @@ impl Dos {
                     Ok((image, dos)) => {
                         let mut parent = cpu.clone();
                         parent.seg_dirty = true;
-                        if let Ok(child) = self.exec(mem, &image, &dos, &args, 0, None, Some(parent)) {
-                            *cpu = child;
+                        match self.exec(mem, &image, &dos, &args, 0, None, Some(parent)) {
+                            Ok(child) => *cpu = child,
+                            Err(_) => con_out(mem, host, b"Program too big to fit in memory\r\n"),
                         }
                     }
                     Err(_) => con_out(mem, host, b"Bad command or file name\r\n"),

@@ -1378,11 +1378,19 @@ impl<B: Backend> Pc<B> {
                         None => return Ok(code),
                     }
                 }
-                dos::Action::Run(path, tail) => {
-                    self.load_program(&path, &tail)?;
-                    code = self.run()?;
-                    self.dos.errorlevel = code;
-                }
+                dos::Action::Run(path, tail) => match self.load_program(&path, &tail) {
+                    Ok(()) => {
+                        code = self.run()?;
+                        self.dos.errorlevel = code;
+                    }
+                    // Comme COMMAND.COM : le programme trop gros est signalé et la suite du fichier de commandes
+                    // s'exécute (robyn : 6.EXE, 730 Ko, entre deux autres parties).
+                    Err(e) if e.to_string().ends_with("DOS error 08h") => {
+                        let mem = self.vm.mem();
+                        crate::dos::echo_line(mem, &mut self.host, b"Program too big to fit in memory");
+                    }
+                    Err(e) => return Err(e),
+                },
             }
         }
     }
