@@ -350,6 +350,8 @@ pub struct Vga {
     last_vsync: bool,
     /// Date de la dernière lecture de 3DAh (ns depuis `start`).
     last_status: Option<u128>,
+    /// Armement de la demande de retour vertical (ns depuis `start`).
+    vint_armed: u128,
     /// Incrémenté à chaque changement de registre qui touche l'accès mémoire.
     pub epoch: u64,
     /// Chain4 au dernier changement de configuration (bascule du contenu).
@@ -389,6 +391,7 @@ impl Vga {
             start: Instant::now(),
             last_vsync: false,
             last_status: None,
+            vint_armed: 0,
             epoch: 0,
             chain4_was: false,
             read_intent: false,
@@ -729,6 +732,20 @@ impl Vga {
         (u128::from(total), u128::from(visible), u128::from(sync)..u128::from(end.min(total)))
     }
 
+    /// Bit 7 du port 3C2h : un retour vertical a commencé depuis que CRTC 11h bit 4 autorise la demande (bit 4 à 0 :
+    /// effacée). Sans IRQ 2. « WEIRD » (DemaniacS) l'attend, interruptions coupées.
+    fn retrace_pending(&self) -> bool {
+        if self.crtc[0x11] & 0x10 == 0 {
+            return false;
+        }
+        let (lines, _, vsync_lines) = self.vertical();
+        let t = self.start.elapsed().as_nanos();
+        let (frame, pulse) = (lines * LINE_NS, vsync_lines.start * LINE_NS);
+        let pos = t % frame;
+        let last = if pos >= pulse { Some(t - (pos - pulse)) } else { (t - pos).checked_sub(frame - pulse) };
+        last.is_some_and(|p| p >= self.vint_armed)
+    }
+
     fn status(&mut self) -> u8 {
         self.attr_data = false;
         let (lines, visible, vsync_lines) = self.vertical();
@@ -818,7 +835,7 @@ impl Vga {
         match port {
             0x3C0 => self.attr_index,
             0x3C1 => self.attr[usize::from(self.attr_index & 0x1F)],
-            0x3C2 => 0x10,
+            0x3C2 => 0x10 | u8::from(self.retrace_pending()) << 7,
             0x3C4 => self.seq_index,
             0x3C5 => self.seq[usize::from(self.seq_index & 7)],
             0x3C6 => self.dac_mask,
@@ -895,6 +912,10 @@ impl Vga {
                         self.crtc[7] = (self.crtc[7] & !0x10) | (v & 0x10);
                     }
                 } else {
+                    // 11h, bit 4 : armer la demande de retour vertical (l'instant date l'armement).
+                    if i == 0x11 && v & 0x10 != 0 && self.crtc[0x11] & 0x10 == 0 {
+                        self.vint_armed = self.start.elapsed().as_nanos();
+                    }
                     self.crtc[i] = v;
                 }
                 if i == 0x0C {
@@ -1294,6 +1315,18 @@ mod tests {
         set(&mut v, 0x3D4, 0x12, 0xFF);
         set(&mut v, 0x3D4, 0x07, 0xFF);
         assert_eq!(v.vertical(), (449, 400, 412..422));
+    }
+
+    #[test]
+    fn vertical_retrace_interrupt_flag() {
+        let mut v = Vga::new().unwrap();
+        v.port_write(0x3D4, 0x11);
+        assert_eq!(v.port_read(0x3C2) & 0x80, 0);
+        v.port_write(0x3D5, 0x10);
+        std::thread::sleep(std::time::Duration::from_millis(40));
+        assert_eq!(v.port_read(0x3C2), 0x90);
+        v.port_write(0x3D5, 0x00);
+        assert_eq!(v.port_read(0x3C2), 0x10);
     }
 
     #[test]
