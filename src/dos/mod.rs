@@ -998,6 +998,11 @@ impl Dos {
                     results.push(Found { name: e.short, attr: a, time, date, size });
                 }
             }
+            // COMMAND.COM virtuel, cherché par son nom avant d'être lancé (DMP -W) : absent d'un `*.*`.
+            if results.is_empty() && self.virtual_comspec(&path) {
+                let (time, date) = fs::dos_time(std::time::SystemTime::UNIX_EPOCH);
+                results.push(Found { name: b"COMMAND.COM".to_vec(), attr: 0x20, time, date, size: 47_845 });
+            }
             if results.is_empty() {
                 return Err(fs::ERR_FILE_NOT_FOUND);
             }
