@@ -187,6 +187,7 @@ Règles : un point repoussé s'ajoute ICI (plus dans une section du SUIVI) ; un 
   `F000:E862`, SNS_7GFN, HYPNO2 0 capture retenue, WIPE_N64 à comparer à sa vidéo de référence) : → SUIVI, chercher le
   nom de chaque démo.
 - **INT 10h AH=6Fh, INT 68h AH=43h, IRQ 2–7 par défaut / `40:8E` : rien à faire (2026-12-07)** : un appel non géré laisse les registres intacts, ce qui vaut la réponse « absent » (sonde Video7 pour 6Fh, sonde de débogueur D386 pour 68h/43h) ; seul le message `not handled` paraît. Aucun cas connu ne dépend des valeurs par défaut des IRQ 2–7 ni de 40:8E. À rouvrir seulement si une démo en dépend.
+- **`shotgun` (Abduction 1995) : se fige souvent (surtout avec `--mips`, parfois sans).** Son interruption du minuteur attend le retour vertical (`in al,3DAh`, IF=0) puis reprogramme le PIT pour tomber avant le suivant ; retardée par le bridage, elle arrive après l'impulsion, attend une image entière et ne se recale plus. Capture : relancer jusqu’à un passage complet (2026-12-28).
 - **`bliss` (The Party 1995) : ne démarre pas.** Son `BLISS.EXE` émule une disquette A: en détournant l'INT 13h puis lance `A:\GO.EXE` ; le DOS intégré ne lit pas un lecteur à travers l'INT 13h d'un programme.
 - **`mindphas` (Exe Party 1995) : écran blanc après l'œil**, avec toutes les cartes et vitesses, y compris la GUS en 220h (`--gus-base 220`) ; environ 3 minutes de noir avant l'œil. Cause non cherchée.
 - **`flop` (The Party 1995) : archive de scene.org tronquée** (`FLOP.EXE` fait exactement 2 000 000 octets).
