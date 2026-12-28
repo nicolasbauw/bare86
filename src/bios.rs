@@ -902,12 +902,13 @@ impl Bios {
                 cpu.set_w(BX, mode);
                 true
             }
-            // Fenêtre A seulement, granularité de 64 Ko.
+            // Fenêtre A seulement, granularité de 64 Ko. 256 banques au plus : DL seul, comme les cartes d'époque
+            // et DOSBox (« Fuck in the name of bum » laisse FFh ou FEh dans DH).
             0x05 => {
                 let mut vga = self.vga.borrow_mut();
                 match (&mut vga.vbe, cpu.hi(BX), cpu.lo(BX)) {
                     (Some(v), 0, 0) => {
-                        v.bank = usize::from(cpu.w(DX));
+                        v.bank = usize::from(cpu.lo(DX));
                         true
                     }
                     (Some(v), 1, 0) => {

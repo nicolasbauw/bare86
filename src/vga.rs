@@ -796,7 +796,7 @@ impl Vga {
     fn vbe_pm_write(&mut self, port: u16, value: u16) {
         let Some(v) = &mut self.vbe else { return };
         match port {
-            VBE_PM_WINDOW => v.bank = usize::from(value),
+            VBE_PM_WINDOW => v.bank = usize::from(value & 0xFF),
             VBE_PM_START_LO => self.vbe_pm_lo = usize::from(value),
             _ => v.start = ((usize::from(value) << 16) | self.vbe_pm_lo) * 4,
         }
@@ -1287,7 +1287,7 @@ mod tests {
         let mut v = Vga::new().unwrap();
         let mode = Vbe { mode: 0x101, width: 640, height: 480, bpp: 8, pitch: 640, start: 0, bank: 0, lfb: false };
         v.set_vbe(mode, true);
-        v.vbe_pm_write(VBE_PM_WINDOW, 3);
+        v.vbe_pm_write(VBE_PM_WINDOW, 0xFF03);
         assert_eq!(v.vbe.as_ref().unwrap().bank, 3);
         // Adresse en dwords : mot bas puis mot haut (qui fait prendre effet).
         v.vbe_pm_write(VBE_PM_START_LO, 0x0010);

@@ -61,6 +61,17 @@ done:
     cmp word ptr [buf + 5], 80
     mov bl, 8
     jne fail
+    # Changement de banque avec un reste dans DH : DL seul compte (BUMP.EXE de « Fuck in the name of bum »).
+    mov ax, 0x4F05
+    xor bx, bx
+    mov dx, 0xFF01
+    int 0x10
+    mov ax, 0x4F05
+    mov bx, 0x0100
+    int 0x10
+    cmp dx, 1
+    mov bl, 9
+    jne fail
     xor bl, bl
 fail:
     mov al, bl
