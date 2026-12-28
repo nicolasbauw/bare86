@@ -235,9 +235,10 @@ impl Cpu {
         self.protected() && !self.v86()
     }
 
-    /// Code 32 bits (CS.D en mode protégé).
+    /// Code 32 bits : CS.D, hors V86. En mode réel aussi : un programme revenu du mode protégé sans
+    /// recharger un segment 16 bits y exécute toujours du code 32 bits (« Ændemption », MWB, 1996).
     pub fn code32(&self) -> bool {
-        self.pm() && self.seg[1].db
+        !self.v86() && self.seg[1].db
     }
 
     /// Niveau de privilège courant (DPL de SS, comme le fait SVM ; 3 en V86).
@@ -612,6 +613,20 @@ mod spin_tests {
         // À blanc : la pile de l'invité n'a pas été écrite.
         assert_eq!(mem.read_u32(0x20000 + 0xFC), before);
         spin
+    }
+
+    /// Mode réel avec CS.D = 1 (« big real mode ») : immédiats et adresses de 32 bits.
+    #[test]
+    fn real_mode_code_follows_cs_size() {
+        let mem = GuestMem::new(0x40000).unwrap();
+        // mov esi, 00012345h (sans préfixe 66h) ; mov ecx, 300h ; hlt
+        mem.write(0x10000, &[0xBE, 0x45, 0x23, 0x01, 0x00, 0xB9, 0x00, 0x03, 0x00, 0x00, 0xF4]);
+        let mut cpu = Cpu::real_mode(0x1000, 0, 0x100);
+        cpu.seg[1].db = true;
+        cpu.seg[1].typ = 0xB;
+        let burst = run_burst(&mut cpu, &mem, &mut NoMmio, u64::MAX, 2);
+        assert_eq!(burst.instructions, 2);
+        assert_eq!((cpu.gpr[6], cpu.gpr[1], cpu.ip), (0x12345, 0x300, 10));
     }
 
     #[test]
