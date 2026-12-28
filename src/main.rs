@@ -147,6 +147,8 @@ usage: bare86 [options] [program [arguments…]]
   --ems MB                  EMS memory in MB, in addition (default 4, 0 to 32;
                             0: no EMS driver)
   --no-xms                  no XMS driver (programs that ask to remove it)
+  --dos-version M.mm        DOS version reported to programs (default 5.00; some
+                            insist on 6.22)
   --unreal                  4 GB data segments in real mode (programs that write past 64 KB)
   --trace-int               log of interrupts serviced by the host
   --trace-io                report I/O ports with no device
@@ -401,6 +403,10 @@ fn main() -> ExitCode {
             "--ems" => match value("--ems") {
                 Some(v) if (0.0..=32.0).contains(&v) => cfg.ems_kb = (v * 1024.0) as usize,
                 _ => return ExitCode::from(2),
+            },
+            "--dos-version" => match args.next().and_then(|v| crate::dos::parse_version(&v)) {
+                Some(v) => crate::dos::set_version(v),
+                None => return ExitCode::from(2),
             },
             "--trace-int" => cfg.trace_int = true,
             "--shot-every" => match value("--shot-every") {

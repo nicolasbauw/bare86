@@ -704,3 +704,14 @@ fn dos_file_io_goes_through_video_memory() {
     assert_eq!(pc.run().unwrap(), 0, "n° du contrôle en échec (voir asm/tests/dosvram.S)");
     std::fs::remove_dir_all(&dir).unwrap();
 }
+
+#[test]
+fn dos_version_is_read_as_major_and_hundredths() {
+    use crate::dos::parse_version;
+    assert_eq!(parse_version("6.22"), Some(0x1606));
+    assert_eq!(parse_version("5.00"), Some(0x0005));
+    assert_eq!(parse_version("6.2"), Some(0x1406));
+    for bad in ["6", "6.", ".2", "6.222", "1.0", "a.b", "+6.2"] {
+        assert_eq!(parse_version(bad), None, "{bad}");
+    }
+}

@@ -17,6 +17,30 @@ mod memory;
 mod mscdex;
 mod process;
 pub use process::set_unreal;
+
+/// Version de DOS annoncée aux programmes, comme AH=30h la rend : octet bas la majeure, octet haut la mineure.
+static VERSION: std::sync::atomic::AtomicU16 = std::sync::atomic::AtomicU16::new(0x0005);
+
+/// `--dos-version M.mm` (5.00 par défaut) ; « 6.2 » vaut 6.20. Des programmes comparent AX sans échanger les
+/// octets (« Twisted » de MetaBolic refuse 5.00 et accepte 6.22).
+pub fn parse_version(text: &str) -> Option<u16> {
+    let (major, minor) = text.split_once('.')?;
+    let digits = |s: &str| !s.is_empty() && s.len() <= 2 && s.bytes().all(|b| b.is_ascii_digit());
+    if !digits(major) || !digits(minor) {
+        return None;
+    }
+    let tens = if minor.len() == 1 { 10 } else { 1 };
+    let (major, minor) = (major.parse::<u8>().ok()?, minor.parse::<u8>().ok()? * tens);
+    (major >= 2).then(|| u16::from(minor) << 8 | u16::from(major))
+}
+
+pub fn set_version(version: u16) {
+    VERSION.store(version, std::sync::atomic::Ordering::Relaxed);
+}
+
+fn version() -> u16 {
+    VERSION.load(std::sync::atomic::Ordering::Relaxed)
+}
 mod lfn;
 mod shell;
 mod dos4g;
@@ -1223,9 +1247,9 @@ impl Dos {
                 cpu.set_w(BX, self.dta.1);
                 Out::Keep
             }
-            // Version : 5.00, OEM IBM (AL=01h : DOS en mémoire basse).
+            // Version : 5.00 sauf `--dos-version`, OEM IBM (AL=01h : DOS en mémoire basse).
             0x30 => {
-                cpu.set_w(AX, 0x0005);
+                cpu.set_w(AX, version());
                 cpu.set_w(BX, 0);
                 cpu.set_w(CX, 0);
                 Out::Keep
@@ -1240,7 +1264,7 @@ impl Dos {
                     0x01 => self.break_flag = cpu.lo(DX) != 0,
                     0x05 => cpu.set_lo(DX, 3),
                     0x06 => {
-                        cpu.set_w(BX, 0x0005);
+                        cpu.set_w(BX, version());
                         cpu.set_w(DX, 0);
                     }
                     _ => cpu.set_lo(AX, 0xFF),
