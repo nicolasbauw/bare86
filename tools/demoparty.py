@@ -16,6 +16,9 @@ Chaque démo retenue est téléchargée depuis scene.org dans un dossier tempora
 COLLECTION/ANNÉE/Party/ seulement si elle n'est pas déjà dans `--known` (comparaison du contenu : taille et CRC
 des fichiers). Résultat de chaque démo dans COLLECTION/ANNÉE/index.tsv. Les archives sont des données non fiables :
 seul leur répertoire est lu, rien n'est exécuté.
+
+Une démo dont le statut, dans index.tsv, commence par « écartée » (mis à la main) garde sa ligne et n'est plus
+jamais téléchargée.
 """
 import argparse
 import collections
@@ -218,6 +221,15 @@ def known_as(path, idx):
     return None
 
 
+def excluded(index):
+    """Lignes « écartée » d'un index existant, par lien Demozoo : elles sont reprises telles quelles."""
+    try:
+        with open(index, newline="", encoding="utf-8") as f:
+            return {r["demozoo"]: r for r in csv.DictReader(f, delimiter="\t") if r["status"].startswith("écartée")}
+    except FileNotFoundError:
+        return {}
+
+
 def safe(name):
     return re.sub(r'[<>:"/\\|?*\x00-\x1f]', "_", name).strip(" .")
 
@@ -247,6 +259,9 @@ def main():
 
     year = os.path.join(a.dest, str(a.year))
     os.makedirs(year, exist_ok=True)
+    index = os.path.join(year, "index.tsv")
+    out = excluded(index)
+    rows = [out.pop(r["demozoo"], r) for r in rows] + list(out.values())
     with tempfile.TemporaryDirectory() as tmp:
         for n, r in enumerate(rows, 1):
             if "status" in r:
@@ -278,7 +293,7 @@ def main():
             print(f"{n}/{len(rows)} {r['party']} : {name} : {r['status']}", flush=True)
 
     cols = ["party", "competition", "placing", "title", "status", "file", "url", "demozoo", "final"]
-    with open(os.path.join(year, "index.tsv"), "w", newline="", encoding="utf-8") as f:
+    with open(index, "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, cols, delimiter="\t", extrasaction="ignore")
         w.writeheader()
         w.writerows(rows)
