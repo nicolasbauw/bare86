@@ -121,8 +121,8 @@ pub const HOST_CALL_PORT: u16 = 0xE0;
 const HOST_KBD_PORT: u16 = 0xE1;
 /// Intervalle entre deux scancodes livrés au 8042.
 const KEY_SPACING: Duration = Duration::from_millis(2);
-/// Durée d'appui d'une touche avant son relâchement.
-const KEY_HOLD: Duration = Duration::from_millis(40);
+/// Durée d'appui d'une touche avant son relâchement, par défaut (`--key-hold`).
+pub const KEY_HOLD: Duration = Duration::from_millis(40);
 /// Attente maximale de la fin de l'IRQ 1 avant l'octet suivant.
 const KEY_IRQ_WAIT: Duration = Duration::from_millis(50);
 /// Touche précédente restée plus longtemps dans le tampon du BIOS : le programme n'y lit pas (port 60h
@@ -260,6 +260,10 @@ pub struct Config {
     /// Cède du temps à l'hôte pendant les séries de lectures du PIT (attente active sur le compteur) ; `--no-pit-yield` le coupe
     /// pour les programmes qui lisent le compteur comme source de hasard (UTOPIC : précalcul de 80 s au lieu de quelques secondes).
     pub pit_yield: bool,
+    /// Fréquence du compteur que lit `RDTSC`, en MHz (`None` : celle de l'hôte).
+    pub tsc_mhz: Option<u32>,
+    /// Durée d'appui des touches avant leur relâchement.
+    pub key_hold: Duration,
     /// Durée maximale d'exécution (diagnostic : registres affichés à l'arrêt).
     pub limit: Option<Duration>,
     /// Images de A:, B: et C: (`--fda`, `--fdb`, `--hda`) ; plusieurs pour
@@ -293,7 +297,7 @@ pub struct Config {
 
 impl Default for Config {
     fn default() -> Self {
-        Self { extended_kb: 63 * 1024, ems_kb: 4096, xms: true, mips: None, trace_int: false, trace_io: false, interp: true, jit: crate::jit::policy::Mode::Auto, realtime: false, vbe2: true, vbe3: false, truecolor32: false, no_vbe32: false, pit_yield: true, limit: None, disks: Default::default(), net: None, cdrom: None, sb_pro: false, env: Vec::new(), sb_ess: false, gus: false, gus_base: crate::gus::BASE, also_sb: false, opl: crate::opl::OplModel::Opl3, midi_out: None, midi_bank: Some(crate::midisynth::DEFAULT_BANK) }
+        Self { extended_kb: 63 * 1024, ems_kb: 4096, xms: true, mips: None, trace_int: false, trace_io: false, interp: true, jit: crate::jit::policy::Mode::Auto, realtime: false, vbe2: true, vbe3: false, truecolor32: false, no_vbe32: false, pit_yield: true, tsc_mhz: None, key_hold: KEY_HOLD, limit: None, disks: Default::default(), net: None, cdrom: None, sb_pro: false, env: Vec::new(), sb_ess: false, gus: false, gus_base: crate::gus::BASE, also_sb: false, opl: crate::opl::OplModel::Opl3, midi_out: None, midi_bank: Some(crate::midisynth::DEFAULT_BANK) }
     }
 }
 
@@ -861,6 +865,7 @@ pub struct Pc<B: Backend = KvmVm> {
     /// Scrutation du compteur du PIT : début de la série et dernière lecture.
     pit_polls: Option<(Instant, Instant, u16)>,
     pit_yield: bool,
+    key_hold: Duration,
     xms_on: bool,
     /// Scrutation du registre d'état VGA sans autre écriture sur un port :
     /// début de la série et dernière lecture.
@@ -917,6 +922,9 @@ impl Pc<KvmVm> {
             r(crate::kvm::HMA.end, size, false),
         ];
         let vm = KvmVm::with_layout(size, &layout)?;
+        if let Some(mhz) = cfg.tsc_mhz {
+            vm.set_tsc_mhz(mhz)?;
+        }
         Self::with_backend(vm, cfg, host)
     }
 }
@@ -1163,6 +1171,7 @@ impl<B: Backend> Pc<B> {
             ip_profile_if_off: 0,
             pit_polls: None,
             pit_yield: cfg.pit_yield,
+            key_hold: cfg.key_hold,
             xms_on: cfg.xms,
             vga_polls: None,
             kbd_polls: None,
@@ -1712,10 +1721,10 @@ impl<B: Backend> Pc<B> {
             pic.raise(12);
         }
         let now = Instant::now();
-        // Une touche reste enfoncée KEY_HOLD avant son relâchement : les jeux
+        // Une touche reste enfoncée `key_hold` avant son relâchement : les jeux
         // qui lisent l'état du clavier à chaque image (Wolfenstein 3D) la voient.
         let gap = match (self.keys.front(), self.last_made) {
-            (Some(&b), Some(m)) if b == m | 0x80 => KEY_HOLD,
+            (Some(&b), Some(m)) if b == m | 0x80 => self.key_hold,
             _ => KEY_SPACING,
         };
         let spaced = self.last_scancode.is_none_or(|t| now.duration_since(t) >= gap);

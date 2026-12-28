@@ -151,6 +151,8 @@ usage: bare86 [options] [program [arguments…]]
                             insist on 6.22)
   --loadfix KB              keep KB of conventional memory below programs, as DOS
                             LOADFIX does (0 to 512; default 0)
+  --tsc MHZ                 rate of the counter read by RDTSC, which programs take for
+                            the CPU clock (0: the host's; does not slow execution)
   --unreal                  4 GB data segments in real mode (programs that write past 64 KB)
   --trace-int               log of interrupts serviced by the host
   --trace-io                report I/O ports with no device
@@ -246,6 +248,8 @@ usage: bare86 [options] [program [arguments…]]
                             default), us, fr, de, uk, es or it
   --font F.psf              PSF font for text mode (default: built-in Terminus
                             8×16)
+  --key-hold MS             how long scripted and window keys stay down at least
+                            (1 to 2000; default 40)
   --keys SCRIPT             scripted keyboard instead of the terminal, then end
                             of session: text, {enter} {esc} {tab} {f1} {up}
                             {alt+f} {ctrl+c}… {wait:MS} pause, {speed:MIPS} or
@@ -412,6 +416,15 @@ fn main() -> ExitCode {
             },
             "--loadfix" => match value("--loadfix") {
                 Some(v) if (0.0..=512.0).contains(&v) => crate::dos::set_loadfix(v as u16),
+                _ => return ExitCode::from(2),
+            },
+            "--tsc" => match value("--tsc") {
+                // 0 : la fréquence de l'hôte (comme sans l'option).
+                Some(v) if v == 0.0 || (10.0..=10_000.0).contains(&v) => cfg.tsc_mhz = (v > 0.0).then_some(v as u32),
+                _ => return ExitCode::from(2),
+            },
+            "--key-hold" => match value("--key-hold") {
+                Some(v) if (1.0..=2000.0).contains(&v) => cfg.key_hold = std::time::Duration::from_millis(v as u64),
                 _ => return ExitCode::from(2),
             },
             "--trace-int" => cfg.trace_int = true,

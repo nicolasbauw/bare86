@@ -141,6 +141,7 @@ pub const OPTIONS: &[Opt] = &[
     opt("--no-xms", Flag, Tab::Machine, Restart, "off", "No XMS driver (programs that refuse one)", ""),
     opt("--dos-version", Text, Tab::Machine, Restart, "5.00", "DOS version reported to programs (some insist on 6.22)", "6.22"),
     opt("--loadfix", Number { min: 0.0, max: 512.0 }, Tab::Machine, Restart, "0", "KB kept below programs, as DOS LOADFIX does (they load higher)", "64"),
+    opt("--tsc", Number { min: 0.0, max: 10_000.0 }, Tab::Machine, Restart, "host", "Clock that RDTSC shows, in MHz (no slow-down)", "200"),
     opt("--unreal", Flag, Tab::Machine, Restart, "off", "4 GB data segments in real mode (programs that write past 64 KB)", ""),
     opt("--dpmi", Flag, Tab::Machine, Restart, "auto", "Load a DPMI host (HDPMI32 from HX) before the program", "").off("--no-dpmi"),
     opt("--jit", Flag, Tab::Machine, Restart, "auto", "Dynamic translator: always on (--no-jit: off; auto by default)", "").off("--no-jit"),
@@ -168,6 +169,7 @@ pub const OPTIONS: &[Opt] = &[
     // — Input —
     opt("--keyboard", Choice(&["auto", "us", "fr", "de", "uk", "es", "it"]), Tab::Input, Restart, "auto", "Keyboard layout of the DOS (auto: the host's)", ""),
     opt("--menu-key", Text, Tab::Input, Restart, "M", "Letter of the menu shortcut (Ctrl+Alt+letter)", "M"),
+    opt("--key-hold", Number { min: 1.0, max: 2000.0 }, Tab::Input, Restart, "40", "Shortest key press, in ms (slow menus)", "200"),
     opt("--keys", Text, Tab::Input, Restart, "none", "Scripted keyboard instead of the terminal, then end of session", "{enter}"),
     // — Network —
     opt("--net", Flag, Tab::Network, Restart, "off", "NE2000 network card (300h, IRQ 3) with user-mode NAT", ""),

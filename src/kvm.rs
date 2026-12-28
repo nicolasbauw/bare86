@@ -210,6 +210,12 @@ impl KvmVm {
         Self::with_layout(mem_size, &[Region { start: 0, end: mem_size, readonly: false }])
     }
 
+    /// Fréquence du compteur que lit `RDTSC` : des démos en déduisent celle du
+    /// processeur. Refusé si ni le processeur ni le noyau ne savent la changer.
+    pub fn set_tsc_mhz(&self, mhz: u32) -> Result<()> {
+        self.vcpu.set_tsc_khz(mhz * 1000).map_err(|e| format!("--tsc {mhz}: this host cannot change the time stamp counter rate: {e}").into())
+    }
+
     pub fn with_layout(mem_size: usize, regions: &[Region]) -> Result<Self> {
         let kvm = Kvm::new().map_err(|e| format!("cannot open /dev/kvm: {e}"))?;
         let vm = kvm.create_vm()?;
