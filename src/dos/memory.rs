@@ -13,6 +13,7 @@ pub const FIRST_MCB: u16 = 0x0100;
 /// Fin de la mémoire conventionnelle (segment).
 pub const MEM_TOP: u16 = 0xA000;
 pub const OWNER_FREE: u16 = 0;
+pub const OWNER_DOS: u16 = 8;
 
 pub const ERR_MCB_DESTROYED: u16 = 0x07;
 pub const ERR_NO_MEMORY: u16 = 0x08;
@@ -55,6 +56,29 @@ fn write(mem: &GuestMem, m: &Mcb) {
 fn create(mem: &GuestMem, m: &Mcb) {
     mem.fill(addr(m.seg), 16, 0);
     write(mem, m);
+}
+
+/// `--loadfix KB` : mémoire retenue avant le premier programme, comme la commande LOADFIX de DOS. Un vrai DOS
+/// charge plus haut que nous (résidents), et des programmes en dépendent : « Dazzle » (WaRm InSiDe, 1996) écrit un
+/// zéro à une adresse fixe qui, chargé très bas, tombe sur son propre code.
+static LOADFIX_KB: std::sync::atomic::AtomicU16 = std::sync::atomic::AtomicU16::new(0);
+
+pub fn set_loadfix(kb: u16) {
+    LOADFIX_KB.store(kb, std::sync::atomic::Ordering::Relaxed);
+}
+
+pub fn loadfix_kb() -> u16 {
+    LOADFIX_KB.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+/// Retient `kb` Ko (bloc propriété du DOS) : les programmes suivants sont chargés plus haut d'autant.
+pub fn reserve(mem: &GuestMem, kb: u16) -> Result<(), (u16, u16)> {
+    if kb > 0 {
+        let block = alloc(mem, kb * 64, OWNER_DOS, 0)?;
+        set_owner(mem, block, OWNER_DOS);
+        set_name(mem, block, b"SC");
+    }
+    Ok(())
 }
 
 /// Une seule zone libre, du premier MCB à 640 Ko.
@@ -253,5 +277,18 @@ mod tests {
         assert_eq!(largest(&m).unwrap(), total);
         assert_eq!(chain(&m).unwrap().len(), 1);
         assert_eq!(alloc(&m, 0xFFFF, 1, 0), Err((ERR_NO_MEMORY, total)));
+    }
+
+    #[test]
+    fn loadfix_keeps_memory_below_the_next_program() {
+        let mem = GuestMem::new(0x10_0000).unwrap();
+        init(&mem);
+        let shell = alloc(&mem, 0x10, 0xFFFF, 0).unwrap();
+        reserve(&mem, 0).unwrap();
+        let low = alloc(&mem, 0x10, 0x1234, 0).unwrap();
+        assert_eq!(low, shell + 0x11);
+        free(&mem, low).unwrap();
+        reserve(&mem, 64).unwrap();
+        assert_eq!(alloc(&mem, 0x10, 0x1234, 0).unwrap(), low + 0x1000 + 1);
     }
 }

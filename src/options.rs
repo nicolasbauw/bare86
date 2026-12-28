@@ -140,6 +140,7 @@ pub const OPTIONS: &[Opt] = &[
     opt("--ems", Number { min: 0.0, max: 32.0 }, Tab::Machine, Restart, "4", "EMS memory in MB, in addition (0 to 32)", "4"),
     opt("--no-xms", Flag, Tab::Machine, Restart, "off", "No XMS driver (programs that refuse one)", ""),
     opt("--dos-version", Text, Tab::Machine, Restart, "5.00", "DOS version reported to programs (some insist on 6.22)", "6.22"),
+    opt("--loadfix", Number { min: 0.0, max: 512.0 }, Tab::Machine, Restart, "0", "KB kept below programs, as DOS LOADFIX does (they load higher)", "64"),
     opt("--unreal", Flag, Tab::Machine, Restart, "off", "4 GB data segments in real mode (programs that write past 64 KB)", ""),
     opt("--dpmi", Flag, Tab::Machine, Restart, "auto", "Load a DPMI host (HDPMI32 from HX) before the program", "").off("--no-dpmi"),
     opt("--jit", Flag, Tab::Machine, Restart, "auto", "Dynamic translator: always on (--no-jit: off; auto by default)", "").off("--no-jit"),

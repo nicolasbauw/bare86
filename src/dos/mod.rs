@@ -16,6 +16,7 @@ mod handles;
 mod memory;
 mod mscdex;
 mod process;
+pub use memory::set_loadfix;
 pub use process::set_unreal;
 
 /// Version de DOS annoncée aux programmes, comme AH=30h la rend : octet bas la majeure, octet haut la mineure.
@@ -376,6 +377,8 @@ impl Dos {
         let env = memory::alloc(mem, MASTER_ENV_PARAS, root, 0).expect("master environment");
         mem.fill(lin(env, 0), usize::from(MASTER_ENV_PARAS) * 16, 0);
         mem.write(lin(env, 0), &self.master_env());
+        // Après le shell et son environnement : seuls les programmes lancés ensuite montent.
+        let _ = memory::reserve(mem, memory::loadfix_kb());
         let init = PspInit {
             parent: root,
             env,
