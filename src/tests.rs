@@ -398,6 +398,24 @@ fn shell_session() {
     std::fs::remove_dir_all(&dir).unwrap();
 }
 
+/// `CHOICE.COM` virtuel : une touche refusée est ignorée, le code de sortie est le rang de la bonne.
+#[test]
+fn virtual_choice_com() {
+    let dir = std::env::temp_dir().join(format!("bare86-choice-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let out = Capture::default();
+    let mut host = Host::headless(Box::new(out.clone()));
+    host.input = Box::new(ScriptedInput("x2".bytes().map(InputEvent::Text).collect()));
+    let mut pc = Pc::new(&Config::default(), host).unwrap();
+    pc.mount(2, dir.clone());
+    pc.load_program(b"C:\\CHOICE.COM", b" /C:123 Choix").unwrap();
+    let code = pc.run().unwrap();
+    let text = String::from_utf8_lossy(&out.0.borrow()).into_owned();
+    assert_eq!((code, text.as_str()), (2, "Choix [1,2,3]?2\r\n"));
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
 #[test]
 fn fcb_files() {
     let dir = std::env::temp_dir().join(format!("bare86-fcb-{}", std::process::id()));

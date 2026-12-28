@@ -102,6 +102,23 @@ const BATCH_STUB: &[u8] = &[
     0xB8, 0x00, 0x4C, 0xCD, 0x21, // mov ax, 4C00h ; int 21h
 ];
 
+/// `CHOICE.COM` virtuel : attend la touche par l'INT 16h, l'hôte la juge (INT 21h AX=BA87h) ; le
+/// code de sortie est son rang.
+const CHOICE_STUB: &[u8] = &[
+    0xBC, 0x00, 0x02, // mov sp, 200h
+    0xBB, 0x20, 0x00, // mov bx, 20h
+    0xB4, 0x4A, 0xCD, 0x21, // mov ah, 4Ah ; int 21h
+    0xB8, 0x87, 0xBA, 0x31, 0xDB, 0xCD, 0x21, // mov ax, BA87h ; xor bx, bx ; int 21h
+    0x31, 0xDB, 0xB7, 0x01, // encore : xor bx, bx ; mov bh, 1
+    0xB4, 0x01, 0xCD, 0x16, // mov ah, 1 ; int 16h
+    0x74, 0x06, // jz juger
+    0x30, 0xE4, 0xCD, 0x16, // xor ah, ah ; int 16h
+    0x88, 0xC3, // mov bl, al
+    0xB8, 0x87, 0xBA, 0xCD, 0x21, // juger : mov ax, BA87h ; int 21h
+    0x72, 0xE9, // jc encore
+    0xB4, 0x4C, 0xCD, 0x21, // mov ah, 4Ch ; int 21h (AL = rang)
+];
+
 /// Environnement maître du shell racine.
 const MASTER_ENV_SB16: &[u8] = b"COMSPEC=C:\\COMMAND.COM\0PATH=C:\\\0PROMPT=$P$G\0BLASTER=A220 I5 D1 H5 P330 T6\0";
 /// Sound Blaster Pro (`--sb pro`) : pas de DMA 16 bits, type 4.
@@ -192,6 +209,11 @@ pub struct Dos {
     echo: bool,
     /// Code de sortie du dernier programme lancé par le shell (`IF ERRORLEVEL`).
     pub errorlevel: u8,
+    /// `CHOICE` en attente d'une touche (relais d'un programme).
+    choice: Option<shell::PendingChoice>,
+    /// Un `CHOICE` du fichier de commandes d'un programme vient d'être lancé : son code de sortie
+    /// est l'`ERRORLEVEL` de la ligne suivante.
+    batch_choice: bool,
     /// Un programme Win32 a été lancé par HX (pour le reste de la session) :
     /// pas de répétition automatique des touches (voir `Machine::key_in`).
     pub win32_started: bool,
@@ -263,6 +285,8 @@ impl Dos {
             batch_floors: Vec::new(),
             echo: true,
             errorlevel: 0,
+            choice: None,
+            batch_choice: false,
         }
     }
 
@@ -488,6 +512,9 @@ impl Dos {
     }
 
     fn read_program(&self, path: &[u8]) -> std::result::Result<(Vec<u8>, Vec<u8>), u16> {
+        if self.virtual_choice(path) {
+            return Ok((CHOICE_STUB.to_vec(), b"C:\\CHOICE.COM".to_vec()));
+        }
         match self.drives.resolve(path)? {
             Target::Path { host, exists: true, dos } if vfs::is_file(&host) => {
                 vfs::read(&host).map(|d| (d, dos)).map_err(|e| io_err(&e))
@@ -1031,6 +1058,10 @@ impl Dos {
                 let (time, date) = fs::dos_time(std::time::SystemTime::UNIX_EPOCH);
                 results.push(Found { name: b"COMMAND.COM".to_vec(), attr: 0x20, time, date, size: 47_845 });
             }
+            if results.is_empty() && self.virtual_choice(&path) {
+                let (time, date) = fs::dos_time(std::time::SystemTime::UNIX_EPOCH);
+                results.push(Found { name: b"CHOICE.COM".to_vec(), attr: 0x20, time, date, size: CHOICE_STUB.len() as u32 });
+            }
             if results.is_empty() {
                 return Err(fs::ERR_FILE_NOT_FOUND);
             }
@@ -1394,7 +1425,7 @@ impl Dos {
             })),
             0x42 => Out::from(self.seek(cpu, mem)),
             // COMMAND.COM virtuel (voir `virtual_comspec`) : présent, archive.
-            0x43 if al == 0 && self.virtual_comspec(&read_asciiz(mem, lin(ds, dx))) => {
+            0x43 if al == 0 && [Self::virtual_comspec, Self::virtual_choice].iter().any(|f| f(self, &read_asciiz(mem, lin(ds, dx)))) => {
                 cpu.set_w(CX, 0x20);
                 Out::Ok
             }
@@ -1480,6 +1511,18 @@ impl Dos {
             },
             // Privée : ligne suivante du fichier de commandes d'un programme (`BATCH_STUB`).
             0xBA if al == 0x86 => self.batch_step(cpu, mem, host)?,
+            // Privée : `CHOICE_STUB`.
+            0xBA if al == 0x87 => {
+                if cpu.w(BX) >> 8 == 0 {
+                    self.choice_start(mem, host);
+                } else if let Some(rank) = self.choice_key(mem, host, cpu.lo(BX)) {
+                    cpu.set_lo(AX, rank);
+                    set_ret_flag(cpu, mem, CF, false);
+                } else {
+                    set_ret_flag(cpu, mem, CF, true);
+                }
+                Out::Keep
+            }
             0x4B => self.int21_exec(cpu, mem, host)?,
             0x4C => self.terminate(cpu, mem, al, 0),
             0x4D => {
@@ -1651,6 +1694,14 @@ impl Dos {
             && !matches!(self.drives.resolve(path), Ok(Target::Path { exists: true, .. }))
     }
 
+    /// `CHOICE.COM` absent du disque : fourni (les lanceurs BAT2EXEC le cherchent comme un fichier
+    /// avant de le lancer ; « Kostomobiili III »).
+    fn virtual_choice(&self, path: &[u8]) -> bool {
+        let name = path.rsplit(|&c| c == b'\\' || c == b'/' || c == b':').next().unwrap_or(b"");
+        name.eq_ignore_ascii_case(b"CHOICE.COM")
+            && !matches!(self.drives.resolve(path), Ok(Target::Path { exists: true, .. }))
+    }
+
     fn int21_exec(&mut self, cpu: &mut Cpu, mem: &GuestMem, host: &mut Host) -> Result<Out> {
         let path = read_asciiz(mem, lin(cpu.sreg(DS), cpu.w(DX)));
         let block = lin(cpu.sreg(ES), cpu.w(BX));
@@ -1671,6 +1722,7 @@ impl Dos {
             let floor = self.batch.len();
             match self.shell_command(mem, host, line)? {
                 shell::Action::Run(prog, args) => (prog, Some(args)),
+                shell::Action::Choice { tail, .. } => (b"C:\\CHOICE.COM".to_vec(), Some(tail)),
                 _ => {
                     if self.batch.len() > floor {
                         let env = mem.read_u16(block);
@@ -1700,7 +1752,11 @@ impl Dos {
         mem.read(at + 1, &mut line);
         let cr = line.iter().position(|&c| c == b'\r').unwrap_or(line.len());
         let floor = self.batch.len();
-        let shell::Action::Run(prog, args) = self.shell_command(mem, host, &line[..cr])? else {
+        let action = match self.shell_command(mem, host, &line[..cr])? {
+            shell::Action::Choice { tail, .. } => shell::Action::Run(b"C:\\CHOICE.COM".to_vec(), tail),
+            a => a,
+        };
+        let shell::Action::Run(prog, args) = action else {
             if self.batch.len() > floor {
                 self.run_batch_stub(cpu, mem, floor, 0);
             }
@@ -1739,6 +1795,9 @@ impl Dos {
             set_ret_flag(cpu, mem, CF, true);
             return Ok(Out::Keep);
         };
+        if std::mem::take(&mut self.batch_choice) {
+            self.errorlevel = self.last_return as u8;
+        }
         let mut done = true;
         if let Some((line, show)) = self.batch_next(mem) {
             done = false;
@@ -1747,7 +1806,14 @@ impl Dos {
                 self.prompt(mem, host);
                 echo_line(mem, host, &line);
             }
-            match self.shell_command(mem, host, &line)? {
+            let action = match self.shell_command(mem, host, &line)? {
+                shell::Action::Choice { tail, .. } => {
+                    self.batch_choice = true;
+                    shell::Action::Run(b"C:\\CHOICE.COM".to_vec(), tail)
+                }
+                a => a,
+            };
+            match action {
                 shell::Action::Run(prog, args) => match self.read_program(&prog) {
                     Ok((image, dos)) => {
                         let mut parent = cpu.clone();

@@ -1420,7 +1420,7 @@ impl<B: Backend> Pc<B> {
                     }
                     crate::dos::echo_line(mem, &mut self.host, b"");
                 }
-                dos::Action::Choice { keys, timeout } => {
+                dos::Action::Choice { keys, timeout, .. } => {
                     let mut paused = self.input_paused_until;
                     let n = self.dos.shell_choice(mem, &mut self.host, &keys, timeout, &mut paused, &mut redraw!());
                     self.input_paused_until = paused;

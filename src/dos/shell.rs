@@ -19,7 +19,7 @@ pub enum Action {
     /// `PAUSE` : message, puis attente d'une touche.
     Pause,
     /// `CHOICE` : touches permises (majuscules), touche par défaut et délai en secondes (`/T`).
-    Choice { keys: Vec<u8>, timeout: Option<(u8, u32)> },
+    Choice { keys: Vec<u8>, timeout: Option<(u8, u32)>, tail: Vec<u8> },
     Exit,
 }
 
@@ -30,6 +30,42 @@ fn eq(a: &[u8], b: &str) -> bool {
 }
 
 impl Dos {
+    /// `REN source nouveau-nom` : le nouveau nom reste dans le répertoire de la source. Jokers
+    /// compris (« REN *.dat *.exe » du lanceur de GIGAZONE). Faux si rien n'a été renommé, ou si un nom
+    /// d'arrivée est déjà pris.
+    fn rename_command(&mut self, from: &[u8], to: &[u8]) -> bool {
+        let cut = from.iter().rposition(|&c| c == b'\\' || c == b':').map_or(0, |i| i + 1);
+        let (dir, name) = from.split_at(cut);
+        if !name.iter().any(|&c| c == b'*' || c == b'?') {
+            let Ok(Target::Path { host: h, exists: true, .. }) = self.drives.resolve(from) else { return false };
+            let dest = h.with_file_name(String::from_utf8_lossy(to).to_ascii_uppercase());
+            return !vfs::exists(&dest) && vfs::rename(&h, &dest).is_ok();
+        }
+        // Le répertoire, sans sa barre finale (sauf la racine).
+        let dir = match dir {
+            [] => b".".to_vec(),
+            [.., a, b'\\'] if *a != b':' => dir[..dir.len() - 1].to_vec(),
+            _ => dir.to_vec(),
+        };
+        let Ok(Target::Path { host: h, exists: true, .. }) = self.drives.resolve(&dir) else { return false };
+        let (pattern, target) = (fs::fcb_pattern(name), fs::fcb_pattern(&to.to_ascii_uppercase()));
+        let mut done = false;
+        let mut all = true;
+        for e in fs::list(&h) {
+            if e.meta.is_dir() || !fs::fcb_matches(&pattern, &e.short) {
+                continue;
+            }
+            let new = String::from_utf8_lossy(&wildcard_rename(&e.short, &target)).into_owned();
+            let dest = e.host.with_file_name(new);
+            if !vfs::exists(&dest) && vfs::rename(&e.host, &dest).is_ok() {
+                done = true;
+            } else {
+                all = false;
+            }
+        }
+        done && all
+    }
+
     /// Commande MEM, à la manière de MS-DOS 6 : mémoire conventionnelle (chaîne des MCB), étendue, paginée.
     fn mem_report(&mut self, mem: &GuestMem, host: &mut Host) {
         let kb = |paras: usize| paras * 16 / 1024;
@@ -254,6 +290,9 @@ impl Dos {
         if line.is_empty() {
             return Ok(Action::Continue);
         }
+        // « C:\CHOICE.COM /C:12 » : le programme virtuel, appelé par son chemin, est la commande interne.
+        let choice = choice_by_path(line);
+        let line = choice.as_deref().unwrap_or(line);
         // « CD.. », « DIR/W » : la commande s'arrête aussi sur « . », « / », « \ ».
         let split = line.iter().position(|&c| c == b' ' || c == b'/' || c == b'\\' || c == b'.').unwrap_or(line.len());
         let (cmd, rest) = line.split_at(split);
@@ -318,7 +357,7 @@ impl Dos {
                 if let Some(p) = prompt {
                     out(&p);
                 }
-                return Ok(Action::Choice { keys, timeout });
+                return Ok(Action::Choice { keys, timeout, tail: rest.to_vec() });
             }
             _ if eq(cmd, "GOTO") => self.batch_goto(mem, host, arg),
             _ if eq(cmd, "CALL") => return self.batch_call(mem, host, arg),
@@ -412,14 +451,7 @@ impl Dos {
             _ if eq(cmd, "REN") || eq(cmd, "RENAME") => {
                 let mut words = arg.split(|&c| c == b' ').filter(|w| !w.is_empty());
                 let renamed = match (words.next(), words.next()) {
-                    (Some(from), Some(to)) => match self.drives.resolve(from) {
-                        Ok(Target::Path { host: h, exists: true, .. }) => {
-                            let name = String::from_utf8_lossy(to).to_ascii_uppercase();
-                            let dest = h.with_file_name(name);
-                            !vfs::exists(&dest) && vfs::rename(&h, &dest).is_ok()
-                        }
-                        _ => false,
-                    },
+                    (Some(from), Some(to)) => self.rename_command(from, to),
                     _ => false,
                 };
                 if !renamed {
@@ -732,6 +764,66 @@ fn parse_choice(args: &[u8]) -> (Vec<u8>, Option<(u8, u32)>, Option<Vec<u8>>) {
     (keys, timeout, (!text.is_empty()).then_some(text))
 }
 
+/// `REN` avec jokers : le nom que `from` prend d'après le motif `to` (« ? » du motif : le caractère
+/// d'origine).
+fn wildcard_rename(from: &[u8], to: &[u8; 11]) -> Vec<u8> {
+    let old = fs::fcb_pattern(from);
+    let new: Vec<u8> = to.iter().zip(old).map(|(&t, o)| if t == b'?' { o } else { t }).collect();
+    let (base, ext) = (new[..8].trim_ascii_end(), new[8..].trim_ascii_end());
+    if ext.is_empty() { base.to_vec() } else { [base, b".", ext].concat() }
+}
+
+/// Ligne appelant `[chemin]CHOICE.COM` récrite en commande `CHOICE`.
+fn choice_by_path(line: &[u8]) -> Option<Vec<u8>> {
+    let end = line.iter().position(|&c| c == b' ' || c == b'/').unwrap_or(line.len());
+    let name = line[..end].rsplit(|&c| c == b'\\' || c == b':').next()?;
+    name.eq_ignore_ascii_case(b"CHOICE.COM").then(|| [b"CHOICE", &line[end..]].concat())
+}
+
+/// `CHOICE` attendu par un programme relais (`CHOICE_STUB`).
+pub struct PendingChoice {
+    keys: Vec<u8>,
+    /// Rang à rendre et échéance (`/T`).
+    timeout: Option<(u8, std::time::Instant)>,
+}
+
+impl Dos {
+    /// INT 21h AX=BA87h, BH=0 : lit la queue de commande du relais et affiche l'invite.
+    pub(super) fn choice_start(&mut self, mem: &GuestMem, host: &mut Host) {
+        let at = psp_addr(self.current_psp, 0x80);
+        let mut tail = vec![0u8; usize::from(mem.read_u8(at)).min(126)];
+        mem.read(at + 1, &mut tail);
+        let (keys, timeout, prompt) = parse_choice(&strip_redirections(&tail));
+        if let Some(p) = prompt {
+            con_out(mem, host, &p);
+        }
+        let timeout = timeout.map(|(c, secs)| {
+            let rank = keys.iter().position(|&k| k == c).map_or(1, |i| i as u8 + 1);
+            (rank, std::time::Instant::now() + std::time::Duration::from_secs(u64::from(secs)))
+        });
+        self.choice = Some(PendingChoice { keys, timeout });
+    }
+
+    /// INT 21h AX=BA87h, BH=1 : `key` est la touche lue (0 : aucune). Rend le rang choisi (0 après
+    /// Ctrl+C), ou `None` tant qu'il faut attendre.
+    pub(super) fn choice_key(&mut self, mem: &GuestMem, host: &mut Host, key: u8) -> Option<u8> {
+        let Some(c) = &self.choice else { return Some(255) };
+        let upper = key.to_ascii_uppercase();
+        let rank = c.keys.iter().position(|&k| key != 0 && k == upper).map(|i| i as u8 + 1);
+        let rank = match rank {
+            Some(n) => n,
+            None if key == 3 => 0,
+            None => c.timeout.filter(|&(_, at)| std::time::Instant::now() >= at)?.0,
+        };
+        if let Some(&k) = usize::from(rank).checked_sub(1).and_then(|i| c.keys.get(i)) {
+            con_out(mem, host, &[k]);
+        }
+        con_out(mem, host, b"\r\n");
+        self.choice = None;
+        Some(rank)
+    }
+}
+
 /// Ligne de commande sans ses redirections `>`, `>>` et `<` (opérateur et nom de fichier). La sortie
 /// n'est pas détournée : seul ce que le programme verrait dans sa queue de commande change (GO.BAT de
 /// démos : « demovt … /sh:maindemo.exe>nul » passait « maindemo.exe>nul » comme nom de programme).
@@ -784,5 +876,18 @@ mod redirection_tests {
         assert_eq!(strip_redirections(b"prog x >> log.txt"), b"prog x");
         assert_eq!(strip_redirections(b"prog < in.txt y"), b"prog  y");
         assert_eq!(strip_redirections(b"prog a b"), b"prog a b");
+    }
+}
+
+#[cfg(test)]
+mod rename_tests {
+    use super::*;
+
+    #[test]
+    fn wildcard_names() {
+        let to = |p: &[u8]| fs::fcb_pattern(p);
+        assert_eq!(wildcard_rename(b"DATA1.DAT", &to(b"*.EXE")), b"DATA1.EXE");
+        assert_eq!(wildcard_rename(b"DATA1.DAT", &to(b"X*.*")), b"XATA1.DAT");
+        assert_eq!(wildcard_rename(b"A.DAT", &to(b"*")), b"A");
     }
 }
