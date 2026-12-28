@@ -152,6 +152,22 @@ const TERM_FRAME: Duration = Duration::from_millis(33);
 const PIT_POLL_GAP: Duration = Duration::from_micros(100);
 const PIT_POLL_AFTER: Duration = Duration::from_millis(2);
 const PIT_POLL_SLEEP: Duration = Duration::from_micros(100);
+
+/// IP et registres généraux : identiques d'un passage à l'autre, la boucle ne fait qu'attendre.
+type SpinRegs = [u32; 9];
+
+fn spin_regs(c: &interp::Cpu) -> SpinRegs {
+    let g = c.gpr;
+    [c.ip, g[0], g[1], g[2], g[3], g[4], g[5], g[6], g[7]]
+}
+
+/// Lectures rapprochées du port clavier : début de la série, dernière lecture, registres vus alors.
+#[derive(Clone, Copy)]
+struct KbdPolls {
+    start: Instant,
+    last: Instant,
+    regs: Option<SpinRegs>,
+}
 /// Lectures rapprochées de 3DAh avant de dormir jusqu'au blanc vertical : à 2 ms, une démo qui
 /// attend le retour de balayage (coredump) brûlait ces 2 ms à ≈ 10 µs par lecture (une sortie de VM)
 /// à chaque image, soit ≈ 30 % d'un cœur ; à 0,5 ms, 18 %. Le lecteur MIDAS de coredump, qui mesure
@@ -849,7 +865,7 @@ pub struct Pc<B: Backend = KvmVm> {
     /// Scrutation du registre d'état VGA sans autre écriture sur un port :
     /// début de la série et dernière lecture.
     vga_polls: Option<(Instant, Instant)>,
-    kbd_polls: Option<(Instant, Instant)>,
+    kbd_polls: Option<KbdPolls>,
     /// Sondes d'attente active encore permises après un échec (`spin_check`).
     spin_retries: u32,
     /// Début du report d'une IRQ pendant un passage au mode protégé inachevé (`Pc::cs_in_transition`).
@@ -2130,17 +2146,20 @@ impl<B: Backend> Pc<B> {
                     {
                         self.stats.vga_yields += 1;
                     }
+                    // Avant la lecture : l'octet n'est pas encore servi.
+                    let kbd_idle = port == 0x60 && self.keys.is_empty() && self.kbc.borrow().is_empty();
+                    self.io.read(port, size, data);
+                    port_burst = data.len() == usize::from(size) && self.io.starts_burst(port);
                     if port == 0x60
                         && Self::kbd_poll(
                             &mut self.kbd_polls,
-                            self.keys.is_empty() && self.kbc.borrow().is_empty(),
+                            kbd_idle,
+                            || self.vm.state().ok().map(|c| spin_regs(&c)),
                             || next_timer_irq(&self.pit, &self.rtc, self.gus.as_ref()),
                         )
                     {
                         self.stats.kbd_yields += 1;
                     }
-                    self.io.read(port, size, data);
-                    port_burst = data.len() == usize::from(size) && self.io.starts_burst(port);
                 }
                 Exit::MmioRead { addr, data } => {
                     let mut vga = self.vga.borrow_mut();
@@ -2898,28 +2917,39 @@ impl<B: Backend> Pc<B> {
     /// dans ses interruptions (TMDC2 AD_BAD : Échap guetté ainsi, un cœur entier). Au-delà de 20 ms de lectures rapprochées
     /// (moins de 1 ms entre deux), chaque lecture cède jusqu'à 1 ms à l'hôte, sans dépasser la prochaine IRQ d'horloge. Un jeu
     /// qui lit 60h une fois par image, ou dans son gestionnaire d'IRQ 1, n'est pas concerné.
-    fn kbd_poll(polls: &mut Option<(Instant, Instant)>, idle: bool, next_irq: impl FnOnce() -> Option<Instant>) -> bool {
+    ///
+    /// Seulement si la boucle ne progresse pas (`regs` identiques d'une lecture à la suivante) : « eXPoSuRe » (BaCTeRia)
+    /// temporise une seconde par 589 824 `in al,60h` comptées dans ECX, qui duraient dix minutes à 1 ms pièce.
+    /// `regs` n'est lu qu'au-delà des 20 ms.
+    fn kbd_poll(
+        polls: &mut Option<KbdPolls>,
+        idle: bool,
+        regs: impl FnOnce() -> Option<SpinRegs>,
+        next_irq: impl FnOnce() -> Option<Instant>,
+    ) -> bool {
         let now = Instant::now();
         if !idle {
             *polls = None;
             return false;
         }
-        let start = match *polls {
-            Some((start, last)) if now - last < Duration::from_millis(1) => start,
-            _ => now,
+        let (start, previous) = match *polls {
+            Some(p) if now - p.last < Duration::from_millis(1) => (p.start, p.regs),
+            _ => (now, None),
         };
         let mut slept = false;
+        let mut current = None;
         if now - start > Duration::from_millis(20) {
+            current = regs();
             let mut until = now + Duration::from_millis(1);
             if let Some(irq) = next_irq() {
                 until = until.min(irq);
             }
-            if until >= now + PIT_POLL_SLEEP {
+            if current.is_some() && current == previous && until >= now + PIT_POLL_SLEEP {
                 crate::timer::sleep_until(until);
                 slept = true;
             }
         }
-        *polls = Some((start, Instant::now()));
+        *polls = Some(KbdPolls { start, last: Instant::now(), regs: current });
         slept
     }
 
@@ -3224,5 +3254,28 @@ fn ps2_bios(ps2: &mut crate::mouse::Ps2, pic: &RefCell<Pic>, cpu: &mut crate::in
             0
         }
         _ => 0x01,
+    }
+}
+
+#[cfg(test)]
+mod kbd_poll_tests {
+    use super::*;
+
+    /// Une lecture après 50 ms de scrutation : vrai si elle dort.
+    fn read(polls: &mut Option<KbdPolls>, ecx: u32) -> bool {
+        polls.as_mut().unwrap().last = Instant::now();
+        Pc::<crate::kvm::KvmVm>::kbd_poll(polls, true, || Some([0, 0, ecx, 0, 0, 0, 0, 0, 0]), || None)
+    }
+
+    #[test]
+    fn only_a_loop_that_does_not_progress_yields() {
+        let start = Instant::now() - Duration::from_millis(50);
+        let mut polls = Some(KbdPolls { start, last: Instant::now(), regs: None });
+        // Temporisation comptée dans ECX : jamais de sommeil.
+        for ecx in (0..5).rev() {
+            assert!(!read(&mut polls, ecx));
+        }
+        // Attente d'une touche : les registres ne bougent plus.
+        assert!(read(&mut polls, 0));
     }
 }
