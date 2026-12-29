@@ -39,6 +39,9 @@ const FONT_8X14: u16 = 0x2000;
 const FONT_ALT_EMPTY: u16 = 0x2E00;
 /// Police 8×8 (256 caractères, 2 Ko), tirée de la 8×16 en réunissant deux lignes ; INT 43h des modes de 200 lignes.
 const FONT_8X8: u16 = 0x3000;
+/// Police 8×8 des caractères 0 à 127 à l'adresse historique F000:FA6E, lue
+/// directement par des programmes (polices par défaut des bibliothèques graphiques).
+const FONT_8X8_CLASSIC: u16 = 0xFA6E;
 /// Routine de conversion de casse des informations nationales (RETF).
 pub const CASE_MAP: u16 = 0xE710;
 
@@ -282,6 +285,7 @@ pub fn install_rom(mem: &GuestMem) {
     mem.write(ROM.start + usize::from(FONT_8X14), crate::font::BUILTIN_8X14);
     mem.write_u8(ROM.start + usize::from(FONT_ALT_EMPTY), 0);
     mem.write(ROM.start + usize::from(FONT_8X8), crate::font::BUILTIN_8X8);
+    mem.write(ROM.start + usize::from(FONT_8X8_CLASSIC), &crate::font::BUILTIN_8X8[..1024]);
     let modes = ROM.start + usize::from(VBE_MODES);
     let listed: Vec<u16> = VBE_MODE_LIST.iter().filter(|m| vbe_listed(m.0)).map(|m| m.0).chain([0xFFFF]).collect();
     for (i, m) in listed.iter().enumerate() {
@@ -1663,5 +1667,22 @@ mod truecolor_tests {
         assert_eq!(vbe_number(0x0901), 0x101);
         assert_eq!(vbe_number(0x8013), 0x013);
         assert_eq!(vbe_number(0x0315), 0x115);
+    }
+}
+
+#[cfg(test)]
+mod rom_tests {
+    use super::*;
+
+    #[test]
+    fn classic_8x8_font_in_rom() {
+        let mem = GuestMem::new(0x10_0000).unwrap();
+        install_rom(&mem);
+        let at = ROM.start + usize::from(FONT_8X8_CLASSIC);
+        for c in [b' ', b'1', b':', b'A'] {
+            let c = usize::from(c);
+            let got: Vec<u8> = (0..8).map(|y| mem.read_u8(at + c * 8 + y)).collect();
+            assert_eq!(got, crate::font::BUILTIN_8X8[c * 8..c * 8 + 8]);
+        }
     }
 }
