@@ -417,6 +417,12 @@ fn virtual_choice_com() {
 }
 
 #[test]
+fn child_psp_inherits_the_command_tail() {
+    let (code, _, _) = run(program!("psp55"));
+    assert_eq!(code, 0, "n° du contrôle en échec (voir asm/tests/psp55.S)");
+}
+
+#[test]
 fn fcb_files() {
     let dir = std::env::temp_dir().join(format!("bare86-fcb-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);

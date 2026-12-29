@@ -1599,7 +1599,9 @@ impl Dos {
             }
             // Créer un PSP enfant en DX (bloc déjà réservé par l'appelant),
             // fin de mémoire SI ; il devient le PSP courant. Handles hérités
-            // comme par EXEC, environnement partagé avec le parent.
+            // comme par EXEC, environnement partagé avec le parent, ligne de
+            // commande et FCB recopiés de lui (chargeurs qui lancent eux-mêmes
+            // leur extendeur : HECTIC).
             0x55 => {
                 let parent = self.current_psp;
                 let mut jft = [handles::UNUSED; process::JFT_SIZE];
@@ -1620,6 +1622,11 @@ impl Dos {
                     fcb2: process::BLANK_FCB,
                 };
                 process::build_psp(mem, dx, &init);
+                for (at, len) in [(psp::FCB1, 16), (psp::FCB2, 16), (psp::TAIL, 0x80)] {
+                    let mut b = vec![0u8; len];
+                    mem.read(psp_addr(parent, at), &mut b);
+                    mem.write(psp_addr(dx, at), &b);
+                }
                 let frame = lin(cpu.sreg(SS), cpu.w(SP));
                 let regs = [AX, BX, CX, DX, SI, DI, BP].map(|r| cpu.w(r));
                 let frame = ChildFrame { ss: cpu.sreg(SS), sp: cpu.w(SP), flags: mem.read_u16(frame + 4), regs, ds: cpu.sreg(DS), es: cpu.sreg(ES) };
