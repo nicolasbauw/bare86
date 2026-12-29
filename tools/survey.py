@@ -210,7 +210,8 @@ def kind(path):
     if path.lower().endswith(".com"):
         return "dos"
     if not head.startswith((b"MZ", b"ZM")):
-        return None
+        # .EXE sans en-tête MZ qui tient dans un segment : DOS le charge comme un .COM (CELLBLOK)
+        return "dos" if path.lower().endswith(".exe") and 0 < os.path.getsize(path) <= 0xFF00 and any(head) else None
     if len(head) >= 0x40:
         pe = int.from_bytes(head[0x3C:0x40], "little")
         if pe + 4 <= len(head) and head[pe:pe + 4] == b"PE\0\0":
