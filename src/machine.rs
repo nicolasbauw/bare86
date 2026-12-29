@@ -251,6 +251,8 @@ pub struct Config {
     pub vbe2: bool,
     /// VBE 3.0 annoncé (`--vbe3`) : pour les programmes qui exigent cette version (Janina & Malila, Proxy 2001).
     pub vbe3: bool,
+    /// Mémoire vidéo annoncée par le BIOS VBE, en Mo (`--vram` ; 16 par défaut, l'allocation reste de 16 Mo).
+    pub vram_mb: u8,
     /// Modes « 16,8 millions de couleurs » de VBE 1.2 (10Fh, 112h, 115h, 118h) en 32 bits par point (`--truecolor 32`,
     /// comme les cartes S3 et Matrox PCI) au lieu de 24 (points de trois octets, par défaut).
     pub truecolor32: bool,
@@ -297,7 +299,7 @@ pub struct Config {
 
 impl Default for Config {
     fn default() -> Self {
-        Self { extended_kb: 63 * 1024, ems_kb: 4096, xms: true, mips: None, trace_int: false, trace_io: false, interp: true, jit: crate::jit::policy::Mode::Auto, realtime: false, vbe2: true, vbe3: false, truecolor32: false, no_vbe32: false, pit_yield: true, tsc_mhz: None, key_hold: KEY_HOLD, limit: None, disks: Default::default(), net: None, cdrom: None, sb_pro: false, env: Vec::new(), sb_ess: false, gus: false, gus_base: crate::gus::BASE, also_sb: false, opl: crate::opl::OplModel::Opl3, midi_out: None, midi_bank: Some(crate::midisynth::DEFAULT_BANK) }
+        Self { extended_kb: 63 * 1024, ems_kb: 4096, xms: true, mips: None, trace_int: false, trace_io: false, interp: true, jit: crate::jit::policy::Mode::Auto, realtime: false, vbe2: true, vbe3: false, vram_mb: 16, truecolor32: false, no_vbe32: false, pit_yield: true, tsc_mhz: None, key_hold: KEY_HOLD, limit: None, disks: Default::default(), net: None, cdrom: None, sb_pro: false, env: Vec::new(), sb_ess: false, gus: false, gus_base: crate::gus::BASE, also_sb: false, opl: crate::opl::OplModel::Opl3, midi_out: None, midi_bank: Some(crate::midisynth::DEFAULT_BANK) }
     }
 }
 
@@ -938,6 +940,7 @@ impl<B: Backend> Pc<B> {
         let mut bios = Bios::new(cfg.extended_kb, vga.clone());
         bios.vbe2 = cfg.vbe2;
         bios.vbe3 = cfg.vbe3 && cfg.vbe2;
+        bios.vram = usize::from(cfg.vram_mb) << 20;
         bios.truecolor32 = cfg.truecolor32;
         bios.no_vbe32 = cfg.no_vbe32;
         bios.disks = crate::disk::Disks::open(&cfg.disks)?;

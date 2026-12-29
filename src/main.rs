@@ -187,6 +187,8 @@ usage: bare86 [options] [program [arguments…]]
                             framebuffer
   --vbe3                    VESA 3.0 card (default 2.0), for programs that
                             require it
+  --vram MB                 video memory the VESA BIOS reports (2 to 16; default 16),
+                            for programs that overflow with a large card
   --truecolor 24|32|24-only
                             bits per pixel of the VESA 1.2 true-colour modes
                             10Fh, 112h, 115h and 118h: 24 (packed, default) or
@@ -568,6 +570,10 @@ fn main() -> ExitCode {
             "--no-realtime" => cfg.realtime = false,
             "--vbe1" => cfg.vbe2 = false,
             "--vbe3" => cfg.vbe3 = true,
+            "--vram" => match value("--vram") {
+                Some(v) if (2.0..=16.0).contains(&v) => cfg.vram_mb = v as u8,
+                _ => return ExitCode::from(2),
+            },
             "--truecolor" => match args.next().as_deref() {
                 Some("24") => (cfg.truecolor32, cfg.no_vbe32) = (false, false),
                 Some("32") => (cfg.truecolor32, cfg.no_vbe32) = (true, false),

@@ -162,6 +162,7 @@ pub const OPTIONS: &[Opt] = &[
     opt("--fullscreen", Flag, Tab::Video, Live, "off", "Window, full screen from the start (Ctrl+Alt+F at any time)", ""),
     opt("--vbe1", Flag, Tab::Video, Restart, "off", "VESA 1.2 card: banked windows only, no linear framebuffer", ""),
     opt("--vbe3", Flag, Tab::Video, Restart, "off", "VESA 3.0 card (default 2.0), for programs that require it", ""),
+    opt("--vram", Number { min: 2.0, max: 16.0 }, Tab::Video, Restart, "16", "Video memory reported in MB (some programs overflow with more)", "4"),
     opt("--truecolor", Choice(&["24", "32", "24-only"]), Tab::Video, Restart, "24", "Bits per pixel of the VESA 1.2 true-colour modes", ""),
     opt("--ddraw", Choice(&["auto", "hx", "wine"]), Tab::Video, Restart, "auto", "DirectDraw of Win32 programs: HX (2D) or wine9x (Direct3D)", ""),
     opt("--glsl", Flag, Tab::Video, Restart, "on", "OpenGL of Win32 programs: offer GLSL (--no-glsl: ARB programs)", "").off("--no-glsl"),

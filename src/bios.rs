@@ -230,7 +230,7 @@ fn vbe_mode(mode: u16, truecolor32: bool, no32: bool) -> Option<VbeMode> {
 }
 
 /// Bloc d'information d'un mode (INT 10h AX=4F01h), 256 octets.
-fn write_mode_info(mem: &GuestMem, at: usize, m: &VbeMode, lfb: bool, vbe3: bool) {
+fn write_mode_info(mem: &GuestMem, at: usize, m: &VbeMode, lfb: bool, vbe3: bool, vram: usize) {
     let pitch = m.width * m.bytes();
     mem.fill(at, 256, 0);
     // Supporté, informations étendues, couleur, graphique, sans télétype, LFB.
@@ -245,7 +245,7 @@ fn write_mode_info(mem: &GuestMem, at: usize, m: &VbeMode, lfb: bool, vbe3: bool
     mem.write_u16(at + 0x14, m.height as u16);
     mem.write(at + 0x16, &[8, 16, 1, m.bpp as u8, 1]);
     mem.write_u8(at + 0x1B, if m.bpp == 8 { 4 } else { 6 }); // compact / couleurs directes
-    let pages = (crate::vga::FB_SIZE / (pitch * m.height)).saturating_sub(1).min(255);
+    let pages = (vram / (pitch * m.height)).saturating_sub(1).min(255);
     mem.write_u8(at + 0x1D, pages as u8);
     mem.write_u8(at + 0x1E, 1);
     // Masques (taille, position) rouge, vert, bleu, réservé.
@@ -343,6 +343,8 @@ pub struct Bios {
     pub vbe2: bool,
     /// VBE 3.0 annoncé (`--vbe3`) ; champs VBE 3.0 du bloc d'information des modes remplis.
     pub vbe3: bool,
+    /// Mémoire vidéo annoncée, en octets (`--vram`) : total de 4F00h, pages des modes, limites de 4F06h.
+    pub vram: usize,
     /// Modes 24 bits de VBE 1.2 en 32 bits (`--truecolor 32`).
     pub truecolor32: bool,
     /// Aucun mode 32 bits (`--truecolor 24-only`).
@@ -364,7 +366,7 @@ pub struct Bios {
 impl Bios {
     pub fn new(extended_kb: usize, vga: std::rc::Rc<std::cell::RefCell<crate::vga::Vga>>) -> Self {
         GFX_VGA.with(|g| *g.borrow_mut() = Some(vga.clone()));
-        Self { extended_kb, e0: false, warned_modes: BTreeSet::new(), mouse: crate::mouse::Mouse::new(), vbe2: true, vbe3: false, truecolor32: false, no_vbe32: false, vga, disks: Default::default(), host_memory: true, delay_until: None, vbl_until: None, clock: None }
+        Self { extended_kb, e0: false, warned_modes: BTreeSet::new(), mouse: crate::mouse::Mouse::new(), vbe2: true, vbe3: false, vram: crate::vga::FB_SIZE, truecolor32: false, no_vbe32: false, vga, disks: Default::default(), host_memory: true, delay_until: None, vbl_until: None, clock: None }
     }
 
     /// ROM, IVT, BDA, écran texte effacé.
@@ -853,7 +855,7 @@ impl Bios {
                 // Capacités : bit 0, DAC commutable en 8 bits (4F08h).
                 mem.write_u32(es_di + 10, u32::from(self.vbe2));
                 mem.write_u32(es_di + 14, rom(VBE_MODES));
-                mem.write_u16(es_di + 18, (crate::vga::FB_SIZE >> 16) as u16);
+                mem.write_u16(es_di + 18, (self.vram >> 16) as u16);
                 if vbe2 {
                     mem.write_u16(es_di + 20, 0x0001);
                     mem.write_u32(es_di + 22, rom(VBE_VENDOR));
@@ -864,7 +866,7 @@ impl Bios {
             }
             0x01 => match vbe_mode(vbe_number(cpu.w(CX)), self.truecolor32, self.no_vbe32) {
                 Some(m) => {
-                    write_mode_info(mem, es_di, &m, self.vbe2, self.vbe3);
+                    write_mode_info(mem, es_di, &m, self.vbe2, self.vbe3, self.vram);
                     true
                 }
                 None => false,
@@ -935,10 +937,10 @@ impl Bios {
                             2 => v.pitch = usize::from(cpu.w(CX)),
                             _ => {}
                         }
-                        let pitch = if cpu.lo(BX) == 3 { (crate::vga::FB_SIZE / v.height).min(0x7FFF) } else { v.pitch };
+                        let pitch = if cpu.lo(BX) == 3 { (self.vram / v.height).min(0x7FFF) } else { v.pitch };
                         cpu.set_w(BX, pitch as u16);
                         cpu.set_w(CX, (pitch / bytes) as u16);
-                        cpu.set_w(DX, (crate::vga::FB_SIZE / pitch.max(1)).min(0xFFFF) as u16);
+                        cpu.set_w(DX, (self.vram / pitch.max(1)).min(0xFFFF) as u16);
                         true
                     }
                     None => false,
@@ -1675,6 +1677,16 @@ mod truecolor_tests {
 #[cfg(test)]
 mod rom_tests {
     use super::*;
+
+    #[test]
+    fn image_pages_follow_the_announced_video_memory() {
+        let mem = GuestMem::new(0x10_0000).unwrap();
+        let m = vbe_mode(0x129, false, false).unwrap();
+        for (vram, pages) in [(4 << 20, 12), (crate::vga::FB_SIZE, 53)] {
+            write_mode_info(&mem, 0x1000, &m, true, false, vram);
+            assert_eq!(mem.read_u8(0x101D), pages);
+        }
+    }
 
     #[test]
     fn classic_8x8_font_in_rom() {
