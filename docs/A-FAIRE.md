@@ -57,8 +57,11 @@ d'avant le tri du 2026-12-29, figée), dans `SUIVI-RECHERCHE-DEMOS.md` et dans `
 - Fichiers inutilisables : `yawn` (Rush Hours 98, absent de scene.org), `silje` (Romantica 98, archive abîmée à la source).
 - NSSI (outil, abandonné) : MSR inconnus à lire à 0.
 
-### DOS/32A intégré contre vrai DOS4GW.EXE (à traiter juste avant la section 3, Windows)
-- Avec DOS/32A, `initrg42` affiche du bruit à la place du fond et saute son menu de son ; `spussy`, `dimen`, `fuctory` vident les registres ; `hazh` : « Undefined error ». Avec `DOS4GW.EXE` à côté, tout passe : chercher la divergence (cas témoin `initrg42`, Rage 98). Vérifier ensuite la collection 1995-1997 pour des rendus faux passés inaperçus.
+### DOS/32A intégré (remplaçant de DOS4GW.EXE)
+- Étudié le 2026-12-30 : `initrg42` (bruit, menu de son absent, 610 Ko lus sur 4,7 Mo), `fuctory` et `dimen` (faute de protection) échouent pareillement dans DOSBox avec DOS/32A : incompatibilité de l'extendeur, pas un bogue Bare86 (`spussy`, `hazh` : même groupe, non comparés). Remède : un vrai `DOS4GW.EXE` à côté.
+- À voir (lu dans `vfs.rs`, non essayé) : le `DOS4GW.EXE` virtuel du répertoire courant doit masquer un vrai placé dans le `PATH` pour les amorces qui le cherchent elles-mêmes.
+- Fork exploré (`~/Dev/dos32a`, `port/build.sh`) : les sources 9.12 se reconstruisent avec JWasm ; étape suivante : la cause de la faute de `fuctory`.
+- Collection 1995-1997 : recapturer avec un vrai `DOS4GW.EXE` les démos qui ont eu DOS/32A, et comparer (rendus faux passés inaperçus).
 
 ## 2. Émulation : vitesse, performance, fiabilité
 
