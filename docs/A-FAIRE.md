@@ -35,7 +35,7 @@ d'avant le tri du 2026-12-29, figée), dans `SUIVI-RECHERCHE-DEMOS.md` et dans `
 - Archives incomplètes, rien à faire chez nous : `boar_bij` (`PICS\cover2.pcx`), `tpolm2r1` (`data\donot.tga`).
 - `shotgun` : se fige (attente du retour vertical dans l'IRQ du minuteur, retardée par le bridage).
 - Plantages après les crédits : `qdfocfin`, `phakedx`, `feelgood`, `fields`.
-- `m18` (PMODE/W, saut en 7300005A), `wij` (INT 06h), `togu` (SIGSEGV DJGPP, eax=19500101).
+- `m18` (PMODE/W, saut en 7300005A), `togu` (SIGSEGV DJGPP, eax=19500101).
 - Vidage de registres au lancement : `spussy`, `dimen`, `fuctory`, `b98dem13`.
 - `radiohuu` (version Assembly 2000) : triple faute vers 75 s.
 - Second Reality : triple faute rare, à revérifier.
@@ -49,8 +49,8 @@ d'avant le tri du 2026-12-29, figée), dans `SUIVI-RECHERCHE-DEMOS.md` et dans `
 
 ### Autres démos sans résultat (cause non cherchée)
 - `bliss` : émule une disquette A: par l'INT 13h, que le DOS intégré ne lit pas.
-- `b98dem5` (figée), `vcowboy` (bloque au chargement), `noe_over`, `initrg42`, `fi_int13`, `rg42triv`, `inq-refl`, `jinsung`, `romferd` (même écran de réglage que `mplus`, non comparés).
-- Noir ou image fixe : `humanlife`, `parazite`, `ost_bs`, `rts`, `inmate`, `manual`, `bullshit`, `hyp-dm10`.
+- `b98dem5` (figée), `vcowboy` (bloque au chargement), `initrg42`, `fi_int13`, `jinsung`, `romferd` (même écran de réglage que `mplus`, non comparés).
+- Noir ou image fixe : `humanlife`, `parazite`, `ost_bs`, `rts`, `manual`, `bullshit`, `hyp-dm10`.
 - Fichier introuvable dans leur propre archive : `k_strato`, `urknall`.
 - Isolées des anciens balayages : `HJB_NEON`, `ATMOZ2`, `SYS4KX`, `RESNOW`, `MINDCTRL`, `SNS_7GFN`, `HYPNO2`, `WIPE_N64`, `ARKHAM`, `CTSLRW95`, `MADCOW`, `warpglid`.
 - NSSI (outil, abandonné) : MSR inconnus à lire à 0.
