@@ -736,6 +736,12 @@ fn main() -> ExitCode {
             tail.extend_from_slice(a.as_bytes());
         }
     }
+    // DOS ignore la casse : « ibmcompo.exe » désigne IBMCOMPO.EXE (chemin de l'hôte, sensible à la casse sous Linux).
+    if let Some(p) = &program
+        && let Some(found) = path_ignoring_case(std::path::Path::new(p))
+    {
+        program = Some(found.to_string_lossy().into_owned());
+    }
     // Commande du profil (extendeur, fichier de commandes, paramètres), quand le programme est lancé sans argument.
     if let Some((false, p)) = &profile
         && let Some(run) = &p.run
@@ -1029,6 +1035,26 @@ fn launch(o: &RunOptions, host: Host) -> Result<u8, String> {
     Ok(code?)
 }
 
+/// Fichier désigné par `path` à la casse près, quand le chemin exact n'existe pas.
+fn path_ignoring_case(path: &std::path::Path) -> Option<std::path::PathBuf> {
+    if path.exists() {
+        return None;
+    }
+    let mut found = std::path::PathBuf::new();
+    for part in path.components() {
+        let exact = found.join(part);
+        found = if exact.exists() {
+            exact
+        } else {
+            let name = part.as_os_str().to_str()?;
+            let dir = if found.as_os_str().is_empty() { std::path::Path::new(".") } else { &found };
+            let entry = std::fs::read_dir(dir).ok()?.flatten().find(|e| e.file_name().to_string_lossy().eq_ignore_ascii_case(name))?;
+            found.join(entry.file_name())
+        };
+    }
+    Some(found)
+}
+
 /// Exécutable DJGPP : en-tête MZ et stub « go32stub » dans les premiers kilo-octets.
 /// CWSDPMI.EXE dans le dossier du programme, où le stub DJGPP le cherche en premier.
 fn has_cwsdpmi(path: &std::path::Path) -> bool {
@@ -1068,6 +1094,17 @@ mod usage_tests {
         let mut known = crate::profiles::VALUE_OPTIONS.to_vec();
         known.sort_unstable();
         assert_eq!(from_usage, known);
+    }
+
+    #[test]
+    fn program_path_is_matched_ignoring_case() {
+        let dir = std::env::temp_dir().join(format!("bare86-case-{}", std::process::id()));
+        std::fs::create_dir_all(dir.join("Sub")).unwrap();
+        std::fs::write(dir.join("Sub/DEMO.EXE"), b"").unwrap();
+        assert_eq!(super::path_ignoring_case(&dir.join("sub/demo.exe")), Some(dir.join("Sub/DEMO.EXE")));
+        assert_eq!(super::path_ignoring_case(&dir.join("Sub/DEMO.EXE")), None);
+        assert_eq!(super::path_ignoring_case(&dir.join("sub/other.exe")), None);
+        std::fs::remove_dir_all(dir).unwrap();
     }
 }
 

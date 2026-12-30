@@ -27,7 +27,9 @@ d'avant le tri du 2026-12-29, figée), dans `SUIVI-RECHERCHE-DEMOS.md` et dans `
 - `lonely` (Hype 98) : capturée avec `--dpmi` ; sans lui, bruit sans fin avec la GUS alors que DOSBox réussit. Cause approchée dans le suivi (IF=0 après VBE 4F00h) ; reste à savoir ce qui rétablit IF sous DOSBox.
 - `bigmista` (1996) : GUS, faute de page après le logo (marche jusqu'au logo avec la Sound Blaster, puis reste figée) ; DOSBox quitte aussi (« attempt to free not allocated block ») (2026-12-30).
 - `a_innu` (1996) : noire après « partying », comme sous DOSBox (2026-12-30).
-- Pas encore examinées : `elf_why` (réclame « Demo-Vt »), `dny-lame` (AWE32 non détectée), `legwarpd` (chargeur RTM), `voodka` (instruction invalide).
+- `voodka` (1996) : instruction invalide après le chargement (noire avec `--dpmi`) ; ne démarre pas non plus sous DOSBox (2026-12-30).
+- `elf_why` (1996) : des carrés de bruit jaune, coupés en deux, vers la 46e seconde (début du générique) ; à comparer à DOSBox.
+- Test `bios_and_dos_completion_services` instable : un échec isolé sur trois ou quatre passages, avec ou sans changement (2026-12-30).
 - `demonic` (Assembly 98, Glide par `glide2x.dll` sous HX) : import `GDI32.GetRasterizerCaps` absent.
 - Archives incomplètes, rien à faire chez nous : `boar_bij` (`PICS\cover2.pcx`), `tpolm2r1` (`data\donot.tga`).
 - `shotgun` : se fige (attente du retour vertical dans l'IRQ du minuteur, retardée par le bridage).
