@@ -475,10 +475,12 @@ impl Dos {
             .unwrap_or_default()
     }
 
-    /// DOS/32A à lancer à la place d'un programme lié à l'amorce de DOS/4G
-    /// quand aucun vrai `DOS4GW.EXE` n'est dans son répertoire ni le PATH
-    /// (voir `dos4g`). `None` : programme d'un autre type, extendeur présent,
-    /// ou DOS/32A indisponible (l'amorce s'exécute alors telle quelle).
+    /// Extendeur à lancer à la place d'un programme lié à l'amorce de DOS/4G
+    /// (voir `dos4g`) : le vrai `DOS4GW.EXE` de son répertoire ou du PATH,
+    /// sinon DOS/32A. Le lancer ici évite que l'amorce, qui le cherche d'abord
+    /// dans le répertoire courant, n'y trouve le DOS/32A servi sous ce nom.
+    /// `None` : programme d'un autre type, ou DOS/32A indisponible (l'amorce
+    /// s'exécute alors telle quelle).
     fn dos32a_loader(&self, mem: &GuestMem, image: &[u8], path: &[u8], tail: &[u8], parent_env: u16) -> Option<win32::Loader> {
         if !dos4g::needs_extender(image) {
             return None;
@@ -488,21 +490,24 @@ impl Dos {
         let path_var = self.env_path(mem, parent_env);
         let real = |d: &[u8]| {
             let d = d.strip_suffix(b"\\").unwrap_or(d);
-            matches!(self.drives.resolve(&[d, b"\\DOS4GW.EXE"].concat()),
-                Ok(Target::Path { host, exists: true, .. }) if vfs::is_file(&host) && !vfs::is_builtin(&host))
+            let p = [d, b"\\DOS4GW.EXE"].concat();
+            match self.drives.resolve(&p) {
+                Ok(Target::Path { host, exists: true, .. }) if vfs::is_file(&host) && !vfs::is_builtin(&host) => self.read_program(&p).ok(),
+                _ => None,
+            }
         };
         let others = path_var.split(|&c| c == b';').map(<[u8]>::trim_ascii).filter(|d| !d.is_empty());
-        if real(dir) || others.into_iter().any(real) {
-            return None;
-        }
-        let data = crate::runtime::dos32a()?;
+        let (data, extender) = match real(dir).or_else(|| others.into_iter().find_map(real)) {
+            Some(found) => found,
+            None => (crate::runtime::dos32a()?.to_vec(), [dir, b"\\DOS4GW.EXE"].concat()),
+        };
         let args = tail.trim_ascii_start();
         let mut line = [&b" "[..], path].concat();
         if !args.is_empty() {
             line.push(b' ');
             line.extend_from_slice(args);
         }
-        Some(win32::Loader { image: data.to_vec(), path: [dir, b"\\DOS4GW.EXE"].concat(), tail: line, dir: Vec::new() })
+        Some(win32::Loader { image: data, path: extender, tail: line, dir: Vec::new() })
     }
 
     /// Fichier d'un programme : contenu et chemin DOS canonique.

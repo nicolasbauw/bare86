@@ -58,7 +58,6 @@ d'avant le tri du 2026-12-29, figée), dans `SUIVI-RECHERCHE-DEMOS.md` et dans `
 
 ### DOS/32A intégré (remplaçant de DOS4GW.EXE)
 - Étudié le 2026-12-30 : `initrg42` (bruit, menu de son absent, 610 Ko lus sur 4,7 Mo), `fuctory` et `dimen` (faute de protection) échouent pareillement dans DOSBox avec DOS/32A : incompatibilité de l'extendeur, pas un bogue Bare86 (`spussy`, `hazh` : même groupe, non comparés). Remède : un vrai `DOS4GW.EXE` à côté.
-- À voir (lu dans `vfs.rs`, non essayé) : le `DOS4GW.EXE` virtuel du répertoire courant doit masquer un vrai placé dans le `PATH` pour les amorces qui le cherchent elles-mêmes.
 - Fork exploré puis écarté (2026-12-30, `~/Dev/dos32a`, `port/build.sh` : se reconstruit avec JWasm) : `fuctory`, `dimen`, `spussy` exigent le chargeur de DLL de DOS/4G (paquet `LINEXE_LOADER`, cherché par la liste des modules à `gs:[42h]`), que DOS/32A n'a pas ; `hazh` (MIDAS « Undefined error ») et `initrg42` : causes non cherchées.
 - Collection 1995-1997 : recapturer avec un vrai `DOS4GW.EXE` les démos qui ont eu DOS/32A, et comparer (rendus faux passés inaperçus).
 
