@@ -72,6 +72,7 @@ d'avant le tri du 2026-12-29, figée), dans `SUIVI-RECHERCHE-DEMOS.md` et dans `
 À retrier en rejouant les démos : plusieurs points ci-dessous datent de versions anciennes de HX.
 
 ### Direct3D, DirectDraw, OpenGL
+- `cosmic` (Evoke 98, Direct3D 5) : géométrie dessinée sans textures (aplats gris) ; aucune `glTexImage2D` n'atteint OpenGL (`BARE86_GLTRACE=1`, `--ddraw wine`). Piste : textures D3D5 par handle dans wine9x.
 - `addlib2` : SIGSEGV dans Mesa (ne pas forcer `GALLIUM_THREAD=0`).
 - `neveragain` trop rapide ; `flush` (exception vers 86 s) ; `rzr-fn2` (triple faute intermittente).
 - Boîtes d'erreur ou écran noir : `engine_goes_bananas`, `kapital`, `superstar`, `604` (D3DRM, erreur 87), `shapes`, `warpglid`, Venom 3dfx.
