@@ -1617,3 +1617,14 @@ Signalé par l'utilisateur sur `scan-cd51` : à côté de `shots/ÉLÉMENT/`, de
 - La première Entrée fait passer la barre de titre au vert (demande de confirmation qui expire) ; la seconde, sans attendre, lance. `--keys '{until:Indoor}{wait:1500}{enter}{wait:300}{enter}'`.
 - `mplus` et `jinsung` (1998) récupérées avec le vrai DOS4GW.EXE et recapturées. `romferd` passe l'écran puis s'arrête après les informations VBE (exécution en mémoire vide), au même endroit que sous DOSBox.
 
+## Archives abîmées à la source (2026-12-30)
+- `7z t` sur les 1305 archives de la collection : 13 en erreur, toutes identiques à la copie de scene.org.
+- Demozoo donne une seconde copie saine pour `bliss` (`ds_bliss.zip`), `k_strato` (miroir hornet) et `manual` (`rpl_mnl.zip`, dossier du groupe) : copies remplacées, `k_strato` et `manual` recapturées.
+- À faire avant d'instruire un plantage : `7z t` sur l'archive.
+
+## « Lonely » (Hype 98), PMODE/W et IMS (2026-12-30)
+- Symptôme : bruit sans fin avec la GUS ; correct avec la Sound Blaster, avec `--dpmi`, et sous DOSBox (GUS seule, sans EMS).
+- Durée de la séquence = (horloge IMS − départ) / 655. IMS part avec un accumulateur à −période et attend la première IRQ 0 ; le départ est lu avant, « négatif » d'une heure.
+- IF=0 à ce moment : la démo simule INT 10h AX=4F00h par PMODE/W (int 31h 0300h) puis restaure par `popf` les drapeaux rendus, où IF est coupé (3246h → 3046h). DOSBox rend aussi IF=0 à un INT 10h ainsi empilé : ce qui rétablit IF chez lui n'est pas trouvé. L'INT 16h direct du menu ne change pas IF (réflexion PMODE/W).
+- Essayé sans effet sur cette démo : IRQ 0 au front montant d'OUT0 à l'écriture d'un mot de commande (règle de la puce, présente dans DOSBox `timer.cpp`).
+
