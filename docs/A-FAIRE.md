@@ -11,7 +11,7 @@ d'avant le tri du 2026-12-29, figée), dans `SUIVI-RECHERCHE-DEMOS.md` et dans `
 ## 1. DOS : à traiter, par cause supposée (liens non prouvés)
 
 ### Lanceurs et extendeurs
-- « syntax is DOS4GW » avec un empaqueteur à crochet INT 21h : `hectic`, `mbrobot`, `3s-hocus`, `gazh`, `xzn`, `infy2rel`. (2026-12-30 : même message avec DOS4GW 1.92, 1.95 et 1.97 et en lancement direct impossible, programmes compressés ; laissé.)
+- « syntax is DOS4GW » avec un empaqueteur à crochet INT 21h : `hectic`, `mbrobot`, `3s-hocus`, `gazh`, `xzn`, `infy2rel`, `b98dem13` (ailleurs : protection générale sous DOS/32A, pile d'interruption 08h saturée avec DOS4GW.EXE). (2026-12-30 : même message avec DOS4GW 1.92, 1.95 et 1.97 et en lancement direct impossible, programmes compressés ; laissé.)
 - `qubla` : musique non chargée avec DOS/32A (le vrai DOS4GW passe) ; DOSBox s'arrête avant de pouvoir comparer.
 - `denanoc` (exige MMX), laissée le 2026-12-30 : le lecteur S3M de MIDAS appelle le pilote de son par un pointeur invalide (`call far [gs:si+5Eh]`, segment 4 en 13F4h ; sélecteur 0734h en SB16, 0634h en GUS ; « Runtime error 216 » en SB Pro). Cause du pointeur non cherchée ; sous DOSBox (MMX), blocage en mode texte.
 - « Runtime error 200 » en mode protégé (`firsttry` ; attendre un autre cas).
@@ -35,7 +35,6 @@ d'avant le tri du 2026-12-29, figée), dans `SUIVI-RECHERCHE-DEMOS.md` et dans `
 - `shotgun` : se fige (attente du retour vertical dans l'IRQ du minuteur, retardée par le bridage).
 - Plantages après les crédits : `qdfocfin`, `phakedx`, `feelgood`, `fields`.
 - `togu` : SIGSEGV DJGPP (eax=19500101) après l'écran de son, au même endroit sous DOSBox (2026-12-30). `m18` retirée : `M18.EXE` est abîmé dans l'archive de scene.org.
-- Vidage de registres au lancement : `b98dem13`.
 - `radiohuu` (version Assembly 2000) : triple faute vers 75 s.
 - Second Reality : triple faute rare, à revérifier.
 
@@ -50,7 +49,7 @@ d'avant le tri du 2026-12-29, figée), dans `SUIVI-RECHERCHE-DEMOS.md` et dans `
 - `shm2` : la partie en fichier batch se déroule, mais l'intro qui la précède annonce « sound initialization ... failed! » (cause non cherchée).
 - `bliss` : émule une disquette A: par l'INT 13h, que le DOS intégré ne lit pas.
 - `b98dem5` (figée), `vcowboy` (bloque au chargement), `romferd` (s'arrête après « Getting VBE information...ok! », comme sous DOSBox ; 2026-12-30).
-- Noir ou image fixe : `parazite`, `rts`, `hyp-dm10`. `humanlife` : même « syntax is DOS4GW » sous DOSBox que les autres exécutables compressés.
+- `humanlife` : même « syntax is DOS4GW » sous DOSBox que les autres exécutables compressés.
 - Fichier introuvable dans leur propre archive : `urknall`.
 - Isolées des anciens balayages : `HJB_NEON`, `ATMOZ2`, `SYS4KX`, `RESNOW`, `MINDCTRL`, `SNS_7GFN`, `HYPNO2`, `WIPE_N64`, `ARKHAM`, `CTSLRW95`, `MADCOW`, `warpglid`.
 - `noc_goat` (The Gathering 98) : échoue aussi sous DOSBox.
