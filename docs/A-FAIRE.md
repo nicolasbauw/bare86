@@ -11,9 +11,8 @@ d'avant le tri du 2026-12-29, figée), dans `SUIVI-RECHERCHE-DEMOS.md` et dans `
 ## 1. DOS : à traiter, par cause supposée (liens non prouvés)
 
 ### Lanceurs et extendeurs
-- Lanceur Watcom (wstub) + `DOS4GW.EXE` dans le répertoire courant : nom du programme perdu (`astro`, `noc_goat`, `tls_ii`, `ste-fist`). Sans doute un défaut du lanceur (tampon de 144 octets sur 98) : **à confirmer avec DOSBox, écran déverrouillé**.
 - « syntax is DOS4GW » avec un empaqueteur à crochet INT 21h : `hectic`, `mbrobot`, `3s-hocus`, `gazh`, `xzn`, `infy2rel`.
-- DOS/32A intégré : MIDAS ne charge pas la musique (`twelve`, `qubla`) ou image PCX refusée (`mplus`, `jinsung`) ; le vrai DOS4GW passe. `mplus` : les octets lus dans l'exécutable sont bons, l'écart est après la lecture, dans le programme ou DOS/32A.
+- `qubla` : musique non chargée avec DOS/32A (le vrai DOS4GW passe) ; DOSBox s'arrête avant de pouvoir comparer.
 - `ste-fist` sous DOS/32A : « extended memory blocks have been corrupted ».
 - WexT386 en mode XMS : les IRQ s'arrêtent (`barbagub`, `goatzill` ; contournement `--dpmi`).
 - `denanoc` : RTM Borland, exception 000D (sélecteur 0634h).
@@ -21,7 +20,6 @@ d'avant le tri du 2026-12-29, figée), dans `SUIVI-RECHERCHE-DEMOS.md` et dans `
 - `kmonofnl` : tas corrompu sous HDPMI, pas sous CWSDPMI (peut toucher d'autres `--dpmi`).
 
 ### Son (MIDAS, GUS, SB)
-- Écran de réglage IMS qui ne démarre pas sur Entrée : `mplus`, `jinsung`, `romferd`. Le clavier n'est pas en cause (flèches et Entrée sont lues) ; même avec « quiet ».
 - MIDAS en erreur au chargement : `aquapowa` (« Out of soundcard memory »), `hazh` (« Undefined error »), `tiny` (« hardware failure » sur GUS).
 - `summerencounter99/tequila_` : parties sautées (position MIDAS en retard sur le changement de mode).
 - `gravity99/uraz` : image figée sur GUS (`--no-gus` en attendant).
@@ -46,7 +44,7 @@ d'avant le tri du 2026-12-29, figée), dans `SUIVI-RECHERCHE-DEMOS.md` et dans `
 
 ### Autres démos sans résultat (cause non cherchée)
 - `bliss` : émule une disquette A: par l'INT 13h, que le DOS intégré ne lit pas.
-- `b98dem5` (figée), `vcowboy` (bloque au chargement), `noe_over`, `initrg42`, `fi_int13`, `rg42triv`, `inq-refl`.
+- `b98dem5` (figée), `vcowboy` (bloque au chargement), `noe_over`, `initrg42`, `fi_int13`, `rg42triv`, `inq-refl`, `jinsung`, `romferd` (même écran de réglage que `mplus`, non comparés).
 - Noir ou image fixe : `humanlife`, `parazite`, `ost_bs`, `rts`, `inmate`, `manual`, `bullshit`, `hyp-dm10`.
 - Fichier introuvable dans leur propre archive : `k_strato`, `urknall`.
 - Isolées des anciens balayages : `HJB_NEON`, `ATMOZ2`, `SYS4KX`, `RESNOW`, `MINDCTRL`, `SNS_7GFN`, `HYPNO2`, `WIPE_N64`, `ARKHAM`, `CTSLRW95`, `MADCOW`, `warpglid`.
