@@ -29,6 +29,10 @@ d'avant le tri du 2026-12-29, figée), dans `SUIVI-RECHERCHE-DEMOS.md` et dans `
 ### Gels et plantages
 - `anataus2` : se fige au fondu après le tore (DOSBox continue). Ni le son ni la vitesse : des boucles de tracé aux coordonnées aberrantes (`01AD:1EDE`, code déroulé en `25AC`) ou l'attente du top (`01AD:39B9`) ; l'endroit varie d'un réglage à l'autre.
 - `ddg_meep` : se fige, à un endroit qui varie (déformation, trompette, vert), avec ou sans GUS, bridée ou non ; un essai sur une dizaine est allé au générique. DOSBox va jusqu'à l'œil puis reste immobile. Cause non trouvée.
+- `lonely` (Hype 98) : bruit à l'écran après le menu, à comparer avec DOSBox.
+- `scarface_lobotown` : réclame le mode VESA 1B9h (numéro UniVBE, non identifié), refusé par Bare86.
+- `demonic` (Assembly 98, Glide par `glide2x.dll` sous HX) : import `GDI32.GetRasterizerCaps` absent.
+- Archives incomplètes, rien à faire chez nous : `boar_bij` (`PICS\cover2.pcx`), `tpolm2r1` (`data\donot.tga`).
 - `shotgun` : se fige (attente du retour vertical dans l'IRQ du minuteur, retardée par le bridage).
 - Plantages après les crédits : `qdfocfin`, `phakedx`, `feelgood`, `fields`.
 - `m18` (PMODE/W, saut en 7300005A), `wij` (INT 06h), `togu` (SIGSEGV DJGPP, eax=19500101).
