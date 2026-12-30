@@ -14,7 +14,6 @@ d'avant le tri du 2026-12-29, figée), dans `SUIVI-RECHERCHE-DEMOS.md` et dans `
 - « syntax is DOS4GW » avec un empaqueteur à crochet INT 21h : `hectic`, `mbrobot`, `3s-hocus`, `gazh`, `xzn`, `infy2rel`.
 - `qubla` : musique non chargée avec DOS/32A (le vrai DOS4GW passe) ; DOSBox s'arrête avant de pouvoir comparer.
 - `ste-fist` sous DOS/32A : « extended memory blocks have been corrupted ».
-- WexT386 en mode XMS : les IRQ s'arrêtent (`barbagub`, `goatzill` ; contournement `--dpmi`).
 - `denanoc` : RTM Borland, exception 000D (sélecteur 0634h).
 - « Runtime error 200 » en mode protégé (`firsttry` ; attendre un autre cas).
 - `kmonofnl` : tas corrompu sous HDPMI, pas sous CWSDPMI (peut toucher d'autres `--dpmi`).
