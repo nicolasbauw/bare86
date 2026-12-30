@@ -20,7 +20,7 @@ d'avant le tri du 2026-12-29, figée), dans `SUIVI-RECHERCHE-DEMOS.md` et dans `
 - `kmonofnl` : tas corrompu sous HDPMI, pas sous CWSDPMI (peut toucher d'autres `--dpmi`).
 
 ### Son (MIDAS, GUS, SB)
-- MIDAS en erreur au chargement : `aquapowa` (« Out of soundcard memory »), `hazh` (« Undefined error »), `tiny` (« hardware failure » sur GUS).
+- MIDAS en erreur au chargement : `aquapowa` (« Out of soundcard memory »), `tiny` (« hardware failure » sur GUS ; passe en Sound Blaster).
 - `summerencounter99/tequila_` : parties sautées (position MIDAS en retard sur le changement de mode).
 - `gravity99/uraz` : image figée sur GUS (`--no-gus` en attendant).
 - `jest` en Sound Blaster : hauteur à -69 cents (mesure du débit par la démo).
@@ -36,7 +36,7 @@ d'avant le tri du 2026-12-29, figée), dans `SUIVI-RECHERCHE-DEMOS.md` et dans `
 - `shotgun` : se fige (attente du retour vertical dans l'IRQ du minuteur, retardée par le bridage).
 - Plantages après les crédits : `qdfocfin`, `phakedx`, `feelgood`, `fields`.
 - `m18` (PMODE/W, saut en 7300005A), `togu` (SIGSEGV DJGPP, eax=19500101).
-- Vidage de registres au lancement : `spussy`, `dimen`, `fuctory`, `b98dem13`.
+- Vidage de registres au lancement : `b98dem13`.
 - `radiohuu` (version Assembly 2000) : triple faute vers 75 s.
 - Second Reality : triple faute rare, à revérifier.
 
@@ -49,11 +49,16 @@ d'avant le tri du 2026-12-29, figée), dans `SUIVI-RECHERCHE-DEMOS.md` et dans `
 
 ### Autres démos sans résultat (cause non cherchée)
 - `bliss` : émule une disquette A: par l'INT 13h, que le DOS intégré ne lit pas.
-- `b98dem5` (figée), `vcowboy` (bloque au chargement), `initrg42`, `fi_int13`, `jinsung`, `romferd` (même écran de réglage que `mplus`, non comparés).
+- `b98dem5` (figée), `vcowboy` (bloque au chargement), `jinsung`, `romferd` (même écran de réglage que `mplus`, non comparés).
 - Noir ou image fixe : `humanlife`, `parazite`, `ost_bs`, `rts`, `manual`, `bullshit`, `hyp-dm10`.
 - Fichier introuvable dans leur propre archive : `k_strato`, `urknall`.
 - Isolées des anciens balayages : `HJB_NEON`, `ATMOZ2`, `SYS4KX`, `RESNOW`, `MINDCTRL`, `SNS_7GFN`, `HYPNO2`, `WIPE_N64`, `ARKHAM`, `CTSLRW95`, `MADCOW`, `warpglid`.
+- `noc_goat` (The Gathering 98) : échoue aussi sous DOSBox.
+- Fichiers inutilisables : `yawn` (Rush Hours 98, absent de scene.org), `silje` (Romantica 98, archive abîmée à la source).
 - NSSI (outil, abandonné) : MSR inconnus à lire à 0.
+
+### DOS/32A intégré contre vrai DOS4GW.EXE (à traiter juste avant la section 3, Windows)
+- Avec DOS/32A, `initrg42` affiche du bruit à la place du fond et saute son menu de son ; `spussy`, `dimen`, `fuctory` vident les registres ; `hazh` : « Undefined error ». Avec `DOS4GW.EXE` à côté, tout passe : chercher la divergence (cas témoin `initrg42`, Rage 98). Vérifier ensuite la collection 1995-1997 pour des rendus faux passés inaperçus.
 
 ## 2. Émulation : vitesse, performance, fiabilité
 
