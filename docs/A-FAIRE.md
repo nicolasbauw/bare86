@@ -28,7 +28,7 @@ d'avant le tri du 2026-12-29, figée), dans `SUIVI-RECHERCHE-DEMOS.md` et dans `
 
 ### Gels et plantages
 - `anataus2` : se fige au fondu après le tore (DOSBox continue). Ni le son ni la vitesse : des boucles de tracé aux coordonnées aberrantes (`01AD:1EDE`, code déroulé en `25AC`) ou l'attente du top (`01AD:39B9`) ; l'endroit varie d'un réglage à l'autre.
-- `ddg_meep` : se fige sur le paysage à la trompette (DOSBox continue jusqu'à l'œil) ; pas encore examiné.
+- `ddg_meep` : se fige, à un endroit qui varie (déformation, trompette, vert), avec ou sans GUS, bridée ou non ; un essai sur une dizaine est allé au générique. DOSBox va jusqu'à l'œil puis reste immobile. Cause non trouvée.
 - `shotgun` : se fige (attente du retour vertical dans l'IRQ du minuteur, retardée par le bridage).
 - Plantages après les crédits : `qdfocfin`, `phakedx`, `feelgood`, `fields`.
 - `m18` (PMODE/W, saut en 7300005A), `wij` (INT 06h), `togu` (SIGSEGV DJGPP, eax=19500101).
