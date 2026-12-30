@@ -130,7 +130,7 @@ const VBE_PM_LEN: u16 = 0x8A;
 /// jusqu'à 11Bh ; au-delà, numéros propres (VBE 2.0 : les programmes
 /// parcourent la liste et lisent les caractéristiques de chaque mode ; 215h, en dur dans une démo) : 32 bits
 /// (OpenGL logiciel et SDL sous HX), 512×384 (`sw_mode 2` de Quake 2 ; 24 bits : Mind Stammer), 320×240 et 320×200.
-const VBE_MODE_LIST: [(u16, usize, usize, usize); 55] = [
+const VBE_MODE_LIST: [(u16, usize, usize, usize); 56] = [
     // Ordre : les modes courants d'abord. Certains programmes ne lisent que les 24 premiers de la liste (« Past » ne voit sinon pas le 512×256).
     (0x100, 640, 400, 8),
     (0x101, 640, 480, 8),
@@ -191,6 +191,9 @@ const VBE_MODE_LIST: [(u16, usize, usize, usize); 55] = [
     // Numéro en dur au-delà de 1FFh, absent de la liste de 4F00h (`vbe_listed`) : Abort 99 « mc » (COUNTUP.EXE) demande
     // 215h sans lire la liste et dessine en 24 bits.
     (0x215, 320, 240, 24),
+    // Numéro d’UniVBE en dur, hors liste lui aussi : « Lobotown » (Scarface, Slach 98) pose 1B9h sans 4F01h et
+    // dessine en 32 bits.
+    (0x1B9, 320, 200, 32),
 ];
 
 /// Numéro de mode d'un appel 4F01h/4F02h : les 9 bits bas (VBE 1.2), sauf si le numéro sans les
@@ -200,10 +203,11 @@ fn vbe_number(mode: u16) -> u16 {
     if VBE_MODE_LIST.iter().any(|m| m.0 == full) { full } else { mode & 0x1FF }
 }
 
-/// Mode donné dans la liste de 4F00h : les numéros au-delà de 1FFh (215h) ne répondent qu'à 4F01h/4F02h, pour que la liste
-/// lue par les programmes (et par HX : `EnumDisplaySettings`, DirectDraw) reste la même.
+/// Mode donné dans la liste de 4F00h : les numéros en dur d'une seule démo (1B9h, et au-delà de 1FFh) ne répondent
+/// qu'à 4F01h/4F02h, pour que la liste lue par les programmes (et par HX : `EnumDisplaySettings`, DirectDraw) reste
+/// la même.
 fn vbe_listed(mode: u16) -> bool {
-    mode < 0x200
+    mode < 0x200 && mode != 0x1B9
 }
 
 /// Mode VBE de la liste.

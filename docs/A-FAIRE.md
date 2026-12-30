@@ -25,18 +25,17 @@ d'avant le tri du 2026-12-29, figée), dans `SUIVI-RECHERCHE-DEMOS.md` et dans `
 - `anataus2` : se fige au fondu après le tore (DOSBox continue). Ni le son ni la vitesse : des boucles de tracé aux coordonnées aberrantes (`01AD:1EDE`, code déroulé en `25AC`) ou l'attente du top (`01AD:39B9`) ; l'endroit varie d'un réglage à l'autre.
 - `ddg_meep` : se fige, à un endroit qui varie (déformation, trompette, vert), avec ou sans GUS, bridée ou non ; un essai sur une dizaine est allé au générique. DOSBox va jusqu'à l'œil puis reste immobile. Cause non trouvée.
 - `lonely` (Hype 98) : bruit à l'écran après le menu, à comparer avec DOSBox.
-- `scarface_lobotown` : réclame le mode VESA 1B9h (numéro UniVBE, non identifié), refusé par Bare86.
 - `demonic` (Assembly 98, Glide par `glide2x.dll` sous HX) : import `GDI32.GetRasterizerCaps` absent.
 - Archives incomplètes, rien à faire chez nous : `boar_bij` (`PICS\cover2.pcx`), `tpolm2r1` (`data\donot.tga`).
 - `shotgun` : se fige (attente du retour vertical dans l'IRQ du minuteur, retardée par le bridage).
 - Plantages après les crédits : `qdfocfin`, `phakedx`, `feelgood`, `fields`.
-- `m18` (PMODE/W, saut en 7300005A), `togu` (SIGSEGV DJGPP, eax=19500101).
+- `togu` : SIGSEGV DJGPP (eax=19500101) après l'écran de son, au même endroit sous DOSBox (2026-12-30). `m18` retirée : `M18.EXE` est abîmé dans l'archive de scene.org.
 - Vidage de registres au lancement : `b98dem13`.
 - `radiohuu` (version Assembly 2000) : triple faute vers 75 s.
 - Second Reality : triple faute rare, à revérifier.
 
 ### Vidéo
-- `neu_ali` : demande les modes VESA 147h et 1B8h, d'origine inconnue.
+- `neu_ali` : dessine dans la mémoire texte, comme sous DOSBox ; accepter les modes 147h et 1B8h ne change rien et aucun appel VESA n'est tracé (2026-12-30).
 - `mindphas` : écran blanc après l'œil.
 - `idx-magn` (DOS32 3.5β, faute 13), `mfx_uni` (noir).
 - `KMULTI` : logo noir une fois sur deux.
