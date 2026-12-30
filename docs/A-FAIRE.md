@@ -15,7 +15,6 @@ d'avant le tri du 2026-12-29, figée), dans `SUIVI-RECHERCHE-DEMOS.md` et dans `
 - `qubla` : musique non chargée avec DOS/32A (le vrai DOS4GW passe) ; DOSBox s'arrête avant de pouvoir comparer.
 - `denanoc` (exige MMX), laissée le 2026-12-30 : le lecteur S3M de MIDAS appelle le pilote de son par un pointeur invalide (`call far [gs:si+5Eh]`, segment 4 en 13F4h ; sélecteur 0734h en SB16, 0634h en GUS ; « Runtime error 216 » en SB Pro). Cause du pointeur non cherchée ; sous DOSBox (MMX), blocage en mode texte.
 - « Runtime error 200 » en mode protégé (`firsttry` ; attendre un autre cas).
-- `kmonofnl` : tas corrompu sous HDPMI, pas sous CWSDPMI (peut toucher d'autres `--dpmi`).
 
 ### Son (MIDAS, GUS, SB)
 - MIDAS en erreur au chargement : `aquapowa` (« Out of soundcard memory »), `tiny` (« hardware failure » sur GUS ; passe en Sound Blaster).
