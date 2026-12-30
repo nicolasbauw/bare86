@@ -17,7 +17,6 @@ d'avant le tri du 2026-12-29, figée), dans `SUIVI-RECHERCHE-DEMOS.md` et dans `
 - « Runtime error 200 » en mode protégé (`firsttry` ; attendre un autre cas).
 
 ### Son (MIDAS, GUS, SB)
-- MIDAS en erreur au chargement : `aquapowa` (« Out of soundcard memory »), `tiny` (« hardware failure » sur GUS ; passe en Sound Blaster).
 - `summerencounter99/tequila_` : parties sautées (position MIDAS en retard sur le changement de mode).
 - `gravity99/uraz` : image figée sur GUS (`--no-gus` en attendant).
 - `jest` en Sound Blaster : hauteur à -69 cents (mesure du débit par la démo).

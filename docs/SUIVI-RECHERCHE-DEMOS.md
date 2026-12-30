@@ -1604,3 +1604,8 @@ Signalé par l'utilisateur sur `scan-cd51` : à côté de `shots/ÉLÉMENT/`, de
 - Sans changement, entre autres : kml_strb, breeze, romeo (CD 57-58), korruptio et hei lopeta (triple faute),
   CLEANER, correctifs Fiasko (archives sans données), et une vingtaine d'éléments du CD 61 (scene.org, pas encore
   instruit : 104 éléments « à instruire » dans `cdscan`, comme le CD 76).
+
+## tiny (Volcanic 1998) sur GUS (2026-12-30)
+- En mixage matériel, la démo le dit elle-même : « for GUS, select software mixing (XM too big!) » (les 1 Mo de la carte ne suffisent pas).
+- En mixage logiciel : « Loading... » sans fin, le lecteur MIDAS 0.5 attend que le compteur DMA du canal 3 avance. DOSBox Staging reste au même endroit (75 s). Laissé ; la collection garde la capture en Sound Blaster 16.
+- Menus : « n » sans Entrée à la question de test du mode, sinon l'Entrée valide la première carte.
