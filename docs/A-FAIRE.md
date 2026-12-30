@@ -18,7 +18,6 @@ d'avant le tri du 2026-12-29, figée), dans `SUIVI-RECHERCHE-DEMOS.md` et dans `
 
 ### Son (MIDAS, GUS, SB)
 - `summerencounter99/tequila_` : parties sautées (position MIDAS en retard sur le changement de mode).
-- `gravity99/uraz` : image figée sur GUS (`--no-gus` en attendant).
 - `jest` en Sound Blaster : hauteur à -69 cents (mesure du débit par la démo).
 - `CLEANER` : bloqué sur le logo, le lanceur relance `fdream.com` en boucle.
 
@@ -44,6 +43,8 @@ d'avant le tri du 2026-12-29, figée), dans `SUIVI-RECHERCHE-DEMOS.md` et dans `
 - `phakedx` : long passage noir, non comparé.
 
 ### Autres démos sans résultat (cause non cherchée)
+- `mplus` : écran de réglage MIDAS qui ne se valide pas (comme `romferd` et `jinsung`).
+- `shm2` : la partie en fichier batch se déroule, mais l'intro qui la précède annonce « sound initialization ... failed! » (cause non cherchée).
 - `bliss` : émule une disquette A: par l'INT 13h, que le DOS intégré ne lit pas.
 - `b98dem5` (figée), `vcowboy` (bloque au chargement), `jinsung`, `romferd` (même écran de réglage que `mplus`, non comparés).
 - Noir ou image fixe : `humanlife`, `parazite`, `ost_bs`, `rts`, `manual`, `bullshit`, `hyp-dm10`.

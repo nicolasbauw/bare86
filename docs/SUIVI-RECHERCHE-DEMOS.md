@@ -1609,3 +1609,6 @@ Signalé par l'utilisateur sur `scan-cd51` : à côté de `shots/ÉLÉMENT/`, de
 - En mixage matériel, la démo le dit elle-même : « for GUS, select software mixing (XM too big!) » (les 1 Mo de la carte ne suffisent pas).
 - En mixage logiciel : « Loading... » sans fin, le lecteur MIDAS 0.5 attend que le compteur DMA du canal 3 avance. DOSBox Staging reste au même endroit (75 s). Laissé ; la collection garde la capture en Sound Blaster 16.
 - Menus : « n » sans Entrée à la question de test du mode, sinon l'Entrée valide la première carte.
+## uraz (Gravity 1999) n'était pas figée sur GUS (2026-12-30)
+- Le chargement est un long précalcul : première image vers 48 s à `--mips 200`, 21 s à 800, 12 s sans bridage, identique en GUS et en SB16. La démo se déroule ensuite en entier avec la GUS.
+- Le profil `--no-gus` du CD 51 n'est donc pas nécessaire.
