@@ -25,6 +25,9 @@ d'avant le tri du 2026-12-29, figée), dans `SUIVI-RECHERCHE-DEMOS.md` et dans `
 - `anataus2` : se fige au fondu après le tore (DOSBox continue). Ni le son ni la vitesse : des boucles de tracé aux coordonnées aberrantes (`01AD:1EDE`, code déroulé en `25AC`) ou l'attente du top (`01AD:39B9`) ; l'endroit varie d'un réglage à l'autre.
 - `ddg_meep` : se fige, à un endroit qui varie (déformation, trompette, vert), avec ou sans GUS, bridée ou non ; un essai sur une dizaine est allé au générique. DOSBox va jusqu'à l'œil puis reste immobile. Cause non trouvée.
 - `lonely` (Hype 98) : capturée avec `--dpmi` ; sans lui, bruit sans fin avec la GUS alors que DOSBox réussit. Cause approchée dans le suivi (IF=0 après VBE 4F00h) ; reste à savoir ce qui rétablit IF sous DOSBox.
+- `bigmista` (1996) : GUS, faute de page après le logo (marche jusqu'au logo avec la Sound Blaster, puis reste figée) ; DOSBox quitte aussi (« attempt to free not allocated block ») (2026-12-30).
+- `a_innu` (1996) : noire après « partying », comme sous DOSBox (2026-12-30).
+- Pas encore examinées : `elf_why` (réclame « Demo-Vt »), `dny-lame` (AWE32 non détectée), `legwarpd` (chargeur RTM), `voodka` (instruction invalide).
 - `demonic` (Assembly 98, Glide par `glide2x.dll` sous HX) : import `GDI32.GetRasterizerCaps` absent.
 - Archives incomplètes, rien à faire chez nous : `boar_bij` (`PICS\cover2.pcx`), `tpolm2r1` (`data\donot.tga`).
 - `shotgun` : se fige (attente du retour vertical dans l'IRQ du minuteur, retardée par le bridage).
@@ -49,7 +52,7 @@ d'avant le tri du 2026-12-29, figée), dans `SUIVI-RECHERCHE-DEMOS.md` et dans `
 - Fichier introuvable dans leur propre archive : `urknall`.
 - Isolées des anciens balayages : `HJB_NEON`, `ATMOZ2`, `SYS4KX`, `RESNOW`, `MINDCTRL`, `SNS_7GFN`, `HYPNO2`, `WIPE_N64`, `ARKHAM`, `CTSLRW95`, `MADCOW`, `warpglid`.
 - `noc_goat` (The Gathering 98) : échoue aussi sous DOSBox.
-- Fichiers inutilisables : `yawn` (Rush Hours 98), `silje`, `ost_bs`, `m18` (Romantica 98) : archives abîmées sur scene.org même, sans autre copie sur Demozoo (2026-12-30).
+- Fichiers inutilisables : `yawn` (Rush Hours 98), `silje`, `ost_bs`, `m18` (Romantica 98) : archives abîmées sur scene.org même, sans autre copie sur Demozoo (2026-12-30). Captures retirées du scan 1998, marquées « écartée » dans l'index.
 - Autres archives abîmées à la source, effet non vérifié : `pls_eyes`, `unk_flas` (1996), `shit.arj` (1997), `dfc_boar`, `exs_stef`, `snqbaard` (1998).
 - NSSI (outil, abandonné) : MSR inconnus à lire à 0.
 
