@@ -13,7 +13,7 @@ d'avant le tri du 2026-12-29, figée), dans `SUIVI-RECHERCHE-DEMOS.md` et dans `
 ### Lanceurs et extendeurs
 - « syntax is DOS4GW » avec un empaqueteur à crochet INT 21h : `hectic`, `mbrobot`, `3s-hocus`, `gazh`, `xzn`, `infy2rel`.
 - `qubla` : musique non chargée avec DOS/32A (le vrai DOS4GW passe) ; DOSBox s'arrête avant de pouvoir comparer.
-- `ste-fist` sous DOS/32A : « extended memory blocks have been corrupted ».
+- `ste-fist` : erreur 6004 sous DOS/32A, tourne avec le vrai `DOS4GW.EXE` (2026-12-30) ; à recapturer dans la collection 1998.
 - `denanoc` : RTM Borland, exception 000D (sélecteur 0634h).
 - « Runtime error 200 » en mode protégé (`firsttry` ; attendre un autre cas).
 - `kmonofnl` : tas corrompu sous HDPMI, pas sous CWSDPMI (peut toucher d'autres `--dpmi`).
