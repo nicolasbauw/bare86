@@ -43,10 +43,9 @@ d'avant le tri du 2026-12-29, figée), dans `SUIVI-RECHERCHE-DEMOS.md` et dans `
 - `phakedx` : long passage noir, non comparé.
 
 ### Autres démos sans résultat (cause non cherchée)
-- `mplus` : écran de réglage MIDAS qui ne se valide pas (comme `romferd` et `jinsung`).
 - `shm2` : la partie en fichier batch se déroule, mais l'intro qui la précède annonce « sound initialization ... failed! » (cause non cherchée).
 - `bliss` : émule une disquette A: par l'INT 13h, que le DOS intégré ne lit pas.
-- `b98dem5` (figée), `vcowboy` (bloque au chargement), `jinsung`, `romferd` (même écran de réglage que `mplus`, non comparés).
+- `b98dem5` (figée), `vcowboy` (bloque au chargement), `romferd` (s'arrête après « Getting VBE information...ok! », comme sous DOSBox ; 2026-12-30).
 - Noir ou image fixe : `humanlife`, `parazite`, `ost_bs`, `rts`, `manual`, `bullshit`, `hyp-dm10`.
 - Fichier introuvable dans leur propre archive : `k_strato`, `urknall`.
 - Isolées des anciens balayages : `HJB_NEON`, `ATMOZ2`, `SYS4KX`, `RESNOW`, `MINDCTRL`, `SNS_7GFN`, `HYPNO2`, `WIPE_N64`, `ARKHAM`, `CTSLRW95`, `MADCOW`, `warpglid`.

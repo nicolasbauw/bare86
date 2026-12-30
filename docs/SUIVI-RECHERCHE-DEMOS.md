@@ -1612,3 +1612,8 @@ Signalé par l'utilisateur sur `scan-cd51` : à côté de `shots/ÉLÉMENT/`, de
 ## uraz (Gravity 1999) n'était pas figée sur GUS (2026-12-30)
 - Le chargement est un long précalcul : première image vers 48 s à `--mips 200`, 21 s à 800, 12 s sans bridage, identique en GUS et en SB16. La démo se déroule ensuite en entier avec la GUS.
 - Le profil `--no-gus` du CD 51 n'est donc pas nécessaire.
+
+## Écran de réglage IMS (Indoor Music System) : deux Entrées rapprochées (2026-12-30)
+- La première Entrée fait passer la barre de titre au vert (demande de confirmation qui expire) ; la seconde, sans attendre, lance. `--keys '{until:Indoor}{wait:1500}{enter}{wait:300}{enter}'`.
+- `mplus` et `jinsung` (1998) récupérées avec le vrai DOS4GW.EXE et recapturées. `romferd` passe l'écran puis s'arrête après les informations VBE (exécution en mémoire vide), au même endroit que sous DOSBox.
+
