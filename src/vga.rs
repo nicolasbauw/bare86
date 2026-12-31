@@ -230,6 +230,8 @@ struct Chain {
     irq0: Option<Edge>,
     /// Échéance de l'IRQ 0 que le gestionnaire vient de recevoir, jusqu'à sa lecture de l'état VGA (`irq0_delivered`).
     delivered: Option<Instant>,
+    /// Lectures de l'état depuis cette livraison.
+    delivered_reads: u8,
     /// Dernière date montrée au minuteur, pour qu'elle ne recule pas.
     last: Option<Instant>,
     /// Aucun accès à un autre port que le minuteur et l'état VGA depuis la dernière lecture
@@ -275,9 +277,10 @@ pub fn irq0_taken(due: Instant, now: Instant) {
 /// scrutant 3DAh ; livré après l'impulsion (vCPU occupé, mémoire vidéo émulée), il patientait une image entière,
 /// plus que sa période : l'IRQ suivante retombait pendant l'attente, et ainsi de suite, sans que le programme
 /// principal n'exécute plus une instruction (« Anataus 2 », figée après le tore). Sur un PC, il l'aurait vue :
-/// sa première lecture la rend.
+/// sa deuxième lecture la rend. La première dit vrai (hors retour) : « Shotgun » attend d'abord d'en être
+/// sorti, puis l'impulsion suivante.
 pub fn irq0_delivered(due: Instant) {
-    CHAIN.with_borrow_mut(|c| c.delivered = Some(due));
+    CHAIN.with_borrow_mut(|c| (c.delivered, c.delivered_reads) = (Some(due), 0));
 }
 
 /// Date d'une écriture au minuteur : comme `timer_now`, ou, à la suite de la prise de l'IRQ 0 sans
@@ -787,7 +790,12 @@ impl Vga {
                 self.last_status.is_some_and(|prev| prev < p && t - prev < SKIP_GAP_MAX.as_nanos()) && t - p < EDGE_CHAIN_MAX.as_nanos()
             });
         // Même chose pour le gestionnaire d'une IRQ 0 échue avant l'impulsion et livrée après elle.
-        let due = CHAIN.with_borrow_mut(|c| c.delivered.take()).map(|d| d.saturating_duration_since(self.start).as_nanos());
+        let due = CHAIN
+            .with_borrow_mut(|c| {
+                c.delivered_reads = c.delivered_reads.saturating_add(1);
+                if c.delivered_reads < 2 { None } else { c.delivered.take() }
+            })
+            .map(|d| d.saturating_duration_since(self.start).as_nanos());
         let late = !vsync
             && due.zip(last_pulse).is_some_and(|(d, p)| p >= d && p - d < IRQ0_BEFORE_PULSE_MAX_NS && t - p < frame / 2);
         let skipped = skipped || late;
@@ -1271,7 +1279,7 @@ mod tests {
         assert_eq!(timer_write_now(read + Duration::from_micros(150)), read);
     }
 
-    /// IRQ 0 armée juste avant le retour vertical et livrée après : la première lecture de l'état rend
+    /// IRQ 0 armée juste avant le retour vertical et livrée après : la deuxième lecture de l'état rend
     /// l'impulsion, une seule fois ; pas si l'échéance était loin d'elle ou si un autre port a été touché.
     #[test]
     fn late_irq0_handler_still_sees_its_pulse() {
@@ -1288,6 +1296,7 @@ mod tests {
             if other_port {
                 port_access(0x3C8);
             }
+            assert_eq!(v.status() & 8, 0);
             assert_eq!(v.status() & 8 != 0, seen, "{before_us} µs, autre port {other_port}");
             assert_eq!(v.status() & 8, 0);
         }

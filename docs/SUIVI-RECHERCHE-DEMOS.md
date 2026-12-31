@@ -1641,3 +1641,9 @@ Signalé par l'utilisateur sur `scan-cd51` : à côté de `shots/ÉLÉMENT/`, de
 - L'écran gris à 48 s : la démo ouvre `rata4-2.raw`, absent de l'archive (seule copie connue) comme de l'exécutable, puis lit sur le descripteur 2 (le code d'erreur) comme sur un fichier : elle attend le clavier. Même écran gris sous QEMU.
 - Des Entrées répétées la font continuer jusqu'au tunnel final ; la capture de la collection est faite ainsi. L'écran blanc final (boucle à compteur aberrant) n'est pas expliqué.
 
+## `shotgun` (Abduction 1995) : réglée le 2026-12-31
+
+- Même cause que `anataus2`, que le premier correctif ne couvrait pas : son gestionnaire d'IRQ 0 attend d'abord d'être hors du retour vertical, puis l'impulsion suivante. L'impulsion rendue à la première lecture était consommée par la première attente.
+- L'impulsion est désormais rendue à la deuxième lecture de l'état après la livraison (`src/vga.rs`, `irq0_delivered`).
+- Avant : un passage sur deux allait au bout. Après : 8 sur 8 jusqu’au bout (et 3 passages de 100 s sans gel) ; l’un d’eux a marqué des arrêts passagers de l'image (35-60 s, 65-85 s) avant de finir.
+
