@@ -11,8 +11,7 @@ d'avant le tri du 2026-12-29, figée), dans `SUIVI-RECHERCHE-DEMOS.md` et dans `
 ## 1. DOS : à traiter, par cause supposée (liens non prouvés)
 
 ### Lanceurs et extendeurs
-- « syntax is DOS4GW » avec un empaqueteur à crochet INT 21h : `hectic`, `mbrobot`, `3s-hocus`, `gazh`, `xzn`, `infy2rel`, `b98dem13` (ailleurs : protection générale sous DOS/32A, pile d'interruption 08h saturée avec DOS4GW.EXE). (2026-12-30 : même message avec DOS4GW 1.92, 1.95 et 1.97 et en lancement direct impossible, programmes compressés ; laissé.)
-- `qubla` : musique non chargée avec DOS/32A (le vrai DOS4GW passe) ; DOSBox s'arrête avant de pouvoir comparer.
+- Amorce Watcom et `dos4gw.exe` du dossier courant (réglé le 2026-12-30, Bare86 pose `DOS4GPATH`, à commiter) : restent `b98dem13` (pile d'interruption 08h saturée avec DOS4GW, faute sous DOS/32A) et `humanlife` (noir après la bannière).
 - `denanoc` (exige MMX), laissée le 2026-12-30 : le lecteur S3M de MIDAS appelle le pilote de son par un pointeur invalide (`call far [gs:si+5Eh]`, segment 4 en 13F4h ; sélecteur 0734h en SB16, 0634h en GUS ; « Runtime error 216 » en SB Pro). Cause du pointeur non cherchée ; sous DOSBox (MMX), blocage en mode texte.
 - « Runtime error 200 » en mode protégé (`firsttry` ; attendre un autre cas).
 
@@ -29,11 +28,12 @@ d'avant le tri du 2026-12-29, figée), dans `SUIVI-RECHERCHE-DEMOS.md` et dans `
 - `a_innu` (1996) : noire après « partying », comme sous DOSBox (2026-12-30).
 - `voodka` (1996) : instruction invalide après le chargement (noire avec `--dpmi`) ; ne démarre pas non plus sous DOSBox (2026-12-30).
 - `elf_why` (1996) : des carrés de bruit jaune, coupés en deux, vers la 46e seconde (début du générique) ; à comparer à DOSBox.
-- Test `bios_and_dos_completion_services` instable : un échec isolé sur trois ou quatre passages, avec ou sans changement (2026-12-30).
 - `demonic` (Assembly 98, Glide par `glide2x.dll` sous HX) : import `GDI32.GetRasterizerCaps` absent.
 - Archives incomplètes, rien à faire chez nous : `boar_bij` (`PICS\cover2.pcx`), `tpolm2r1` (`data\donot.tga`).
 - `shotgun` : se fige (attente du retour vertical dans l'IRQ du minuteur, retardée par le bridage).
-- Plantages après les crédits : `qdfocfin`, `phakedx`, `feelgood`, `fields`.
+- `qdfocfin` (PMODE/W) : joue en entier, puis `InternalError` à la sortie (CS=0008, saut dans le vide).
+- `feelgood` : joue en entier, puis instruction invalide pendant sa sortie (EMS rendue, vecteurs rétablis, mode texte, saut en 11CE:6023). À comparer sous DOSBox.
+- `fields` réglé (2026-12-31, retour d'EXEC quand la pile du parent est écrasée, à commiter).
 - `togu` : SIGSEGV DJGPP (eax=19500101) après l'écran de son, au même endroit sous DOSBox (2026-12-30). `m18` retirée : `M18.EXE` est abîmé dans l'archive de scene.org.
 - `radiohuu` (version Assembly 2000) : triple faute vers 75 s.
 - Second Reality : triple faute rare, à revérifier.
@@ -43,13 +43,12 @@ d'avant le tri du 2026-12-29, figée), dans `SUIVI-RECHERCHE-DEMOS.md` et dans `
 - `mindphas` : écran blanc après l'œil.
 - `idx-magn` (DOS32 3.5β, faute 13), `mfx_uni` (noir).
 - `KMULTI` : logo noir une fois sur deux.
-- `phakedx` : long passage noir, non comparé.
+- `phakedx` : noir après le menu, quel que soit le son ; boucle sur un `INT 06h` AH=80h qu'elle appelle elle-même (la garde « instruction invalide » ne le compte plus, 2026-12-31). À comparer sous DOSBox.
 
 ### Autres démos sans résultat (cause non cherchée)
 - `shm2` : la partie en fichier batch se déroule, mais l'intro qui la précède annonce « sound initialization ... failed! » (cause non cherchée).
 - `bliss` : émule une disquette A: par l'INT 13h, que le DOS intégré ne lit pas.
 - `b98dem5` (figée), `vcowboy` (bloque au chargement), `romferd` (s'arrête après « Getting VBE information...ok! », comme sous DOSBox ; 2026-12-30).
-- `humanlife` : même « syntax is DOS4GW » sous DOSBox que les autres exécutables compressés.
 - Fichier introuvable dans leur propre archive : `urknall`.
 - Isolées des anciens balayages : `HJB_NEON`, `ATMOZ2`, `SYS4KX`, `RESNOW`, `MINDCTRL`, `SNS_7GFN`, `HYPNO2`, `WIPE_N64`, `ARKHAM`, `CTSLRW95`, `MADCOW`, `warpglid`.
 - `noc_goat` (The Gathering 98) : échoue aussi sous DOSBox.
@@ -60,7 +59,12 @@ d'avant le tri du 2026-12-29, figée), dans `SUIVI-RECHERCHE-DEMOS.md` et dans `
 ### DOS/32A intégré (remplaçant de DOS4GW.EXE)
 - Étudié le 2026-12-30 : `initrg42` (bruit, menu de son absent, 610 Ko lus sur 4,7 Mo), `fuctory` et `dimen` (faute de protection) échouent pareillement dans DOSBox avec DOS/32A : incompatibilité de l'extendeur, pas un bogue Bare86 (`spussy`, `hazh` : même groupe, non comparés). Remède : un vrai `DOS4GW.EXE` à côté.
 - Fork exploré puis écarté (2026-12-30, `~/Dev/dos32a`, `port/build.sh` : se reconstruit avec JWasm) : `fuctory`, `dimen`, `spussy` exigent le chargeur de DLL de DOS/4G (paquet `LINEXE_LOADER`, cherché par la liste des modules à `gs:[42h]`), que DOS/32A n'a pas ; `hazh` (MIDAS « Undefined error ») et `initrg42` : causes non cherchées.
-- Collection 1995-1997 : recapturer avec un vrai `DOS4GW.EXE` les démos qui ont eu DOS/32A, et comparer (rendus faux passés inaperçus).
+- Vrai DOS4GW 1.97 (identique à `bld/redist/dos4gw` d'Open Watcom) : fait tourner `hectic`, `gazh`, `xzn`, `infy2rel`, `3s-hocus`, `mbrobot`, `fuctory`, `dimen`, `spussy`, `qubla`, `twelve` (recapturées le 2026-12-30). À décider : téléchargement par `--install-runtime` depuis Open Watcom (droits de redistribution non clairs : jamais inclus dans Bare86).
+- Fin de projet, « pour la beauté du geste » (question de l'utilisateur, 2026-12-30) : reprendre le fork. Commencer par les écarts sans DLL (musique MIDAS non chargée : `twelve`, `qubla`, `hectic`, `gazh`), puis seulement le chargeur de DLL de DOS/4G. Le vrai DOS4GW 1.97 fait tourner `dimen` et `spussy` (essai du 2026-12-30) : référence pour comparer.
+  - Point d'arrêt convenu (2026-12-30) : si le chargeur de DLL s'enlise, s'en tenir à la première étape (écarts sans DLL).
+  - Méthode pour le chargeur : DOS4GW 1.97 comme référence. D'abord l'observer en marche (journal des appels, points d'arrêt, mémoire avant et après le chargement d'un module), puis désassembler seulement là où cela ne suffit pas.
+  - Limite : comprendre le comportement puis écrire notre propre code, sans rien recopier de DOS4GW (sinon le fork n'est plus libre). Décompilation pour interopérabilité admise sous conditions en Europe ; non vérifié pour notre cas.
+- Collection 1995-1998 recomparée avec le vrai `DOS4GW.EXE` (2026-12-31, 88 démos à amorce Watcom) : 79 équivalentes à l'œil ; recapture gardée pour `mir_nvas`, `kmmrvnkk`, `osho`, `m8d_mean`, `kran` (plus complètes). Reculs avec DOS4GW, anciennes captures gardées : `ft` (s'arrête au démarrage), `moonwalk` (rien), `spspot` et `gaspode` (plus courtes). DOS/32A reste donc nécessaire en repli.
 
 ## 2. Émulation : vitesse, performance, fiabilité
 
