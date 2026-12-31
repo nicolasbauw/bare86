@@ -25,24 +25,24 @@ d'avant le tri du 2026-12-29, figée), dans `SUIVI-RECHERCHE-DEMOS.md` et dans `
 - `ddg_meep` : se fige, à un endroit qui varie (déformation, trompette, vert), avec ou sans GUS, bridée ou non ; un essai sur une dizaine est allé au générique. DOSBox va jusqu'à l'œil puis reste immobile. Cause non trouvée.
 - `lonely` (Hype 98) : capturée avec `--dpmi` ; sans lui, bruit sans fin avec la GUS alors que DOSBox réussit. Cause approchée dans le suivi (IF=0 après VBE 4F00h) ; reste à savoir ce qui rétablit IF sous DOSBox.
 - `bigmista` (1996) : GUS, faute de page après le logo (marche jusqu'au logo avec la Sound Blaster, puis reste figée) ; DOSBox quitte aussi (« attempt to free not allocated block ») (2026-12-30).
-- `a_innu` (1996) : noire après « partying », comme sous DOSBox (2026-12-30).
-- `voodka` (1996) : instruction invalide après le chargement (noire avec `--dpmi`) ; ne démarre pas non plus sous DOSBox (2026-12-30).
+- `a_innu` (1996) : noire après « partying », comme sous DOSBox (2026-12-30). Sous QEMU (FreeDOS, GUS) : même noir après les questions GUS, port, IRQ, DMA (2026-12-31).
+- `voodka` (1996) : instruction invalide après le chargement (noire avec `--dpmi`) ; ne démarre pas non plus sous DOSBox (2026-12-30). Sous QEMU, instruction invalide aussi, avec Jemm386 comme sans aucun pilote.
 - `elf_why` (1996) : des carrés de bruit jaune, coupés en deux, vers la 46e seconde (début du générique) ; DOSBox en montre aussi, mais en deux carrés à côté du « e », là où le nôtre couvre presque tout l'écran (2026-12-31, cause non cherchée).
 - `demonic` (Assembly 98, Glide par `glide2x.dll` sous HX) : import `GDI32.GetRasterizerCaps` absent.
 - Archives incomplètes, rien à faire chez nous : `boar_bij` (`PICS\cover2.pcx`), `tpolm2r1` (`data\donot.tga`).
-- `shotgun` : se fige (attente du retour vertical dans l'IRQ du minuteur, retardée par le bridage).
+- `shotgun` : se fige par intermittence (attente du retour vertical dans l'IRQ du minuteur, retardée par le bridage) ; la capture de la collection est complète.
 - `qdfocfin` (PMODE/W) : joue en entier, puis `InternalError` à la sortie (CS=0008, saut dans le vide).
 - `feelgood` : joue en entier, puis instruction invalide pendant sa sortie (EMS rendue, vecteurs rétablis, mode texte, saut en 11CE:6023). Sous DOSBox elle reste sur l'écran uni final, même après Échap (2026-12-31).
-- `togu` : SIGSEGV DJGPP (eax=19500101) après l'écran de son, au même endroit sous DOSBox (2026-12-30). `m18` retirée : `M18.EXE` est abîmé dans l'archive de scene.org.
+- `togu` : SIGSEGV DJGPP (eax=19500101) après l'écran de son, au même endroit sous DOSBox (2026-12-30). `m18` retirée : `M18.EXE` est abîmé dans l'archive de scene.org. Sous QEMU, même SIGSEGV (même adresse).
 - `radiohuu` (version Assembly 2000) : triple faute vers 75 s.
 - Second Reality : triple faute rare, à revérifier.
 
 ### Vidéo
 - `neu_ali` : dessine dans la mémoire texte, comme sous DOSBox ; accepter les modes 147h et 1B8h ne change rien et aucun appel VESA n'est tracé (2026-12-30).
-- `mindphas` : écran blanc après l'œil.
+- `mindphas` : avec la GUS en 220h (en 240h, écran blanc après l'œil) elle avance jusqu'après la planète, puis instruction invalide répétée (INT 06h, 2026-12-31).
 - `idx-magn` (DOS32 3.5β, faute 13), `mfx_uni` (noir).
 - `KMULTI` : logo noir une fois sur deux.
-- `phakedx` : va au bout à 25 MIPS (titres, fil de fer, crédits) depuis que la garde « instruction invalide » ne compte plus son `INT 06h` (2026-12-31) ; sous DOSBox aussi, très vite. Collection à recapturer (`--mips 25`).
+- `phakedx` : va au bout à 25 MIPS et capturée (2026-12-31), mais les objets 3D annoncés par ses titres (« PHONG-SHADING »…) ne s'affichent pas, ni sous DOSBox à pleine vitesse. Sous QEMU (Cirrus) : surtout du noir puis le générique, pas d'objets.
 
 ### Autres démos sans résultat (cause non cherchée)
 - `shm2` : la partie en fichier batch se déroule, mais l'intro qui la précède annonce « sound initialization ... failed! » (cause non cherchée).
