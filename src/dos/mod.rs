@@ -475,6 +475,23 @@ impl Dos {
             .unwrap_or_default()
     }
 
+    /// Chemin du vrai `DOS4GW.EXE` pour le programme `path` : à côté de lui,
+    /// sinon dans le PATH.
+    fn real_dos4gw(&self, mem: &GuestMem, path: &[u8], parent_env: u16) -> Option<Vec<u8>> {
+        let beside = dos4gw_beside(path)?;
+        let real = |p: &[u8]| matches!(self.drives.resolve(p), Ok(Target::Path { host, exists: true, .. }) if vfs::is_file(&host) && !vfs::is_builtin(&host));
+        if real(&beside) {
+            return Some(beside);
+        }
+        let path_var = self.env_path(mem, parent_env);
+        path_var
+            .split(|&c| c == b';')
+            .map(<[u8]>::trim_ascii)
+            .filter(|d| !d.is_empty())
+            .map(|d| [d.strip_suffix(b"\\").unwrap_or(d), b"\\DOS4GW.EXE"].concat())
+            .find(|p| real(p))
+    }
+
     /// Extendeur à lancer à la place d'un programme lié à l'amorce de DOS/4G
     /// (voir `dos4g`) : le vrai `DOS4GW.EXE` de son répertoire ou du PATH,
     /// sinon DOS/32A. Le lancer ici évite que l'amorce, qui le cherche d'abord
@@ -485,21 +502,9 @@ impl Dos {
         if !dos4g::needs_extender(image) {
             return None;
         }
-        let cut = path.iter().rposition(|&c| c == b'\\')?;
-        let dir = &path[..cut];
-        let path_var = self.env_path(mem, parent_env);
-        let real = |d: &[u8]| {
-            let d = d.strip_suffix(b"\\").unwrap_or(d);
-            let p = [d, b"\\DOS4GW.EXE"].concat();
-            match self.drives.resolve(&p) {
-                Ok(Target::Path { host, exists: true, .. }) if vfs::is_file(&host) && !vfs::is_builtin(&host) => self.read_program(&p).ok(),
-                _ => None,
-            }
-        };
-        let others = path_var.split(|&c| c == b';').map(<[u8]>::trim_ascii).filter(|d| !d.is_empty());
-        let (data, extender) = match real(dir).or_else(|| others.into_iter().find_map(real)) {
-            Some(found) => found,
-            None => (crate::runtime::dos32a()?.to_vec(), [dir, b"\\DOS4GW.EXE"].concat()),
+        let (data, extender) = match self.real_dos4gw(mem, path, parent_env) {
+            Some(extender) => (self.read_program(&extender).ok()?.0, extender),
+            None => (crate::runtime::dos32a()?.to_vec(), dos4gw_beside(path)?),
         };
         let args = tail.trim_ascii_start();
         let mut line = [&b" "[..], path].concat();
@@ -583,6 +588,14 @@ impl Dos {
             let mut cwd = fs::canonical(drive, &[]);
             cwd.extend_from_slice(self.drives.cwd(drive));
             env_bytes = win32::with_temp_dir(&env_bytes, &cwd);
+        }
+        // `DOS4GPATH` pour l'amorce Watcom (wstub) : sans elle, trouvant `DOS4GW.EXE` dans le répertoire courant (où
+        // Bare86 le sert toujours), elle écrit 144 octets dans un tampon de 80 et perd son propre nom (« syntax is
+        // DOS4GW » : hectic, gazh, xzn, infy2rel). Sur un PC d'époque, l'extendeur était ailleurs, dans le PATH.
+        if win32.is_none()
+            && let Some(extender) = self.real_dos4gw(mem, path, parent_env).or_else(|| dos4gw_beside(path))
+        {
+            env_bytes = process::with_default_var(&env_bytes, b"DOS4GPATH", &extender);
         }
         let env_paras = (env_bytes.len() as u16).div_ceil(16);
         let env = memory::alloc(mem, env_paras, 0xFFFF, self.strategy).map_err(|(e, _)| e)?;
@@ -2119,6 +2132,12 @@ fn date_is_valid(year: u16, month: u8, day: u8) -> bool {
 /// Heure acceptée par INT 21h AH=2Dh : heures 0-23, minutes 0-59, secondes 0-59, centièmes 0-99.
 fn time_is_valid(hour: u8, minute: u8, second: u8, centis: u8) -> bool {
     hour < 24 && minute < 60 && second < 60 && centis < 100
+}
+
+/// `DOS4GW.EXE` dans le répertoire du programme `path` (chemin DOS complet).
+fn dos4gw_beside(path: &[u8]) -> Option<Vec<u8>> {
+    let cut = path.iter().rposition(|&c| c == b'\\')?;
+    Some([&path[..cut], b"\\DOS4GW.EXE"].concat())
 }
 
 #[cfg(test)]

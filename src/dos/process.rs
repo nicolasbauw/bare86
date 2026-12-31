@@ -197,6 +197,23 @@ pub fn set_unreal(on: bool) {
     UNREAL.store(on, std::sync::atomic::Ordering::Relaxed);
 }
 
+/// Bloc d'environnement avec la variable `name=value` en plus, sauf si elle y
+/// est déjà (la casse du nom ne compte pas).
+pub fn with_default_var(env: &[u8], name: &[u8], value: &[u8]) -> Vec<u8> {
+    // Variables, puis la fin : « \0 » (liste vide : « \0\0 »), mot 1 et chemin du programme.
+    let mut at = 0;
+    while at < env.len() && env[at] != 0 {
+        let end = at + env[at..].iter().position(|&c| c == 0).unwrap_or(env.len() - at);
+        let var = &env[at..end];
+        if var.len() > name.len() && var[name.len()] == b'=' && var[..name.len()].eq_ignore_ascii_case(name) {
+            return env.to_vec();
+        }
+        at = end + 1;
+    }
+    let skip = usize::from(at == 0 && env.get(1) == Some(&0));
+    [&env[..at], name, b"=", value, b"\0", &env[at + skip..]].concat()
+}
+
 /// Environnement : variables du parent (ou `default`), puis le chemin du
 /// programme après le mot 0001h.
 pub fn env_block(mem: &GuestMem, parent_env: u16, default: &[u8], path: &[u8]) -> Vec<u8> {
@@ -294,6 +311,15 @@ pub fn alloc_program(mem: &GuestMem, exe: &Exe<'_>, strategy: u16) -> Result<(u1
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn default_variable_is_added_once() {
+        let env = b"PATH=C:\\\0\0\x01\0C:\\A.EXE\0";
+        let out = super::with_default_var(env, b"DOS4GPATH", b"C:\\DOS4GW.EXE");
+        assert_eq!(out, b"PATH=C:\\\0DOS4GPATH=C:\\DOS4GW.EXE\0\0\x01\0C:\\A.EXE\0");
+        assert_eq!(super::with_default_var(&out, b"dos4gpath", b"X"), out);
+        assert_eq!(super::with_default_var(b"\0\0\x01\0A\0", b"N", b"v"), b"N=v\0\0\x01\0A\0");
+    }
+
     use super::*;
 
     /// En-tête MZ : `pages` de 512 octets (dernière page de `last` octets),
