@@ -22,7 +22,7 @@ d'avant le tri du 2026-12-29, figée), dans `SUIVI-RECHERCHE-DEMOS.md` et dans `
 ### Gels et plantages
 - `ddg_meep` : se fige, à un endroit qui varie (déformation, trompette, vert), avec ou sans GUS, bridée ou non ; un essai sur une dizaine est allé au générique. DOSBox va jusqu'à l'œil puis reste immobile. Cause non trouvée. Le correctif d’`anataus2` n’y change rien (4 passages de chaque, 2026-12-31).
 - `elf_why` (1996) : des carrés de bruit jaune, coupés en deux, vers la 46e seconde (début du générique) ; DOSBox en montre aussi, mais en deux carrés à côté du « e », là où le nôtre couvre presque tout l'écran (2026-12-31, cause non cherchée).
-- `demonic` (Assembly 98, Glide par `glide2x.dll` sous HX) : import `GDI32.GetRasterizerCaps` absent.
+- `demonic` (Assembly 98, programme Visual Basic 5 + OpenGL 3Dfx sur notre Glide) : `GetRasterizerCaps` (GDI32) et 26 fonctions d'USER32 ajoutées dans `~/Dev/HX` (non publié, 2026-12-31). Restent pour `MSVBVM50` : 7 fonctions de tracé GDI32, 70 d'OLE32, 68 d'OLEAUT32 (les DLL de HX sont minimales) : il faudrait un vrai OLE, chantier à décider.
 - `qdfocfin` (PMODE/W) : joue en entier, puis `InternalError` à la sortie (CS=0008, saut dans le vide).
 - `feelgood` : joue en entier, puis instruction invalide pendant sa sortie (EMS rendue, vecteurs rétablis, mode texte, saut en 11CE:6023). Sous DOSBox elle reste sur l'écran uni final, même après Échap (2026-12-31).
 - `radiohuu` (version Assembly 2000) : triple faute vers 75 s.
