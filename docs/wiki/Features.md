@@ -35,54 +35,24 @@
   and DOS programs that only know 8.3 names see a short alias (`LONGFI~1.TXT`).
 - **Or a real DOS.** Boot FreeDOS (tested with 1.3, JEMMEX included) or another
   DOS from floppy and hard disk images, with its own drivers.
-- **Some Windows programs, through HX DOS Extender.** The built-in DOS runs
+- **Some Windows programs, through HX DOS Extender and wine9x.** The built-in DOS runs
   Win32 programs by name with Japheth's
   [HX DOS Extender](https://github.com/Baron-von-Riedesel/HX) (freeware, free
-  to redistribute): console programs, and part of the games using DirectDraw,
-  DirectSound and GDI. HX is taken from the game's `PATH` or `C:\HX`; if there
-  is none, Bare86 downloads the official HXRT and HXGUI 2.23 archives once
-  (with `curl`, SHA-256 checked) into `~/.local/share/bare86/HX` and shows it
-  as drive Z:. It then replaces thirteen of its files with those of
-  [a fork of HX](https://github.com/nicolasbauw/HX) (same download rules):
-  `DPMILD32.EXE`, the PE loader; `DGDI32.DLL`, the GDI emulation; `DUSER32.DLL`,
-  the USER32 emulation; `DKRNL32.DLL`, the KERNEL32 emulation; `DDDRAW.DLL`,
-  `DSOUND.DLL` and `DINPUT.DLL`, DirectDraw, DirectSound and DirectInput;
-  `WINMM.DLL` and `SB16.DLL`, the wave output and its Sound Blaster driver;
-  `VESA32.DLL`, `OLE32.DLL`, `COMCTL32.DLL` and `VERSION.DLL`, which gained
-  functions that demos import. It adds four that HX does not have:
-  `MSVFW32.DLL`, `AVIFIL32.DLL`, `WININET.DLL` and `DINPUT8.DLL`. The
-  loader maps the executable's own header, without which programs packed with
-  Petite 2.3 stop with “This file has been tampered with”. The GDI emulation
-  fixes `SetDIBits` and `StretchDIBits`, scales `StretchBlt`/`StretchDIBits`
-  (nearest neighbour) and draws true colors on the 8 bit screen (the system
-  palette was wrong and the nearest color was searched in 20 entries; a 64k
-  intro that stayed black now shows its picture). Modal dialog boxes (options,
-  “full screen?”) no longer stop on a stub box, and a small `MSVFW32.DLL` (the
-  DrawDib functions of Video for Windows, which HX does not have) is added: a
-  demo that loaded it no longer jumps to address 0. Programs of the late 1990s also
-  expect Microsoft's Visual C++ 6.0
-  runtime (`MSVCRT.DLL`, `MSVCP60.DLL`, `MFC42.DLL`…), which HX does not have:
-  Bare86 downloads Microsoft's `vc6redistsetup_enu.exe` once (SHA-256 checked;
-  Microsoft's own address is gone, so from the Wayback Machine's copy), takes
-  those DLLs out of it and puts them next to HX's. Nothing of Microsoft's is
-  shipped with Bare86. The Quake II demo
-  runs full screen at 640×480 (`--mem 64`; it also needs HX's dummy
-  `UNSUPP\WSOCK32.DLL` copied next to `quake2.exe`). **Direct3D** (1 to 9)
-  comes from [wine9x](https://github.com/JHRobotics/wine9x) (LGPL), a port of
-  Wine's WineD3D to Windows 9x that renders through OpenGL, hence through
-  Bare86's own `opengl32.dll` and the host's graphics card: Bare86 downloads a
-  release of its [fork](https://github.com/nicolasbauw/wine9x) once (SHA-256
-  checked) into HX's directory and adds its
-  `d3d8.dll`/`d3d9.dll`. Its DirectDraw, the only one with Direct3D 1 to 7,
-  serves the programs that ask for Direct3D 1 to 7 (their executable holds
-  the identifier of a Direct3D interface; `--ddraw wine` or `hx` forces the
-  choice, e.g. for packed executables); the others keep HX's, better for
-  DirectDraw in 2D. HX's desktop is set to 16 bits (Direct3D does not render
-  in 256 colors). Direct3D 2, 7 and 8 demos of 1999–2002 run. Direct3D's
-  retained mode (`d3drm.dll`, with `d3dxof.dll` for `.x` files) is
-  Microsoft's, from the DirectX 7.0a package, downloaded once like the
-  Visual C++ runtime (Wayback Machine copy of `download.microsoft.com`,
-  SHA-256 checked); it runs over wine9x's DirectDraw. There is no Windows itself: no Windows 95/98 desktop.
+  to redistribute), which emulates the Win32 API on DOS: console programs, and
+  part of the games using DirectDraw, DirectSound and GDI. Bare86 replaces or
+  completes 19 of its files with those of
+  [a fork of HX](https://github.com/nicolasbauw/HX), fixed for the demos it runs.
+  **Direct3D** (1 to 9) comes from
+  [wine9x](https://github.com/JHRobotics/wine9x) (LGPL), a port of Wine's
+  WineD3D to Windows 9x that renders through OpenGL, hence through Bare86's own
+  `opengl32.dll` and the host's graphics card; Direct3D 2, 7 and 8 demos of
+  1999-2002 run. Programs of the late 1990s also get Microsoft's Visual C++ 6.0
+  runtime, downloaded once (nothing of Microsoft's is shipped with Bare86). The
+  Quake II demo runs full screen at 640x480 (`--mem 64`; it also needs HX's
+  dummy `UNSUPP\WSOCK32.DLL` copied next to `quake2.exe`). There is no Windows
+  itself: no Windows 95/98 desktop. What each piece does, how `--ddraw` chooses
+  between the two DirectDraws and what to do when a program fails:
+  [Windows programs: HX and wine9x](Windows-programs).
 - **3dfx Glide, drawn by the host's graphics card.** Bare86's own
   `glide2x.dll` (`guest/glide2x/`, prebuilt) passes the Glide 2 calls of a
   Win32 game to the host, which replays them with OpenGL (offscreen, through

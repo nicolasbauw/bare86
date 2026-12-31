@@ -9,7 +9,7 @@ provides what each kind of program needs:
 | Bound to the DOS/4GW stub, without `DOS4GW.EXE` (it was expected in the user's `PATH`, and is not freely redistributable) | [DOS/32A](https://sourceforge.net/projects/dos32a/), a compatible extender, under the name `DOS4GW.EXE`: downloaded from the FreeDOS 1.3 package repository the first time it is needed (fixed version, checked SHA-256) into `~/.local/share/bare86/DOS32A`. DOS/4GW itself, if you asked for it (below), takes its place |
 | With its own extender (`DOS4GW.EXE` in its directory, or bound in: PMODE/W, DOS/32A, Tran's PMODE…) | Its own extender, unchanged |
 | DJGPP (needs a DPMI host) | HDPMI32, from HX DOS Extender, loaded automatically; `cwsdpmi.exe` in the program's directory takes precedence |
-| Windows (PE) | HX DOS Extender (see Features) |
+| Windows (PE) | HX DOS Extender (see [Windows programs](Windows-programs)) |
 
 ## DOS/4GW
 

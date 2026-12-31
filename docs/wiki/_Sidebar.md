@@ -16,6 +16,7 @@
 - [Running programs directly](Running-programs-directly)
 - [Built-in DOS](Built-in-DOS)
 - [DOS extenders](DOS-extenders)
+- [Windows programs](Windows-programs)
 - [Booting a real DOS](Booting-a-real-DOS)
 - [CD-ROM](CD-ROM)
 - [Network](Network)

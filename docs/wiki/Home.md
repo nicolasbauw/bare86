@@ -19,6 +19,7 @@ people who run old games and demos, and who have read this far. The short versio
 - [Game music: FM or General MIDI](Game-music)
 - [Running programs directly](Running-programs-directly) (`./GAME.EXE`)
 - [The built-in DOS](Built-in-DOS), [DOS extenders](DOS-extenders), [Booting a real DOS](Booting-a-real-DOS)
+- [Windows programs](Windows-programs): HX and wine9x, what each does, what to do when a program fails
 - [CD-ROM](CD-ROM) and [Network](Network)
 - [Scripted and windowless sessions](Scripted-sessions)
 
