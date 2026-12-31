@@ -21,7 +21,6 @@ d'avant le tri du 2026-12-29, figée), dans `SUIVI-RECHERCHE-DEMOS.md` et dans `
 - `CLEANER` : bloqué sur le logo, le lanceur relance `fdream.com` en boucle.
 
 ### Gels et plantages
-- `anataus2` : se fige au fondu après le tore (DOSBox continue). Ni le son ni la vitesse : des boucles de tracé aux coordonnées aberrantes (`01AD:1EDE`, code déroulé en `25AC`) ou l'attente du top (`01AD:39B9`) ; l'endroit varie d'un réglage à l'autre.
 - `ddg_meep` : se fige, à un endroit qui varie (déformation, trompette, vert), avec ou sans GUS, bridée ou non ; un essai sur une dizaine est allé au générique. DOSBox va jusqu'à l'œil puis reste immobile. Cause non trouvée.
 - `bigmista` (1996) : GUS, faute de page après le logo (marche jusqu'au logo avec la Sound Blaster, puis reste figée) ; DOSBox quitte aussi (« attempt to free not allocated block ») (2026-12-30). Même échec sous 86Box (2026-12-31).
 - `a_innu` (1996) : noire après « partying », comme sous DOSBox (2026-12-30). Sous QEMU (FreeDOS, GUS) : même noir après les questions GUS, port, IRQ, DMA (2026-12-31). Même échec sous 86Box (2026-12-31).

@@ -207,6 +207,8 @@ const EDGE_PEG_MAX_NS: u128 = 150_000;
 /// lecture, nombre d'accès au minuteur.
 const EDGE_CHAIN_MAX: Duration = Duration::from_millis(1);
 const EDGE_CHAIN_ACCESSES: u32 = 16;
+/// Une IRQ 0 échue au plus ce temps avant l'impulsion verticale est tenue pour armée sur elle (`irq0_delivered`).
+const IRQ0_BEFORE_PULSE_MAX_NS: u128 = 1_000_000;
 /// Écart maximal entre deux lectures de 3DAh d'une même scrutation pour rendre une impulsion tombée entre elles :
 /// au-delà, le programme a calculé entre ses deux lectures, et un PC aurait pu la manquer aussi.
 const SKIP_GAP_MAX: Duration = Duration::from_millis(2);
@@ -226,6 +228,8 @@ struct Chain {
     edge: Option<Edge>,
     /// IRQ 0 prise par l'hôte : échéance, et accès au minuteur datés d'elle depuis (`timer_write_now`).
     irq0: Option<Edge>,
+    /// Échéance de l'IRQ 0 que le gestionnaire vient de recevoir, jusqu'à sa lecture de l'état VGA (`irq0_delivered`).
+    delivered: Option<Instant>,
     /// Dernière date montrée au minuteur, pour qu'elle ne recule pas.
     last: Option<Instant>,
     /// Aucun accès à un autre port que le minuteur et l'état VGA depuis la dernière lecture
@@ -248,6 +252,7 @@ pub fn port_access(port: u16) {
             // L'acquittement (PIC) ne rompt pas la chaîne de l'IRQ 0 : le gestionnaire l'envoie avant de réarmer.
             if !matches!(port, 0x20 | 0x21 | 0xA0 | 0xA1) {
                 c.irq0 = None;
+                c.delivered = None;
             }
         });
     }
@@ -264,6 +269,15 @@ pub fn irq0_taken(due: Instant, now: Instant) {
         let at = c.last.map_or(due, |l| l.max(due));
         c.irq0 = (now.saturating_duration_since(at) < EDGE_CHAIN_MAX).then_some(Edge { at, seen: now, accesses: 0 });
     });
+}
+
+/// IRQ 0 d'échéance `due` livrée au programme. Un gestionnaire armé juste avant le retour vertical l'attend en
+/// scrutant 3DAh ; livré après l'impulsion (vCPU occupé, mémoire vidéo émulée), il patientait une image entière,
+/// plus que sa période : l'IRQ suivante retombait pendant l'attente, et ainsi de suite, sans que le programme
+/// principal n'exécute plus une instruction (« Anataus 2 », figée après le tore). Sur un PC, il l'aurait vue :
+/// sa première lecture la rend.
+pub fn irq0_delivered(due: Instant) {
+    CHAIN.with_borrow_mut(|c| c.delivered = Some(due));
 }
 
 /// Date d'une écriture au minuteur : comme `timer_now`, ou, à la suite de la prise de l'IRQ 0 sans
@@ -772,6 +786,11 @@ impl Vga {
             && last_pulse.is_some_and(|p| {
                 self.last_status.is_some_and(|prev| prev < p && t - prev < SKIP_GAP_MAX.as_nanos()) && t - p < EDGE_CHAIN_MAX.as_nanos()
             });
+        // Même chose pour le gestionnaire d'une IRQ 0 échue avant l'impulsion et livrée après elle.
+        let due = CHAIN.with_borrow_mut(|c| c.delivered.take()).map(|d| d.saturating_duration_since(self.start).as_nanos());
+        let late = !vsync
+            && due.zip(last_pulse).is_some_and(|(d, p)| p >= d && p - d < IRQ0_BEFORE_PULSE_MAX_NS && t - p < frame / 2);
+        let skipped = skipped || late;
         let vsync = vsync || skipped;
         self.last_status = Some(t);
         if skipped {
@@ -1250,6 +1269,28 @@ mod tests {
         irq0_taken(due, read + Duration::from_micros(100));
         port_access(0x43);
         assert_eq!(timer_write_now(read + Duration::from_micros(150)), read);
+    }
+
+    /// IRQ 0 armée juste avant le retour vertical et livrée après : la première lecture de l'état rend
+    /// l'impulsion, une seule fois ; pas si l'échéance était loin d'elle ou si un autre port a été touché.
+    #[test]
+    fn late_irq0_handler_still_sees_its_pulse() {
+        for (before_us, other_port, seen) in [(300, false, true), (3000, false, false), (300, true, false)] {
+            let mut v = Vga::new().unwrap();
+            let frame = Duration::from_nanos((LINES * LINE_NS) as u64);
+            let mut pulse = v.start + Duration::from_nanos((VSYNC_LINES.start * LINE_NS) as u64);
+            while pulse < Instant::now() + Duration::from_millis(4) {
+                pulse += frame;
+            }
+            crate::timer::sleep_until(pulse + Duration::from_millis(1));
+            port_access(0x20);
+            irq0_delivered(pulse - Duration::from_micros(before_us));
+            if other_port {
+                port_access(0x3C8);
+            }
+            assert_eq!(v.status() & 8 != 0, seen, "{before_us} µs, autre port {other_port}");
+            assert_eq!(v.status() & 8, 0);
+        }
     }
 
     /// Impulsion verticale enjambée par une scrutation (vCPU préempté) : la lecture qui suit la rend, datée du

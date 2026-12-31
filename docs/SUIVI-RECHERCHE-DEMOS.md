@@ -1629,3 +1629,10 @@ Signalé par l'utilisateur sur `scan-cd51` : à côté de `shots/ÉLÉMENT/`, de
 - Essayé sans effet sur cette démo : IRQ 0 au front montant d'OUT0 à l'écriture d'un mot de commande (règle de la puce, présente dans DOSBox `timer.cpp`).
 - **Réglé le 2026-12-31** (trace sous QEMU avec gdb) : la première instruction qui rétablit IF est le `sti` à l'entrée de l'INT 21h du DOS, comme sous un vrai DOS. Le stub F000:0210 fait de même (sauf 25h et 35h) ; la démo se déroule en entier avec la GUS, sans `--dpmi`. Elle commence par environ 15 s de bruit à l'écran avec la GUS, pas avec `--dpmi` ni sous QEMU : écart restant, non expliqué.
 
+## `anataus2` (Abduction 1995) : réglée le 2026-12-31
+
+- Gel après le tore : le gestionnaire de l'IRQ 0 est armé 0,3 ms avant le retour vertical et l'attend en scrutant 3DAh. Livré une fois après l'impulsion (vCPU occupé, mémoire vidéo émulée), il patientait une image (14,27 ms), plus que sa période (13,95 ms) : l'IRQ suivante était déjà en attente à l'`IRET`, et ainsi de suite. Le programme principal n'exécutait plus une instruction.
+- Correctif (`vga::irq0_delivered`) : après une IRQ 0 échue au plus 1 ms avant l'impulsion et livrée après elle, la première lecture de 3DAh rend l'impulsion.
+- Élargir l'impulsion (40 lignes) réglait aussi le gel, pas 20 lignes : écarté.
+- QEMU déroule la démo en entier ; elle a servi de référence.
+

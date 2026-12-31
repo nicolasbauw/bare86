@@ -1857,6 +1857,7 @@ impl<B: Backend> Pc<B> {
                     pit.irq0_acknowledged();
                     if let Some(due) = pit.take_raised_due() {
                         self.stats.irq0_latency.add(Instant::now().saturating_duration_since(due));
+                        crate::vga::irq0_delivered(due);
                     }
                 }
                 self.vm.inject(vector)?;
