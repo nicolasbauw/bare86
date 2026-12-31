@@ -13,7 +13,25 @@
     .set HOST_CALL, 0xE0
 
 stubs:
-    .rept 256
+    .rept 0x21
+    .balign 16, 0x90
+    out HOST_CALL, al
+    iret
+    .endr
+
+    # INT 21h : comme un vrai DOS, rend les interruptions avant de servir l'appel (sauf 25h et 35h, poser et
+    # lire un vecteur). « Lonely » (Hype 98) les coupe sans le vouloir et compte sur le premier appel DOS
+    # pour laisser passer le tic d'horloge. IRET rend à l'appelant ses drapeaux.
+    .balign 16, 0x90
+    cmp ah, 0x25
+    je 1f
+    cmp ah, 0x35
+    je 1f
+    sti
+1:  out HOST_CALL, al
+    iret
+
+    .rept 256 - 0x22
     .balign 16, 0x90
     out HOST_CALL, al
     iret

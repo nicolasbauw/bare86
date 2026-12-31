@@ -1627,4 +1627,5 @@ Signalé par l'utilisateur sur `scan-cd51` : à côté de `shots/ÉLÉMENT/`, de
 - Durée de la séquence = (horloge IMS − départ) / 655. IMS part avec un accumulateur à −période et attend la première IRQ 0 ; le départ est lu avant, « négatif » d'une heure.
 - IF=0 à ce moment : la démo simule INT 10h AX=4F00h par PMODE/W (int 31h 0300h) puis restaure par `popf` les drapeaux rendus, où IF est coupé (3246h → 3046h). DOSBox rend aussi IF=0 à un INT 10h ainsi empilé : ce qui rétablit IF chez lui n'est pas trouvé. L'INT 16h direct du menu ne change pas IF (réflexion PMODE/W).
 - Essayé sans effet sur cette démo : IRQ 0 au front montant d'OUT0 à l'écriture d'un mot de commande (règle de la puce, présente dans DOSBox `timer.cpp`).
+- **Réglé le 2026-12-31** (trace sous QEMU avec gdb) : la première instruction qui rétablit IF est le `sti` à l'entrée de l'INT 21h du DOS, comme sous un vrai DOS. Le stub F000:0210 fait de même (sauf 25h et 35h) ; la démo se déroule en entier avec la GUS, sans `--dpmi`. Elle commence par environ 15 s de bruit à l'écran avec la GUS, pas avec `--dpmi` ni sous QEMU : écart restant, non expliqué.
 

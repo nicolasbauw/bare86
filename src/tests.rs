@@ -595,6 +595,11 @@ fn software_int_06_is_not_an_invalid_instruction_loop() {
 }
 
 #[test]
+fn dos_calls_let_a_pending_irq_in() {
+    assert_eq!(run(program!("sti21")).0, 0, "n° du contrôle en échec (voir asm/tests/sti21.S)");
+}
+
+#[test]
 fn vbe_info_pointers_are_normalised() {
     assert_eq!(run(program!("vbeinfo")).0, 0, "n° du contrôle en échec (voir asm/tests/vbeinfo.S)");
 }
