@@ -11,7 +11,7 @@ d'avant le tri du 2026-12-29, figée), dans `SUIVI-RECHERCHE-DEMOS.md` et dans `
 ## 1. DOS : à traiter, par cause supposée (liens non prouvés)
 
 ### Lanceurs et extendeurs
-- Amorce Watcom et `dos4gw.exe` du dossier courant (réglé le 2026-12-30, Bare86 pose `DOS4GPATH`, à commiter) : restent `b98dem13` (pile d'interruption 08h saturée avec DOS4GW, faute sous DOS/32A) et `humanlife` (noir après la bannière).
+- Amorce Watcom et `dos4gw.exe` du dossier courant (réglé le 2026-12-30, Bare86 pose `DOS4GPATH`) : restent `b98dem13` (pile d'interruption 08h saturée avec DOS4GW, faute sous DOS/32A) et `humanlife` (noir après la bannière).
 - `denanoc` (exige MMX), laissée le 2026-12-30 : le lecteur S3M de MIDAS appelle le pilote de son par un pointeur invalide (`call far [gs:si+5Eh]`, segment 4 en 13F4h ; sélecteur 0734h en SB16, 0634h en GUS ; « Runtime error 216 » en SB Pro). Cause du pointeur non cherchée ; sous DOSBox (MMX), blocage en mode texte.
 - « Runtime error 200 » en mode protégé (`firsttry` ; attendre un autre cas).
 
@@ -27,13 +27,12 @@ d'avant le tri du 2026-12-29, figée), dans `SUIVI-RECHERCHE-DEMOS.md` et dans `
 - `bigmista` (1996) : GUS, faute de page après le logo (marche jusqu'au logo avec la Sound Blaster, puis reste figée) ; DOSBox quitte aussi (« attempt to free not allocated block ») (2026-12-30).
 - `a_innu` (1996) : noire après « partying », comme sous DOSBox (2026-12-30).
 - `voodka` (1996) : instruction invalide après le chargement (noire avec `--dpmi`) ; ne démarre pas non plus sous DOSBox (2026-12-30).
-- `elf_why` (1996) : des carrés de bruit jaune, coupés en deux, vers la 46e seconde (début du générique) ; à comparer à DOSBox.
+- `elf_why` (1996) : des carrés de bruit jaune, coupés en deux, vers la 46e seconde (début du générique) ; DOSBox en montre aussi, mais en deux carrés à côté du « e », là où le nôtre couvre presque tout l'écran (2026-12-31, cause non cherchée).
 - `demonic` (Assembly 98, Glide par `glide2x.dll` sous HX) : import `GDI32.GetRasterizerCaps` absent.
 - Archives incomplètes, rien à faire chez nous : `boar_bij` (`PICS\cover2.pcx`), `tpolm2r1` (`data\donot.tga`).
 - `shotgun` : se fige (attente du retour vertical dans l'IRQ du minuteur, retardée par le bridage).
 - `qdfocfin` (PMODE/W) : joue en entier, puis `InternalError` à la sortie (CS=0008, saut dans le vide).
-- `feelgood` : joue en entier, puis instruction invalide pendant sa sortie (EMS rendue, vecteurs rétablis, mode texte, saut en 11CE:6023). À comparer sous DOSBox.
-- `fields` réglé (2026-12-31, retour d'EXEC quand la pile du parent est écrasée, à commiter).
+- `feelgood` : joue en entier, puis instruction invalide pendant sa sortie (EMS rendue, vecteurs rétablis, mode texte, saut en 11CE:6023). Sous DOSBox elle reste sur l'écran uni final, même après Échap (2026-12-31).
 - `togu` : SIGSEGV DJGPP (eax=19500101) après l'écran de son, au même endroit sous DOSBox (2026-12-30). `m18` retirée : `M18.EXE` est abîmé dans l'archive de scene.org.
 - `radiohuu` (version Assembly 2000) : triple faute vers 75 s.
 - Second Reality : triple faute rare, à revérifier.
@@ -43,7 +42,7 @@ d'avant le tri du 2026-12-29, figée), dans `SUIVI-RECHERCHE-DEMOS.md` et dans `
 - `mindphas` : écran blanc après l'œil.
 - `idx-magn` (DOS32 3.5β, faute 13), `mfx_uni` (noir).
 - `KMULTI` : logo noir une fois sur deux.
-- `phakedx` : noir après le menu, quel que soit le son ; boucle sur un `INT 06h` AH=80h qu'elle appelle elle-même (la garde « instruction invalide » ne le compte plus, 2026-12-31). À comparer sous DOSBox.
+- `phakedx` : va au bout à 25 MIPS (titres, fil de fer, crédits) depuis que la garde « instruction invalide » ne compte plus son `INT 06h` (2026-12-31) ; sous DOSBox aussi, très vite. Collection à recapturer (`--mips 25`).
 
 ### Autres démos sans résultat (cause non cherchée)
 - `shm2` : la partie en fichier batch se déroule, mais l'intro qui la précède annonce « sound initialization ... failed! » (cause non cherchée).
@@ -59,7 +58,7 @@ d'avant le tri du 2026-12-29, figée), dans `SUIVI-RECHERCHE-DEMOS.md` et dans `
 ### DOS/32A intégré (remplaçant de DOS4GW.EXE)
 - Étudié le 2026-12-30 : `initrg42` (bruit, menu de son absent, 610 Ko lus sur 4,7 Mo), `fuctory` et `dimen` (faute de protection) échouent pareillement dans DOSBox avec DOS/32A : incompatibilité de l'extendeur, pas un bogue Bare86 (`spussy`, `hazh` : même groupe, non comparés). Remède : un vrai `DOS4GW.EXE` à côté.
 - Fork exploré puis écarté (2026-12-30, `~/Dev/dos32a`, `port/build.sh` : se reconstruit avec JWasm) : `fuctory`, `dimen`, `spussy` exigent le chargeur de DLL de DOS/4G (paquet `LINEXE_LOADER`, cherché par la liste des modules à `gs:[42h]`), que DOS/32A n'a pas ; `hazh` (MIDAS « Undefined error ») et `initrg42` : causes non cherchées.
-- Vrai DOS4GW 1.97 (identique à `bld/redist/dos4gw` d'Open Watcom) : fait tourner `hectic`, `gazh`, `xzn`, `infy2rel`, `3s-hocus`, `mbrobot`, `fuctory`, `dimen`, `spussy`, `qubla`, `twelve` (recapturées le 2026-12-30). À décider : téléchargement par `--install-runtime` depuis Open Watcom (droits de redistribution non clairs : jamais inclus dans Bare86).
+- Vrai DOS4GW 1.97 (identique à `bld/redist/dos4gw` d'Open Watcom) : fait tourner `hectic`, `gazh`, `xzn`, `infy2rel`, `3s-hocus`, `mbrobot`, `fuctory`, `dimen`, `spussy`, `qubla`, `twelve` (recapturées le 2026-12-30). Téléchargement par `--install-runtime` depuis Open Watcom écrit le 2026-12-31 (jamais inclus dans Bare86 ; `--dos32a` pour `ft`, `moonwalk`, `spspot`, `gaspode`).
 - Fin de projet, « pour la beauté du geste » (question de l'utilisateur, 2026-12-30) : reprendre le fork. Commencer par les écarts sans DLL (musique MIDAS non chargée : `twelve`, `qubla`, `hectic`, `gazh`), puis seulement le chargeur de DLL de DOS/4G. Le vrai DOS4GW 1.97 fait tourner `dimen` et `spussy` (essai du 2026-12-30) : référence pour comparer.
   - Point d'arrêt convenu (2026-12-30) : si le chargeur de DLL s'enlise, s'en tenir à la première étape (écarts sans DLL).
   - Méthode pour le chargeur : DOS4GW 1.97 comme référence. D'abord l'observer en marche (journal des appels, points d'arrêt, mémoire avant et après le chargement d'un module), puis désassembler seulement là où cela ne suffit pas.
