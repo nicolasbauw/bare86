@@ -44,7 +44,7 @@ d'avant le tri du 2026-12-29, figée), dans `SUIVI-RECHERCHE-DEMOS.md` et dans `
 
 ### Autres démos sans résultat (cause non cherchée)
 - `shm2` : la partie en fichier batch se déroule, mais l'intro qui la précède annonce « sound initialization ... failed! » (cause non cherchée).
-- `bliss` : émule une disquette A: par l'INT 13h, que le DOS intégré ne lit pas.
+- `bliss` : émule une disquette A: par l'INT 13h, que le DOS intégré ne lit pas. Elle tourne en entier sous un vrai DOS (FreeDOS avec HIMEMX, `--hda … --boot`, 2026-12-31) : limite du DOS intégré, pas de l'émulation.
 - `vcowboy` (programme Windows, non comparable sous DOS), `romferd` (instruction invalide sous 86Box aussi), `noc_goat` (quitte aussitôt sous 86Box aussi) (2026-12-31). `b98dem5` marche chez nous : sa capture s'était arrêtée après la première image.
 - Fichier introuvable dans leur propre archive : `urknall`.
 - Isolées des anciens balayages : `HJB_NEON`, `ATMOZ2`, `SYS4KX`, `RESNOW`, `MINDCTRL`, `SNS_7GFN`, `HYPNO2`, `WIPE_N64`, `ARKHAM`, `CTSLRW95`, `MADCOW`, `warpglid`.
