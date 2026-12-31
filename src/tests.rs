@@ -590,6 +590,11 @@ fn bios_and_dos_completion_services() {
 }
 
 #[test]
+fn software_int_06_is_not_an_invalid_instruction_loop() {
+    assert_eq!(run(program!("swint6")).0, 0);
+}
+
+#[test]
 fn vbe_info_pointers_are_normalised() {
     assert_eq!(run(program!("vbeinfo")).0, 0, "n° du contrôle en échec (voir asm/tests/vbeinfo.S)");
 }

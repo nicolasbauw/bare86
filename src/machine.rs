@@ -2649,7 +2649,15 @@ impl<B: Backend> Pc<B> {
         }
         self.stats.host_calls += 1;
         let vector = ((cpu.ip & 0xFFF) >> 4) as u8;
-        if vector == 0x06 {
+        // Un `INT 06h` écrit par le programme (`CD 06` avant l'adresse de retour) n'est pas une faute : « phakedx »
+        // l'appelle dans une boucle d'attente.
+        let software = vector == 0x06 && {
+            let mem = self.vm.mem();
+            let sp = cpu.linear(2, cpu.gpr[4] & 0xFFFF) as usize;
+            let at = (usize::from(mem.read_u16(sp + 2)) << 4) + usize::from(mem.read_u16(sp));
+            at >= 2 && mem.read_u16(at - 2) == 0x06CD
+        };
+        if vector == 0x06 && !software {
             self.ud_streak += 1;
             if self.ud_streak >= UD_LOOP_LIMIT {
                 return Err(format!(
