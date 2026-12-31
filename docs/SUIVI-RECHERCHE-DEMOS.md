@@ -1636,3 +1636,8 @@ Signalé par l'utilisateur sur `scan-cd51` : à côté de `shots/ÉLÉMENT/`, de
 - Élargir l'impulsion (40 lignes) réglait aussi le gel, pas 20 lignes : écarté.
 - QEMU déroule la démo en entier ; elle a servi de référence.
 
+## `y_wake` (Assembly 1995) : pas un défaut de Bare86 (2026-12-31)
+
+- L'écran gris à 48 s : la démo ouvre `rata4-2.raw`, absent de l'archive (seule copie connue) comme de l'exécutable, puis lit sur le descripteur 2 (le code d'erreur) comme sur un fichier : elle attend le clavier. Même écran gris sous QEMU.
+- Des Entrées répétées la font continuer jusqu'au tunnel final ; la capture de la collection est faite ainsi. L'écran blanc final (boucle à compteur aberrant) n'est pas expliqué.
+

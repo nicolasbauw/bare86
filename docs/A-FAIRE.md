@@ -20,7 +20,6 @@ d'avant le tri du 2026-12-29, figée), dans `SUIVI-RECHERCHE-DEMOS.md` et dans `
 - `CLEANER` : bloqué sur le logo, le lanceur relance `fdream.com` en boucle.
 
 ### Gels et plantages
-- `y_wake` (Assembly 95) : écran gris fixe vers 48 s, 8 fois sur 8 avec la GUS (96 % du temps à l’entrée du gestionnaire d’interruption, IF=0, relevé du 2026-12-28). Reproductible : à étudier avant `shotgun` et `ddg_meep`.
 - `ddg_meep` : se fige, à un endroit qui varie (déformation, trompette, vert), avec ou sans GUS, bridée ou non ; un essai sur une dizaine est allé au générique. DOSBox va jusqu'à l'œil puis reste immobile. Cause non trouvée. Le correctif d’`anataus2` n’y change rien (4 passages de chaque, 2026-12-31).
 - `elf_why` (1996) : des carrés de bruit jaune, coupés en deux, vers la 46e seconde (début du générique) ; DOSBox en montre aussi, mais en deux carrés à côté du « e », là où le nôtre couvre presque tout l'écran (2026-12-31, cause non cherchée).
 - `demonic` (Assembly 98, Glide par `glide2x.dll` sous HX) : import `GDI32.GetRasterizerCaps` absent.
