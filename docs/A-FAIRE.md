@@ -29,7 +29,7 @@ d'avant le tri du 2026-12-29, figée), dans `SUIVI-RECHERCHE-DEMOS.md` et dans `
 - `voodka` (1996) : instruction invalide après le chargement (noire avec `--dpmi`) ; ne démarre pas non plus sous DOSBox (2026-12-30). Sous QEMU, instruction invalide aussi, avec Jemm386 comme sans aucun pilote. Même échec sous 86Box (2026-12-31).
 - `elf_why` (1996) : des carrés de bruit jaune, coupés en deux, vers la 46e seconde (début du générique) ; DOSBox en montre aussi, mais en deux carrés à côté du « e », là où le nôtre couvre presque tout l'écran (2026-12-31, cause non cherchée).
 - `demonic` (Assembly 98, Glide par `glide2x.dll` sous HX) : import `GDI32.GetRasterizerCaps` absent.
-- Archives incomplètes, rien à faire chez nous : `boar_bij` (`PICS\cover2.pcx`), `tpolm2r1` (`data\donot.tga`).
+- Archives incomplètes, retirées de la collection le 2026-12-31 : `boar_bij` (`PICS\cover2.pcx`), `tpolm2r1` (`data\donot.tga`) ; `flight` (abîmé) aussi.
 - `shotgun` : se fige par intermittence (attente du retour vertical dans l'IRQ du minuteur, retardée par le bridage) ; la capture de la collection est complète.
 - `qdfocfin` (PMODE/W) : joue en entier, puis `InternalError` à la sortie (CS=0008, saut dans le vide).
 - `feelgood` : joue en entier, puis instruction invalide pendant sa sortie (EMS rendue, vecteurs rétablis, mode texte, saut en 11CE:6023). Sous DOSBox elle reste sur l'écran uni final, même après Échap (2026-12-31).
