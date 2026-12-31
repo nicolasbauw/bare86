@@ -142,6 +142,8 @@ usage: bare86 [options] [program [arguments…]]
   --dpmi                    load a DPMI host (HDPMI32, from HX) resident before
                             the program, for programs that need one (Void 3);
                             HX is downloaded on first use (--no-dpmi: without)
+  --dos32a                  DOS/32A for programs bound to the DOS/4GW stub,
+                            even if --install-runtime installed DOS/4GW
   --mips N                  throttle to N million instructions per second
   --mem MB                  total memory in MB (default 64)
   --ems MB                  EMS memory in MB, in addition (default 4, 0 to 32;
@@ -245,7 +247,8 @@ usage: bare86 [options] [program [arguments…]]
                             mounts it) and a window
   --install-runtime         download HX DOS Extender and the other Windows
                             runtime files now (normally done at the first Win32
-                            program), then print HX's directory
+                            program) and DOS/4GW (only done by this option),
+                            then print their directories
   --keyboard L              keyboard layout of the DOS: auto (the host's,
                             default), us, fr, de, uk, es or it
   --font F.psf              PSF font for text mode (default: built-in Terminus
@@ -637,6 +640,7 @@ fn main() -> ExitCode {
             "--stats" => stats = true,
             "--dpmi" => dpmi = Some(true),
             "--no-dpmi" => dpmi = Some(false),
+            "--dos32a" => runtime::set_prefer_dos32a(true),
             "--glsl" => crate::opengl::set_glsl(true),
             "--no-glsl" => crate::opengl::set_glsl(false),
             "--ddraw" => match args.next().as_deref() {
@@ -701,16 +705,20 @@ fn main() -> ExitCode {
                 return ExitCode::SUCCESS;
             }
             "--install-runtime" => {
-                return match runtime::hx_dir_or_install() {
-                    Ok(d) => {
-                        println!("{}", d.display());
-                        ExitCode::SUCCESS
+                // L'échec de l'un n'empêche pas l'autre. `BARE86_NO_DOS4GW` : l'installateur de jeux ne veut que HX,
+                // et DOS/4GW n'est téléchargé qu'à la demande de l'utilisateur.
+                let mut code = ExitCode::SUCCESS;
+                let dos4gw = std::env::var_os("BARE86_NO_DOS4GW").is_none().then(runtime::dos4gw_or_install);
+                for result in [Some(runtime::hx_dir_or_install()), dos4gw].into_iter().flatten() {
+                    match result {
+                        Ok(d) => println!("{}", d.display()),
+                        Err(e) => {
+                            eprintln!("--install-runtime: {e}");
+                            code = ExitCode::FAILURE;
+                        }
                     }
-                    Err(e) => {
-                        eprintln!("--install-runtime: {e}");
-                        ExitCode::FAILURE
-                    }
-                };
+                }
+                return code;
             }
             _ if a.starts_with("--") => {
                 eprintln!("unknown option: {a}\n{USAGE}");

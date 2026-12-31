@@ -55,7 +55,8 @@ def runtime_entries():
     for key, folder, lic in [("MSRT", "microsoft-vc6", "Microsoft redistributable"),
                              ("DX7", "microsoft-directx7a", "Microsoft redistributable"),
                              ("WINE9X", "wine9x-fork", "LGPL-2.1+ (Wine, JHRobotics, fork)"),
-                             ("DOS32A", "dos32a", "DOS/32A licence (Narech Koumar)")]:
+                             ("DOS32A", "dos32a", "DOS/32A licence (Narech Koumar)"),
+                             ("DOS4GW", "dos4gw", "DOS/4GW, not free (Tenberry), as distributed by Open Watcom")]:
         url = const(key + "_URL")
         out.append((folder + ("/" + url.split("/download/")[1].split("/")[0] if key == "WINE9X" else ""), url, const(key + "_SHA256"), lic))
     return out

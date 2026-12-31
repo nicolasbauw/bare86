@@ -53,7 +53,7 @@ The same options, grouped by tab of the window interface and with the values the
 | `--launch-dir DIR` | Folder the Launch tab lists (also set in the window, on the Media tab) |
 | `--ui-script S` | Drive the window interface from a script (`S`, or `@FILE`) with no window and no machine, for tests and automation, see [Driving the interface by script](The-window-interface#driving-the-interface-by-script) |
 | `--doc-options` | Print the options by interface tab, as Markdown (this wiki's [Options by tab](Options-by-tab) is generated that way) |
-| `--install-runtime` | Download HX DOS Extender and the other Windows runtime files now (otherwise done at the first Win32 program), then print HX's directory |
+| `--install-runtime` | Download HX DOS Extender and the other Windows runtime files now (otherwise done at the first Win32 program) and [DOS/4GW](DOS-extenders#dos4gw) (only done by this option), then print their directories |
 | `--binfmt` | Print the rules that let Linux run DOS and Win32 programs directly, see [Running programs directly](Running-programs-directly) |
 | `--font F.psf` | PSF font for text mode (default: the built-in Terminus 8×16) |
 | `--term` | Show the text screen live in the terminal |

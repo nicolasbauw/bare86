@@ -144,6 +144,7 @@ pub const OPTIONS: &[Opt] = &[
     opt("--tsc", Number { min: 0.0, max: 10_000.0 }, Tab::Machine, Restart, "host", "Clock that RDTSC shows, in MHz (no slow-down)", "200"),
     opt("--unreal", Flag, Tab::Machine, Restart, "off", "4 GB data segments in real mode (programs that write past 64 KB)", ""),
     opt("--dpmi", Flag, Tab::Machine, Restart, "auto", "Load a DPMI host (HDPMI32 from HX) before the program", "").off("--no-dpmi"),
+    opt("--dos32a", Flag, Tab::Machine, Restart, "off", "DOS/32A even if --install-runtime installed DOS/4GW", ""),
     opt("--jit", Flag, Tab::Machine, Restart, "auto", "Dynamic translator: always on (--no-jit: off; auto by default)", "").off("--no-jit"),
     opt("--no-pit-yield", Flag, Tab::Machine, Restart, "off", "Keep the CPU during timer-counter reads (random-source programs)", ""),
     opt("--realtime", Flag, Tab::Machine, Restart, "on", "Ask for real-time priority (--no-realtime: normal priority)", "").off("--no-realtime"),

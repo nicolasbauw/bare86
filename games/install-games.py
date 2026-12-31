@@ -264,7 +264,8 @@ def szdd(data):
 
 def hx_stub_wsock(bare86):
     """HX's stub WSOCK32.DLL (UNSUPP): the real one needs a packet driver. HX downloaded by Bare86 if missing."""
-    r = subprocess.run([bare86, "--install-runtime"], capture_output=True, text=True)
+    env = dict(os.environ, BARE86_NO_DOS4GW="1")  # HX only: DOS/4GW is downloaded on the user's request
+    r = subprocess.run([bare86, "--install-runtime"], capture_output=True, text=True, env=env)
     if r.returncode != 0:
         raise SystemExit(f"bare86 --install-runtime failed: {r.stderr.strip()}")
     return find(r.stdout.strip(), "UNSUPP", "WSOCK32.DLL")

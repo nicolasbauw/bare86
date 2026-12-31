@@ -6,10 +6,27 @@ provides what each kind of program needs:
 
 | Program | What it gets |
 |---|---|
-| Bound to the DOS/4GW stub, without `DOS4GW.EXE` (it was expected in the user's `PATH`, and is not freely redistributable) | [DOS/32A](https://sourceforge.net/projects/dos32a/), a compatible extender, under the name `DOS4GW.EXE`: downloaded from the FreeDOS 1.3 package repository the first time it is needed (fixed version, checked SHA-256) into `~/.local/share/bare86/DOS32A` |
+| Bound to the DOS/4GW stub, without `DOS4GW.EXE` (it was expected in the user's `PATH`, and is not freely redistributable) | [DOS/32A](https://sourceforge.net/projects/dos32a/), a compatible extender, under the name `DOS4GW.EXE`: downloaded from the FreeDOS 1.3 package repository the first time it is needed (fixed version, checked SHA-256) into `~/.local/share/bare86/DOS32A`. DOS/4GW itself, if you asked for it (below), takes its place |
 | With its own extender (`DOS4GW.EXE` in its directory, or bound in: PMODE/W, DOS/32A, Tran's PMODE…) | Its own extender, unchanged |
 | DJGPP (needs a DPMI host) | HDPMI32, from HX DOS Extender, loaded automatically; `cwsdpmi.exe` in the program's directory takes precedence |
 | Windows (PE) | HX DOS Extender (see Features) |
+
+## DOS/4GW
+
+Some demos load no music, stop or fail to start under DOS/32A and run with the
+DOS/4GW of their time. `bare86 --install-runtime` downloads DOS/4GW 1.97 as
+distributed by [Open Watcom](https://github.com/open-watcom/open-watcom-v2)
+(`bld/redist/dos4gw`, fixed revision, checked SHA-256) into
+`~/.local/share/bare86/DOS4GW`.
+
+DOS/4GW is not free software: it belongs to Tenberry Software, and its
+redistribution terms are not clear. Bare86 never ships it and never downloads
+it on its own.
+
+Once installed, it is what programs bound to the DOS/4GW stub get. A
+`DOS4GW.EXE` in the program's directory or in `PATH` still comes first. A few
+programs do better with DOS/32A: give them `--dos32a` (`dos32a = on` in a
+`bare86.conf` or profile). To remove DOS/4GW, delete that directory.
 
 When a program fails under the extender it was given:
 

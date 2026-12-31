@@ -494,7 +494,7 @@ impl Dos {
 
     /// Extendeur à lancer à la place d'un programme lié à l'amorce de DOS/4G
     /// (voir `dos4g`) : le vrai `DOS4GW.EXE` de son répertoire ou du PATH,
-    /// sinon DOS/32A. Le lancer ici évite que l'amorce, qui le cherche d'abord
+    /// sinon celui de `runtime::extender` (DOS/4GW installé, à défaut DOS/32A). Le lancer ici évite que l'amorce, qui le cherche d'abord
     /// dans le répertoire courant, n'y trouve le DOS/32A servi sous ce nom.
     /// `None` : programme d'un autre type, ou DOS/32A indisponible (l'amorce
     /// s'exécute alors telle quelle).
@@ -504,7 +504,7 @@ impl Dos {
         }
         let (data, extender) = match self.real_dos4gw(mem, path, parent_env) {
             Some(extender) => (self.read_program(&extender).ok()?.0, extender),
-            None => (crate::runtime::dos32a()?.to_vec(), dos4gw_beside(path)?),
+            None => (crate::runtime::extender()?.to_vec(), dos4gw_beside(path)?),
         };
         let args = tail.trim_ascii_start();
         let mut line = [&b" "[..], path].concat();

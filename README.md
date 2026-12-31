@@ -107,6 +107,7 @@ When needed, Bare86 downloads third-party software that it does not include:
 HX DOS Extender (freeware, with a fork of some of its files and a few DLLs it lacks), wine9x
 (LGPL 2.1 or later, the Wine project's authors and JHRobotics; its licence is copied next to it as `WINE9X.TXT`) and
 DOS/32A. This product uses DOS/32 Advanced DOS
-Extender technology.
+Extender technology. DOS/4GW (Tenberry Software) is not free software and is not
+part of Bare86: `--install-runtime` downloads it, on request, from Open Watcom.
 
 Bare86 is by Nicolas BAUW, developed with [Claude Code](https://claude.com/claude-code).

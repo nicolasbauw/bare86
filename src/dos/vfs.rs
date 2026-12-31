@@ -77,10 +77,10 @@ const BUILTIN: &[(&str, &[u8])] = &[
 fn builtin(p: &Path) -> Option<&'static [u8]> {
     let name = p.file_name()?.to_str()?;
     let absent = || !is_virtual(p) && fs::symlink_metadata(p).is_err() && p.parent().is_some_and(Path::is_dir);
-    // DOS/4GW n'est pas redistribuable : DOS/32A, compatible, sous son nom
-    // (téléchargé au premier besoin), pour les programmes liés à son amorce.
+    // DOS/4GW n'est pas redistribuable : DOS/32A, compatible, sous son nom (téléchargé au premier besoin), ou
+    // DOS/4GW si `--install-runtime` l'a installé, pour les programmes liés à son amorce.
     if name.eq_ignore_ascii_case("DOS4GW.EXE") {
-        return if absent() { crate::runtime::dos32a() } else { None };
+        return if absent() { crate::runtime::extender() } else { None };
     }
     let (_, data) = BUILTIN.iter().find(|(n, _)| n.eq_ignore_ascii_case(name))?;
     absent().then_some(*data)

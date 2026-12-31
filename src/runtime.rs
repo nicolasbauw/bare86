@@ -72,6 +72,19 @@ const WINE9X_FILES: [(&str, &str); 6] = [
 const DOS32A_URL: &str = "https://www.ibiblio.org/pub/micro/pc-stuff/freedos/files/repositories/1.3/util/dos32a.zip";
 const DOS32A_SHA256: &str = "f9094975c61d03a5c3fffc778f49f46995d4a9ade0ec0c9b2e9750f987198f86";
 
+/// DOS/4GW 1.97 tel que le distribue Open Watcom (`bld/redist`), à une révision figée. Ses droits de
+/// redistribution ne sont pas clairs : il n'est jamais livré avec Bare86, seulement téléchargé chez l'utilisateur,
+/// à sa demande (`--install-runtime`).
+const DOS4GW_URL: &str = "https://raw.githubusercontent.com/open-watcom/open-watcom-v2/1b9e0ce0d53e289b194120e3e1cba76c6cab867e/bld/redist/dos4gw/dos4gw.exe";
+const DOS4GW_SHA256: &str = "b8265123ac8a189637448618409ef3ecd2e9f3e1a47062c685a02240f688dec1";
+
+/// `--dos32a` : DOS/32A même si DOS/4GW est installé.
+static PREFER_DOS32A: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+pub fn set_prefer_dos32a(on: bool) {
+    PREFER_DOS32A.store(on, std::sync::atomic::Ordering::Relaxed);
+}
+
 /// Répertoire de données de Bare86.
 pub fn data_dir() -> Option<PathBuf> {
     match std::env::var_os("XDG_DATA_HOME").filter(|d| !d.is_empty()) {
@@ -642,6 +655,66 @@ fn install_hx(base: &Path) -> Result<(), String> {
     result
 }
 
+/// Extendeur servi sous le nom `DOS4GW.EXE` quand le programme n'en a pas : DOS/4GW si `--install-runtime` l'a
+/// installé (et sans `--dos32a`), sinon DOS/32A.
+pub fn extender() -> Option<&'static [u8]> {
+    static DOS4GW: std::sync::OnceLock<Option<&'static [u8]>> = std::sync::OnceLock::new();
+    if !PREFER_DOS32A.load(std::sync::atomic::Ordering::Relaxed)
+        && let Some(exe) = *DOS4GW.get_or_init(|| {
+            let data = std::fs::read(data_dir()?.join("DOS4GW").join("DOS4GW.EXE")).ok()?;
+            Some(Box::leak(data.into_boxed_slice()))
+        })
+    {
+        return Some(exe);
+    }
+    dos32a()
+}
+
+/// Télécharge DOS/4GW dans `DOS4GW/` s'il n'y est pas ; rend son chemin.
+pub fn dos4gw_or_install() -> Result<PathBuf, String> {
+    let dir = data_dir().ok_or("no home directory")?.join("DOS4GW");
+    let exe = dir.join("DOS4GW.EXE");
+    if exe.is_file() {
+        return Ok(exe);
+    }
+    eprintln!(
+        "[dos4gw] downloading DOS/4GW 1.97 (Tenberry Software, not free software) as distributed by Open Watcom, from {DOS4GW_URL} into {}",
+        dir.display()
+    );
+    let data = download_checked(&dir, "dos4gw", DOS4GW_URL, DOS4GW_SHA256)?;
+    write_atomic(&exe, &data)?;
+    Ok(exe)
+}
+
+/// Contenu de `url`, téléchargé par curl (fichier provisoire dans `dir`) et vérifié.
+fn download_checked(dir: &std::path::Path, name: &str, url: &str, sha256: &str) -> Result<Vec<u8>, String> {
+    std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+    let part = dir.join(format!("{name}.tmp{}", std::process::id()));
+    let status = std::process::Command::new("curl")
+        .args(["-fsSL", "--retry", "2", "-o"])
+        .arg(&part)
+        .arg(url)
+        .status()
+        .map_err(|e| format!("curl: {e}"))?;
+    let data = std::fs::read(&part);
+    let _ = std::fs::remove_file(&part);
+    if !status.success() {
+        return Err(format!("download failed ({status})"));
+    }
+    let data = data.map_err(|e| format!("{}: {e}", part.display()))?;
+    let got = format!("{:x}", Sha256::digest(&data));
+    if got != sha256 {
+        return Err(format!("unexpected SHA-256 {got}"));
+    }
+    Ok(data)
+}
+
+fn write_atomic(path: &std::path::Path, data: &[u8]) -> Result<(), String> {
+    let tmp = path.with_extension(format!("tmp{}", std::process::id()));
+    std::fs::write(&tmp, data).map_err(|e| format!("{}: {e}", tmp.display()))?;
+    std::fs::rename(&tmp, path).map_err(|e| format!("{}: {e}", path.display()))
+}
+
 /// Contenu de DOS32A.EXE (servi sous le nom DOS4GW.EXE), téléchargé et
 /// installé dans `DOS32A/` au premier besoin ; `None` si c'est impossible
 /// (message affiché une fois).
@@ -663,33 +736,14 @@ fn dos32a_load() -> Result<Vec<u8>, String> {
         return Ok(data);
     }
     eprintln!("[dos4gw] DOS4GW.EXE missing: downloading DOS/32A 9.1.2 (Narech K., BSD-style licence) from {DOS32A_URL} into {}", dir.display());
-    std::fs::create_dir_all(&dir).map_err(|e| format!("{}: {e}", dir.display()))?;
-    let zip = dir.join(format!("dos32a.zip.tmp{}", std::process::id()));
-    let status = std::process::Command::new("curl")
-        .args(["-fsSL", "--retry", "2", "-o"])
-        .arg(&zip)
-        .arg(DOS32A_URL)
-        .status()
-        .map_err(|e| format!("curl: {e}"))?;
-    let data = std::fs::read(&zip);
-    let _ = std::fs::remove_file(&zip);
-    if !status.success() {
-        return Err(format!("download failed ({status})"));
-    }
-    let data = data.map_err(|e| format!("{}: {e}", zip.display()))?;
-    let got = format!("{:x}", Sha256::digest(&data));
-    if got != DOS32A_SHA256 {
-        return Err(format!("unexpected SHA-256 {got}"));
-    }
+    let data = download_checked(&dir, "dos32a.zip", DOS32A_URL, DOS32A_SHA256)?;
     let files = unzip(&data)?;
     let get = |name: &str| files.iter().find(|(p, _)| p.to_string_lossy().eq_ignore_ascii_case(name)).map(|(_, d)| d.clone());
     let bin = get("BIN/DOS32A.EXE").ok_or("BIN/DOS32A.EXE missing from the package")?;
     if let Some(licence) = get("DOC/DOS32A/LICENSE") {
         let _ = std::fs::write(dir.join("LICENSE"), licence);
     }
-    let tmp = dir.join(format!("DOS32A.EXE.tmp{}", std::process::id()));
-    std::fs::write(&tmp, &bin).map_err(|e| format!("{}: {e}", tmp.display()))?;
-    std::fs::rename(&tmp, &exe).map_err(|e| format!("{}: {e}", exe.display()))?;
+    write_atomic(&exe, &bin)?;
     Ok(bin)
 }
 
