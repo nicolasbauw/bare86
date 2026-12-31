@@ -374,6 +374,20 @@ fn watcom_files_and_exec() {
     std::fs::remove_dir_all(&dir).unwrap();
 }
 
+/// Un enfant qui écrase la pile de son parent : le retour d'EXEC suit PSP:0Ah, comme sous DOS.
+#[test]
+fn exec_returns_even_if_the_child_trashed_the_parent_stack() {
+    let dir = std::env::temp_dir().join(format!("bare86-execret-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("p.com"), program!("execret")).unwrap();
+    let mut pc = Pc::new(&Config::default(), Host::headless(Box::new(Capture::default()))).unwrap();
+    pc.mount(2, dir.clone());
+    pc.load_program(b"C:\\P.COM", b"").unwrap();
+    assert_eq!(pc.run().unwrap(), 0, "n° du contrôle en échec (voir asm/tests/execret.S)");
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
 /// Shell interne : commandes internes et lancement d'un programme.
 #[test]
 fn shell_session() {

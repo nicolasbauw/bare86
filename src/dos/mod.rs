@@ -416,7 +416,7 @@ impl Dos {
         for (_, idx) in handles::all(mem, root) {
             self.sft.add_ref(idx);
         }
-        self.procs = vec![Process { psp: root, parent_cpu: None }];
+        self.procs = vec![Process { psp: root, parent_cpu: None, parent_flags: 0 }];
         self.current_psp = root;
         self.dta = (root, 0x80);
         self.sync_sda(mem);
@@ -620,6 +620,17 @@ impl Dos {
         }
         let (fcb1, fcb2) = fcbs.unwrap_or_else(|| default_fcbs(tail));
         let init = PspInit { parent, env, top: seg + paras, jft, tail, fcb1, fcb2 };
+        // Cadre d'IRET de l'appelant : comme DOS, son adresse de retour devient le vecteur 22h, gardé dans le PSP
+        // de l'enfant, et y sera réécrite à sa fin, que la pile du parent ait été épargnée ou non (« Fields of the
+        // Nephilims » : le lanceur revenait dans le vide après les crédits).
+        let frame = parent_cpu.as_ref().map(|p| {
+            let at = lin(p.sreg(SS), p.w(SP));
+            [mem.read_u16(at), mem.read_u16(at + 2), mem.read_u16(at + 4)]
+        });
+        if let Some([ip, cs, _]) = frame {
+            mem.write_u16(0x22 * 4, ip);
+            mem.write_u16(0x22 * 4 + 2, cs);
+        }
         process::build_psp(mem, seg, &init);
         let mut cpu = exe.load(mem, seg, paras);
         cpu.set_w(AX, 0);
@@ -643,7 +654,7 @@ impl Dos {
             }
             p
         });
-        self.procs.push(Process { psp: seg, parent_cpu });
+        self.procs.push(Process { psp: seg, parent_cpu, parent_flags: frame.map_or(0, |f| f[2]) });
         self.current_psp = seg;
         self.dta = (seg, 0x80);
         self.sync_sda(mem);
@@ -714,6 +725,9 @@ impl Dos {
             Some(mut parent_cpu) => {
                 parent_cpu.seg_dirty = true;
                 *cpu = parent_cpu;
+                let at = lin(cpu.sreg(SS), cpu.w(SP));
+                mem.write(at, &v[..4]);
+                mem.write_u16(at + 4, p.parent_flags);
                 set_ret_flag(cpu, mem, CF, false);
                 Out::Keep
             }

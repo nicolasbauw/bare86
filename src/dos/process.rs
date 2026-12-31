@@ -37,6 +37,8 @@ pub struct Process {
     /// État du parent au moment de son INT 21h AH=4Bh, rétabli à la fin.
     /// `None` : lancé par l'hôte, sa fin termine la session.
     pub parent_cpu: Option<Cpu>,
+    /// Drapeaux de son cadre d'IRET à ce moment, réécrits avec l'adresse de retour.
+    pub parent_flags: u16,
 }
 
 /// Programme analysé, prêt à être chargé.
