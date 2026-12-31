@@ -42,7 +42,7 @@ d'avant le tri du 2026-12-29, figée), dans `SUIVI-RECHERCHE-DEMOS.md` et dans `
 - `mindphas` : avec la GUS en 220h (en 240h, écran blanc après l'œil) elle avance jusqu'après la planète, puis instruction invalide répétée (INT 06h, 2026-12-31).
 - `idx-magn` (DOS32 3.5β, faute 13), `mfx_uni` (noir).
 - `KMULTI` : logo noir une fois sur deux.
-- `phakedx` : va au bout à 25 MIPS et capturée (2026-12-31), mais les objets 3D annoncés par ses titres (« PHONG-SHADING »…) ne s'affichent pas, ni sous DOSBox à pleine vitesse. Sous QEMU (Cirrus) : surtout du noir puis le générique, pas d'objets.
+- `phakedx` : va au bout à 25 MIPS (2026-12-31). Parties 3D (« PHONG », « GOURAUD »…) noires chez nous, sous QEMU et sous 86Box (Pentium 133, S3, vrai BIOS) : sans doute la démo ou une carte précise. Les particules après « BUMP-MAPPING » durent une vingtaine de secondes sous 86Box, quelques secondes chez nous, et manquent à la capture de la collection.
 
 ### Autres démos sans résultat (cause non cherchée)
 - `shm2` : la partie en fichier batch se déroule, mais l'intro qui la précède annonce « sound initialization ... failed! » (cause non cherchée).
