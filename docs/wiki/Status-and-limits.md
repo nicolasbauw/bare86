@@ -12,8 +12,9 @@ among what does not, yet:
 - VESA is 2.0 by default. `--vbe3` reports 3.0 for the programs that require
   it, with the 3.0 mode-information fields and the scheduled display start,
   but without the protected-mode entry point (PMID) or refresh-rate control.
-- DOS/4GW is replaced by DOS/32A, and DJGPP's DPMI host by HDPMI: a few
-  programs need the original (see DOS extenders).
+- Built in, DOS/32A stands for DOS/4GW and HDPMI for DJGPP's DPMI host: a
+  few programs need the original. `--install-runtime` downloads DOS/4GW,
+  which is then used instead (see DOS extenders).
 - No IPX network for multiplayer games yet.
 - Under FreeDOS, a CD changed while running is not seen by the UDVD2 and
   SHSUCDX drivers (the built-in DOS sees it).
