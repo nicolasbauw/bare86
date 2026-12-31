@@ -32,7 +32,7 @@
     mov bl, 4
     jc fail
     sti
-    mov cx, 0x40
+    mov cx, 0x1000      # borne large : le drapeau tombe au premier battement de l'horloge (~1 ms)
     xor dx, dx
 2:  test byte ptr [flag], 0x80
     jnz 3f
