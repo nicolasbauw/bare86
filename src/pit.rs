@@ -122,6 +122,9 @@ impl Channel {
     }
 }
 
+/// Délai minimal, à l'heure vraie, d'une IRQ 0 dont le compte a été antidaté (`undate_short_count`).
+const CHAIN_MIN: Duration = Duration::from_micros(50);
+
 /// Durée au-delà de laquelle un compte du canal 0 figé (IRQ 0 non acquittée) repart.
 const FREEZE_MAX: Duration = Duration::from_millis(100);
 
@@ -297,6 +300,22 @@ impl Pit {
         }
     }
 
+    /// Compte du canal 0 chargé à la date antidatée `dated` (`vga::timer_write_now`) alors qu'il est
+    /// `real` : son IRQ 0 n'échoit pas avant `real` + `CHAIN_MIN`. Sans cela, un compte de quelques
+    /// microsecondes était échu dès son écriture, son IRQ 0 antidatait la suivante, et le
+    /// gestionnaire n'avait plus le temps de sortir (MIDAS à 10 kHz : « Fabric of Life », pile
+    /// d'interruption saturée au chargement ; il restait des échecs à 25 µs). Un compte long garde
+    /// sa date.
+    fn undate_short_count(&mut self, dated: Instant, real: Instant) {
+        let period = self.ch[0].period();
+        let earliest = real + CHAIN_MIN;
+        if dated < real && self.ch[0].loaded_at == dated && dated + period < earliest {
+            self.ch[0].loaded_at = earliest - period;
+            self.next_irq0 = Some(earliest);
+            self.shown_end = self.next_irq0;
+        }
+    }
+
     fn write_control(&mut self, v: u8, now: Instant) {
         let sel = usize::from(v >> 6);
         if sel == 3 {
@@ -449,11 +468,16 @@ impl IoDevice for PitPorts {
     }
 
     fn write(&mut self, port: u16, _: u8, value: u32) {
-        let now = crate::vga::timer_write_now(Instant::now());
+        let real = Instant::now();
+        let now = crate::vga::timer_write_now(real);
         let mut p = self.0.borrow_mut();
         let v = value as u8;
         match port {
-            0x40..=0x42 => p.write_counter(usize::from(port - 0x40), v, now),
+            0x40 => {
+                p.write_counter(0, v, now);
+                p.undate_short_count(now, real);
+            }
+            0x41..=0x42 => p.write_counter(usize::from(port - 0x40), v, now),
             0x43 => p.write_control(v, now),
             0x61 => p.write_61(v, now),
             _ => {}
@@ -464,6 +488,30 @@ impl IoDevice for PitPorts {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Compte court daté d'une échéance passée (`vga::timer_write_now`) : son
+    /// IRQ 0 attend `CHAIN_MIN` à l'heure vraie ; un compte long garde sa date.
+    #[test]
+    fn short_count_is_not_backdated() {
+        let mut p = Pit::new();
+        let real = Instant::now();
+        let dated = real - Duration::from_micros(40);
+        p.write_control(0x30, dated);
+        p.write_counter(0, 10, dated);
+        p.write_counter(0, 0, dated);
+        p.undate_short_count(dated, real);
+        assert_eq!(p.next_irq0(), Some(real + CHAIN_MIN));
+        // 1 000 tics (838 µs) : échéance gardée.
+        p.write_counter(0, 0xE8, dated);
+        p.write_counter(0, 0x03, dated);
+        p.undate_short_count(dated, real);
+        assert_eq!(p.next_irq0(), Some(dated + p.irq0_period()));
+        // Sans antidatage, un compte court reste tel quel.
+        p.write_counter(0, 10, real);
+        p.write_counter(0, 0, real);
+        p.undate_short_count(real, real);
+        assert_eq!(p.next_irq0(), Some(real + p.irq0_period()));
+    }
 
     /// Canal 0 : le compte ne repart qu'avec l'IRQ 0, même levée en retard
     /// ou après un rattrapage.
