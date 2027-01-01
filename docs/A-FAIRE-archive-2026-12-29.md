@@ -237,6 +237,12 @@ Règles : un point repoussé s'ajoute ICI (plus dans une section du SUIVI) ; un 
 
 - **ddg_meep (Abduction 1996) — TRAITÉ (2027-01-01)** : course du chronomètre de la démo, désormais reproduite à l'échelle du matériel (2027-01-01). Il lit le compte du PIT sous `cli` puis, après `popf`, le cumul tenu par son IRQ 0 : une IRQ servie entre les deux fait bondir puis reculer l'heure (division en erreur, boucle en `F000:0000`). Corrigé chez nous : lecture du canal 0 interruptions coupées (l'IRQ échue est levée et le compte repart, au lieu du compte figé de Turok), rafales arrêtées au `popf` quand une IRQ attend, changement de mode vidéo (30 ms) attendu interruptions permises (l'IRQ 0 y était retenue et perdue). Reste, au profil (60 MIPS) : environ 1 passage sur 3 gèle ; trace à l'appui, le compte lu vaut 1 (0,8 µs avant l'échéance) et l'IRQ tombe avant `popf`, ce que ferait aussi un vrai PC (lectures ISA d'environ 1 µs). 12 sur 12 à 200 MIPS. Confirmé sous 86Box (Pentium 100, GUS, FreeDOS, 2027-01-01) : 1 passage sur 4 va au bout, les autres restent bloqués aux mêmes endroits que chez nous (vers 125 s et 160 s) ; défaut de la démo, Bare86 est même plus clément. Plus rien à faire chez nous. Capture de la collection refaite le 2027-01-01 (scan-1996, va au bout).
 
+- **b98dem13 (« Fabric of Life », Bizarre 1998) — RÉGLÉ (2027-01-01)** : pile d'interruption 08h saturée au chargement (MIDAS à 10 kHz). Un compte PIT très court, antidaté, était échu dès son écriture. Son IRQ 0 attend désormais 50 µs à l'heure vraie (`undate_short_count`, `src/pit.rs`, 028c91a). Débordements : 30/30 avant, 0/30 après ; va au générique avec DOS/4GW. La faute sous DOS/32A notée auparavant n'a pas été revue.
+
+- **humanlife (Euskal 1998), urknall (The Gathering 1998) — CLASSÉS (2027-01-01)** : un fichier qu'elles cherchent manque dans leur propre archive (`bumping\height.pcx` pour humanlife, restée noire avec un substitut). Non creusées davantage ; candidates au retrait dans le suivi.
+
+- **jinsung (Compusphere 1998) — RIEN À CORRIGER (2027-01-01)** : fonctionne avec DOS/4GW ; à l'écran « Indoor Music System », deux Entrées rapprochées. Déroulée environ 150 s avec du son.
+
 ## 3. Programmes Windows (HX, wine9x, opengl32)
 
 - **Son FMOD/BASS par DSOUND (2026-12-18, publié dans HX .50)** : un tampon primaire lancé (`Play`, niveau `DSSCL_PRIORITY`,
