@@ -11,7 +11,6 @@ d'avant le tri du 2026-12-29, figée), dans `SUIVI-RECHERCHE-DEMOS.md` et dans `
 ## 1. DOS : à traiter, par cause supposée (liens non prouvés)
 
 ### Lanceurs et extendeurs
-- Amorce Watcom et `dos4gw.exe` du dossier courant (réglé le 2026-12-30, Bare86 pose `DOS4GPATH`) : reste `b98dem13` (pile d'interruption 08h saturée avec DOS4GW, faute sous DOS/32A).
 - « Runtime error 200 » en mode protégé (`firsttry` ; attendre un autre cas).
 
 ### Son (MIDAS, GUS, SB)
