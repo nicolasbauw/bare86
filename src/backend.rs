@@ -17,8 +17,8 @@ pub const POSTED_PORTS: std::ops::Range<u16> = 0x70..0x72;
 pub enum Exit<'a> {
     /// `size` : taille d'un accès (1, 2 ou 4) ; `data` en contient
     /// plusieurs pour une instruction de chaîne (`rep insw`, `rep outsb`…).
-    IoOut { port: u16, size: u8, data: &'a [u8] },
-    /// `if_on` : IF de l'invité au moment de la lecture.
+    /// `if_on` : IF de l'invité au moment de l'accès.
+    IoOut { port: u16, size: u8, data: &'a [u8], if_on: bool },
     IoIn { port: u16, size: u8, data: &'a mut [u8], if_on: bool },
     MmioRead { addr: u64, data: &'a mut [u8] },
     MmioWrite { addr: u64, data: &'a [u8] },

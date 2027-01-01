@@ -1282,10 +1282,14 @@ impl<B: Mmio> Exec<'_, B> {
             _ => self.cpu.reg(R::DX) as u16,
         };
         let size = ins.op_register(acc_op).size() as u8;
-        if !self.mmio.port_claims(port) || !self.io_allowed(port, size) {
+        let acc = self.loc(ins, acc_op)?;
+        let claimed = self.mmio.port_claims(port) || {
+            let out = if ins.mnemonic() == Mn::In { None } else { Some(self.get(acc, u32::from(size))?) };
+            self.cpu.flags & 0x200 == 0 && self.mmio.port_claims_if_off(port, out)
+        };
+        if !claimed || !self.io_allowed(port, size) {
             return Err(Bail);
         }
-        let acc = self.loc(ins, acc_op)?;
         if ins.mnemonic() == Mn::In {
             let v = self.mmio.port_in(port, size);
             self.set(acc, u32::from(size), v)?;

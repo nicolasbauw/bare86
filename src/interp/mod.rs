@@ -32,6 +32,14 @@ pub trait Mmio {
     fn port_claims(&self, _port: u16) -> bool {
         false
     }
+    /// Ports servis pendant la rafale seulement interruptions coupées (`out` : valeur écrite) : lecture
+    /// verrouillée du PIT. En trois sorties de VM (14 µs en tout), une IRQ 0 échue entre-temps était
+    /// livrée dès `popf`, entre la lecture du compteur et celle du cumul des battements : l'heure lue
+    /// faisait un bond, puis reculait (« Meep »). En rafale, elle l'est à la fin de la rafale.
+    /// Interruptions ouvertes, l'accès revient à la boucle, qui cède l'hôte pendant une attente.
+    fn port_claims_if_off(&self, _port: u16, _out: Option<u32>) -> bool {
+        false
+    }
     fn port_in(&mut self, _port: u16, _size: u8) -> u32 {
         u32::MAX
     }

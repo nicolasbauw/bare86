@@ -401,6 +401,12 @@ fn ram_to_video(vga: &RefCell<crate::vga::Vga>, mem: &crate::mem::GuestMem, part
     }
 }
 
+/// Commande de verrouillage d'un compteur du PIT (43h, bits 5-4 à 0, hors relecture groupée) : sans effet
+/// sur les échéances d'IRQ, contrairement aux changements de mode et aux écritures de compte.
+fn pit_latch_cmd(port: u16, v: u32) -> bool {
+    port == 0x43 && v & 0x30 == 0 && v & 0xC0 != 0xC0
+}
+
 /// Ports de la palette (DAC) : index d'écriture, de lecture, données.
 fn vga_dac_port(port: u16) -> bool {
     matches!(port, 0x3C7..=0x3C9)
@@ -433,6 +439,9 @@ impl Mmio for MmioBus<'_> {
     }
     fn port_claims(&self, port: u16) -> bool {
         self.serves_vga(port) || self.io.as_ref().is_some_and(|io| io.serves_in_burst(port))
+    }
+    fn port_claims_if_off(&self, port: u16, out: Option<u32>) -> bool {
+        self.io.is_some() && out.map_or(matches!(port, 0x40..=0x42), |v| pit_latch_cmd(port, v))
     }
     fn port_in(&mut self, port: u16, size: u8) -> u32 {
         self.port_accesses += 1;
@@ -2071,7 +2080,7 @@ impl<B: Backend> Pc<B> {
                     }
                 }
                 let d = match &exit {
-                    Exit::IoOut { port, size, data } => format!("out {port:X}h ({size}, {} bytes)", data.len()),
+                    Exit::IoOut { port, size, data, .. } => format!("out {port:X}h ({size}, {} bytes)", data.len()),
                     Exit::IoIn { port, size, data, .. } => format!("in {port:X}h ({size}, {} bytes)", data.len()),
                     Exit::MmioRead { addr, .. } => format!("mmio read {addr:X}"),
                     Exit::MmioWrite { addr, .. } => format!("mmio write {addr:X}"),
@@ -2103,7 +2112,7 @@ impl<B: Backend> Pc<B> {
                     let code = data[0];
                     self.bios.scancode(self.vm.mem(), code);
                 }
-                Exit::IoOut { port, size, data } => {
+                Exit::IoOut { port, size, data, if_on } => {
                     self.stats.io_ports.add(port);
                     // Sauf l'acquittement des interruptions (PIC).
                     if !matches!(port, 0x20 | 0x21 | 0xA0 | 0xA1) {
@@ -2113,6 +2122,8 @@ impl<B: Backend> Pc<B> {
                     // Palette : 768 écritures de suite (Quake en charge une à
                     // presque chaque image), servies en rafale.
                     port_burst = data.len() == usize::from(size) && (self.io.starts_burst(port) || vga_dac_port(port));
+                    // Verrouillage du compteur interruptions coupées : les deux lectures qui suivent, en rafale.
+                    port_burst |= !if_on && size == 1 && data.len() == 1 && pit_latch_cmd(port, data[0].into());
                     if vga_plane_port(port) {
                         self.stats.plane_exits += 1;
                     }

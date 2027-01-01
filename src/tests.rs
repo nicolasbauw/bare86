@@ -662,8 +662,9 @@ fn irq0_latency_during_interpreted_rep() {
     assert!(h.at_least(500) * 50 <= h.total(), "IRQ 0 en retard : {h:?}");
 }
 
-/// Lecture verrouillée du compteur interruptions coupées (chronomètres de démos) : pas de pause au milieu,
-/// qui la portait à 230 µs. Interruptions ouvertes, une attente en rafale cède toujours l'hôte.
+/// Lecture verrouillée du compteur interruptions coupées (chronomètres de démos) : ni pause au milieu,
+/// qui la portait à 230 µs, ni trois sorties de VM (14 µs) : servie en rafale, moins d'une µs.
+/// Interruptions ouvertes, une attente en rafale cède toujours l'hôte.
 #[test]
 fn pit_reads_are_not_stretched_with_interrupts_off() {
     let _guard = LATENCY_LOCK.lock().unwrap_or_else(|e| e.into_inner());
@@ -671,8 +672,8 @@ fn pit_reads_are_not_stretched_with_interrupts_off() {
     assert_eq!(code, 0, "{text}");
     let v: Vec<u32> = text.split_whitespace().map(|w| u32::from_str_radix(w, 16).expect("hexadécimal")).collect();
     eprintln!("pitread {v:?} pit_yields {}", pc.stats.pit_yields);
-    // v[1] : lectures de plus de 50 µs sur 20 000. Seuil large : `cargo test` charge la machine.
-    assert!(v[1] < 2000, "{text}");
+    // v[0] : lectures de plus de 10 µs sur 20 000. Seuil large : `cargo test` charge la machine.
+    assert!(v[0] < 2000, "{text}");
     assert!(pc.stats.pit_yields > 0, "{:?}", pc.stats);
 }
 
