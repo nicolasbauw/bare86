@@ -602,7 +602,7 @@ impl Backend for KvmVm {
             }
             Ok(VcpuExit::IoIn(port, data)) => {
                 // SAFETY: sortie d'E/S en cours.
-                Exit::IoIn { port, size: unsafe { io_size(kvm_run) }, data }
+                Exit::IoIn { port, size: unsafe { io_size(kvm_run) }, data, if_on: unsafe { (*kvm_run).if_flag != 0 } }
             }
             Ok(VcpuExit::MmioRead(addr, data)) => Exit::MmioRead { addr, data },
             Ok(VcpuExit::MmioWrite(addr, data)) => Exit::MmioWrite { addr, data },

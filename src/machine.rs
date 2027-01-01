@@ -2072,7 +2072,7 @@ impl<B: Backend> Pc<B> {
                 }
                 let d = match &exit {
                     Exit::IoOut { port, size, data } => format!("out {port:X}h ({size}, {} bytes)", data.len()),
-                    Exit::IoIn { port, size, data } => format!("in {port:X}h ({size}, {} bytes)", data.len()),
+                    Exit::IoIn { port, size, data, .. } => format!("in {port:X}h ({size}, {} bytes)", data.len()),
                     Exit::MmioRead { addr, .. } => format!("mmio read {addr:X}"),
                     Exit::MmioWrite { addr, .. } => format!("mmio write {addr:X}"),
                     Exit::Hlt => "hlt".into(),
@@ -2149,9 +2149,10 @@ impl<B: Backend> Pc<B> {
                         port_burst = true;
                     }
                 }
-                Exit::IoIn { port, size, data } => {
+                Exit::IoIn { port, size, data, if_on } => {
                     self.stats.io_ports.add(port);
-                    if self.pit_yield && matches!(port, 0x40..=0x42) && Self::pit_poll(&mut self.pit_polls, port) {
+                    // Interruptions coupées : lecture critique (chronomètre sous `cli`), jamais de pause.
+                    if self.pit_yield && matches!(port, 0x40..=0x42) && if_on && Self::pit_poll(&mut self.pit_polls, port) {
                         self.stats.pit_yields += 1;
                     }
                     if matches!(port, 0x3BA | 0x3DA)
@@ -2887,6 +2888,9 @@ impl<B: Backend> Pc<B> {
     /// (Verses tire ses nombres aléatoires des canaux 0, 1 et 2 à la suite,
     /// des milliers de fois par image ; cédé à chaque lecture, son fondu en
     /// étoile durait quatre fois trop).
+    ///
+    /// Jamais interruptions coupées : la pause entre les deux octets d'une
+    /// lecture verrouillée la portait de 20 à 230 µs (`asm/tests/pitread.S`).
     fn pit_poll(polls: &mut Option<(Instant, Instant, u16)>, port: u16) -> bool {
         let now = Instant::now();
         let start = match *polls {
