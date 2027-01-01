@@ -1647,3 +1647,13 @@ Signalé par l'utilisateur sur `scan-cd51` : à côté de `shots/ÉLÉMENT/`, de
 - L'impulsion est désormais rendue à la deuxième lecture de l'état après la livraison (`src/vga.rs`, `irq0_delivered`).
 - Avant : un passage sur deux allait au bout. Après : 8 sur 8 jusqu’au bout (et 3 passages de 100 s sans gel) ; l’un d’eux a marqué des arrêts passagers de l'image (35-60 s, 65-85 s) avant de finir.
 
+## 2027-01-01 : `qdfocfin`, plantage à la sortie (expliqué, non corrigé, retiré d'A-FAIRE)
+
+La démo (PMODE/W 1.21) joue en entier, puis `InternalError`. Chaîne relevée avec `BARE86_RING_MEM` au moment du
+plantage : `#GP(0)` en `0860:000205B3`, dans le `free` de la bibliothèque Watcom (pointeur de liste corrompu) ;
+PMODE/W traite le vecteur `0Dh` comme l'IRQ 5 ; son `IRETD` (`0008:0D0A`) prend le code d'erreur pour l'adresse de
+retour, d'où une nouvelle faute sans fin ; la pile (trames de 16 octets) descend sous le 1er Mo, dans la ROM.
+Même registres avec `--mem 16`, `32` et 64 ; avec la Sound Blaster, la sortie échoue aussi (INT 06h en boucle).
+Origine de la corruption non cherchée : défaut de la démo ou de notre environnement, non tranché. Elle ne touche
+que la sortie.
+
