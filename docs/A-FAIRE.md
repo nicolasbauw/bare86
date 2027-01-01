@@ -101,7 +101,6 @@ d'avant le tri du 2026-12-29, figée), dans `SUIVI-RECHERCHE-DEMOS.md` et dans `
 - `scan-win-complet` à reprendre à partir du CD 36 ; `nested-audit.py --cds 53-83` après la complétion Win32.
 - Lancer chaque exécutable des archives à plusieurs ; dépaqueter les archives imbriquées classées hors sujet.
 - Vérifications CD 37 à 40 et cas « à confirmer » de `scope-cd.txt`.
-- Reporter les profils (`data/profiles.txt`, sans écraser par `make-profiles.py`).
 - CLIP + OCR ; catalogue et site de captures (non décidé) ; seconde phase d'optimisation CPU.
 
 ## 5. Démo aux cochons (close), archives à retrouver, idées
