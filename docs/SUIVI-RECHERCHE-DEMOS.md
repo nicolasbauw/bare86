@@ -1657,3 +1657,13 @@ Même registres avec `--mem 16`, `32` et 64 ; avec la Sound Blaster, la sortie �
 Origine de la corruption non cherchée : défaut de la démo ou de notre environnement, non tranché. Elle ne touche
 que la sortie.
 
+## 2027-01-01 : `radiohuu` (Assembly 2000) et `feelgood`, retirés d'A-FAIRE
+
+`radiohuu` (version de compétition, CD 61) : triple faute vers 75 s. Une boucle de conversion 16 → 32 bits
+(`0015EDD4`, écriture en `0015EE1B`) écrit à partir d'une adresse nulle et recouvre l'IDT de l'extendeur (`1580h`) ;
+la première IRQ 0 suivante donne la triple faute. Même résultat avec DOS/4GW 1.97 et DOS/32A, 64 et 128 Mo,
+Sound Blaster, `--vbe1`, `--vbe3`, `--no-xms`, `--mips 0` et 100, et les réglages de son `DEMO.INI` (triple tampon,
+LFB, 32 bits). Avec `--mem 16` elle refuse (« out of mem »), avec `--ems 0` boucle INT 06h. Tampon jamais alloué,
+cause non cherchée : défaut probable de la démo (« quite unfinished » ; la version d'octobre 2000, CD 64, se déroule
+jusqu'au bout). `feelgood` : joue en entier, instruction invalide à la sortie seulement ; non repris.
+
