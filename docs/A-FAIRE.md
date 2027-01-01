@@ -25,7 +25,6 @@ d'avant le tri du 2026-12-29, figée), dans `SUIVI-RECHERCHE-DEMOS.md` et dans `
 ### Vidéo
 - `mindphas` : avec la GUS en 220h (en 240h, écran blanc après l'œil) elle avance jusqu'après la planète, puis instruction invalide répétée (INT 06h, 2026-12-31).
 - `idx-magn` (DOS32 3.5β, faute 13).
-- `mfx_uni` : noir, la musique joue avec la GUS ; mode 146h posé puis plantage (`jmp $` sous PMODE/W, #GP à l'EIP 9695h avec `--dpmi`). Aucun fichier manquant. Noir aussi sous DOSBox Staging (qui prend le mode 111h). Cause non trouvée (2027-01-01).
 - `KMULTI` : logo noir une fois sur deux.
 - `phakedx` : va au bout à 25 MIPS (2026-12-31). Parties 3D (« PHONG », « GOURAUD »…) noires chez nous, sous QEMU et sous 86Box (Pentium 133, S3, vrai BIOS) : sans doute la démo ou une carte précise. Les particules après « BUMP-MAPPING » durent une vingtaine de secondes sous 86Box, quelques secondes chez nous, et manquent à la capture de la collection.
 

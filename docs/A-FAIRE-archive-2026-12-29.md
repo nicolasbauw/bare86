@@ -243,6 +243,8 @@ Règles : un point repoussé s'ajoute ICI (plus dans une section du SUIVI) ; un 
 
 - **jinsung (Compusphere 1998) — RIEN À CORRIGER (2027-01-01)** : fonctionne avec DOS/4GW ; à l'écran « Indoor Music System », deux Entrées rapprochées. Déroulée environ 150 s avec du son.
 
+- **mfx_uni (Democracy 1997) — CLASSÉ sur décision de l'utilisateur (2027-01-01), non réglé** : écran noir, la musique joue avec la GUS ; mode 146h posé puis plantage (`jmp $` sous PMODE/W, #GP à l'EIP 9695h avec `--dpmi`, point d'arrêt linéaire non atteint). Aucun fichier manquant. Noir aussi sous DOSBox Staging (mode 111h). Cause non trouvée.
+
 ## 3. Programmes Windows (HX, wine9x, opengl32)
 
 - **Son FMOD/BASS par DSOUND (2026-12-18, publié dans HX .50)** : un tampon primaire lancé (`Play`, niveau `DSSCL_PRIORITY`,
