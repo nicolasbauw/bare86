@@ -318,6 +318,8 @@ struct MmioBus<'a> {
     // Sonde BARE86_JITPROBE : registres de plans servis pendant la rafale.
     probe: bool,
     plane_outs: u64,
+    /// Minuterie et contrôleur d'interruptions (`Mmio::irq_waiting`, `Mmio::port_if_off`).
+    timers: Option<(&'a RefCell<crate::pit::Pit>, &'a RefCell<crate::pic::Pic>)>,
 }
 
 // Sonde du traducteur dynamique (BARE86_JITPROBE, branche dyntrans) :
@@ -401,6 +403,37 @@ fn ram_to_video(vga: &RefCell<crate::vga::Vga>, mem: &crate::mem::GuestMem, part
     }
 }
 
+/// IRQ 0 échue : levée au PIC.
+fn raise_due_irq0(pit: &RefCell<crate::pit::Pit>, pic: &RefCell<crate::pic::Pic>, now: Instant) {
+    let mut pit = pit.borrow_mut();
+    let masked = pic.borrow().irq0_masked();
+    if let Some(due) = pit.next_irq0()
+        && pit.take_irq0(now, masked)
+    {
+        pic.borrow_mut().raise(0);
+        if !masked {
+            crate::vga::irq0_taken(due, now);
+        }
+    }
+}
+
+/// Lecture du canal 0 du PIT interruptions coupées : comme sur la puce, l'IRQ 0 échue est déjà levée
+/// (elle attend IF) et le compte est reparti. Interruptions ouvertes, il reste figé jusqu'à
+/// l'acquittement (`Pit::ticks`) : la puce aurait déjà servi l'IRQ, chez nous elle ne part qu'après
+/// la lecture. Le chronomètre de « Meep » lit le compte sous `cli`, puis son cumul après `popf` :
+/// figé, le compte se combinait avec un cumul déjà avancé par l'IRQ, et l'heure reculait ensuite.
+fn pit_read_with_interrupts_off(pit: &RefCell<crate::pit::Pit>, pic: &RefCell<crate::pic::Pic>) {
+    let now = Instant::now();
+    raise_due_irq0(pit, pic, now);
+    pit.borrow_mut().show_raised_period(now);
+}
+
+/// Commande du PIT qui fige le compte du canal 0 : verrouillage (bits 7-6 à 0), ou relecture groupée
+/// (C0h-FFh) du compte (bit 5 à 0) avec le canal 0 (bit 1).
+fn pit_ch0_latch_cmd(port: u16, v: u32) -> bool {
+    port == 0x43 && if v & 0xC0 == 0xC0 { v & 0x22 == 0x02 } else { v & 0xF0 == 0 }
+}
+
 /// Commande de verrouillage d'un compteur du PIT (43h, bits 5-4 à 0, hors relecture groupée) : sans effet
 /// sur les échéances d'IRQ, contrairement aux changements de mode et aux écritures de compte.
 fn pit_latch_cmd(port: u16, v: u32) -> bool {
@@ -439,6 +472,16 @@ impl Mmio for MmioBus<'_> {
     }
     fn port_claims(&self, port: u16) -> bool {
         self.serves_vga(port) || self.io.as_ref().is_some_and(|io| io.serves_in_burst(port))
+    }
+    fn irq_waiting(&self) -> bool {
+        self.timers.is_some_and(|(_, pic)| pic.borrow().pending().is_some())
+    }
+    fn port_if_off(&mut self, port: u16, out: Option<u32>) {
+        if let Some((pit, pic)) = self.timers
+            && out.map_or(port == 0x40, |v| pit_ch0_latch_cmd(port, v))
+        {
+            pit_read_with_interrupts_off(pit, pic);
+        }
     }
     fn port_claims_if_off(&self, port: u16, out: Option<u32>) -> bool {
         self.io.is_some() && out.map_or(matches!(port, 0x40..=0x42), |v| pit_latch_cmd(port, v))
@@ -1551,16 +1594,8 @@ impl<B: Backend> Pc<B> {
     /// Minuterie : IRQ 0 échue, cadence du battement.
     fn service_timers(&mut self) -> Result<()> {
         let now = Instant::now();
-        let mut pit = self.pit.borrow_mut();
-        let masked = self.pic.borrow().irq0_masked();
-        if let Some(due) = pit.next_irq0()
-            && pit.take_irq0(now, masked)
-        {
-            self.pic.borrow_mut().raise(0);
-            if !masked {
-                crate::vga::irq0_taken(due, now);
-            }
-        }
+        raise_due_irq0(&self.pit, &self.pic, now);
+        let pit = self.pit.borrow();
         // FERR# : le processeur virtuel ne sort pas pendant la boucle de #MF ; l'erreur est vue au battement.
         if !self.ferr && now.duration_since(self.ferr_checked) >= FERR_CHECK {
             self.ferr_checked = now;
@@ -1667,7 +1702,7 @@ impl<B: Backend> Pc<B> {
     fn short_transfer_burst(&mut self) -> Result<()> {
         if self.interp {
             let mut vga = self.vga.borrow_mut();
-            let mut bus = MmioBus { vga: &mut vga, accesses: 0, reads: 0, io: Some(&mut self.io), port_accesses: 0, plane_read: false, probe: false, plane_outs: 0 };
+            let mut bus = MmioBus { vga: &mut vga, accesses: 0, reads: 0, io: Some(&mut self.io), port_accesses: 0, plane_read: false, probe: false, plane_outs: 0, timers: None };
             let burst = interp::continue_in_host(&mut self.vm, &mut bus, u64::MAX, u64::from(SHORT_TRANSFER_STEPS))?;
             self.stats.interpreted += burst.instructions;
         }
@@ -1924,7 +1959,7 @@ impl<B: Backend> Pc<B> {
         }
         let now = Instant::now();
         let mut until = self.next_timer_irq().unwrap_or(now + HALT_MAX).min(now + HALT_MAX);
-        if let Some(d) = self.bios.delay_until {
+        if let Some(d) = self.bios.delay_until.or(self.bios.mode_set_until) {
             until = until.min(d);
         }
         self.wait_until(until);
@@ -2118,6 +2153,9 @@ impl<B: Backend> Pc<B> {
                     if !matches!(port, 0x20 | 0x21 | 0xA0 | 0xA1) {
                         self.vga_polls = None;
                     }
+                    if !if_on && size == 1 && data.len() == 1 && pit_ch0_latch_cmd(port, data[0].into()) {
+                        pit_read_with_interrupts_off(&self.pit, &self.pic);
+                    }
                     self.io.write(port, size, data);
                     // Palette : 768 écritures de suite (Quake en charge une à
                     // presque chaque image), servies en rafale.
@@ -2171,6 +2209,9 @@ impl<B: Backend> Pc<B> {
                     {
                         self.stats.vga_yields += 1;
                     }
+                    if !if_on && port == 0x40 {
+                        pit_read_with_interrupts_off(&self.pit, &self.pic);
+                    }
                     // Avant la lecture : l'octet n'est pas encore servi.
                     let kbd_idle = port == 0x60 && self.keys.is_empty() && self.kbc.borrow().is_empty();
                     self.io.read(port, size, data);
@@ -2188,7 +2229,7 @@ impl<B: Backend> Pc<B> {
                 }
                 Exit::MmioRead { addr, data } => {
                     let mut vga = self.vga.borrow_mut();
-                    let mut bus = MmioBus { vga: &mut vga, accesses: 0, reads: 0, io: None, port_accesses: 0, plane_read: false, probe: false, plane_outs: 0 };
+                    let mut bus = MmioBus { vga: &mut vga, accesses: 0, reads: 0, io: None, port_accesses: 0, plane_read: false, probe: false, plane_outs: 0, timers: None };
                     for (i, b) in data.iter_mut().enumerate() {
                         let a = addr as u32 + i as u32;
                         *b = if bus.claims(a, false) { bus.read8(a) } else { 0xFF };
@@ -2201,7 +2242,7 @@ impl<B: Backend> Pc<B> {
                 }
                 Exit::MmioWrite { addr, data } => {
                     let mut vga = self.vga.borrow_mut();
-                    let mut bus = MmioBus { vga: &mut vga, accesses: 0, reads: 0, io: None, port_accesses: 0, plane_read: false, probe: false, plane_outs: 0 };
+                    let mut bus = MmioBus { vga: &mut vga, accesses: 0, reads: 0, io: None, port_accesses: 0, plane_read: false, probe: false, plane_outs: 0, timers: None };
                     for (i, &b) in data.iter().enumerate() {
                         bus.write8(addr as u32 + i as u32, b);
                     }
@@ -2266,7 +2307,7 @@ impl<B: Backend> Pc<B> {
                 // Toute rafale passe au traducteur quand il est engagé.
                 let use_jit = self.jit_ready();
                 let mut vga = self.vga.borrow_mut();
-                let mut bus = MmioBus { vga: &mut vga, accesses: 0, reads: 0, io: Some(&mut self.io), port_accesses: 0, plane_read, probe: probe_burst, plane_outs: 0 };
+                let mut bus = MmioBus { vga: &mut vga, accesses: 0, reads: 0, io: Some(&mut self.io), port_accesses: 0, plane_read, probe: probe_burst, plane_outs: 0, timers: Some((&self.pit, &self.pic)) };
                 let idle = if probe_burst { 1_000_000 } else { IDLE_LIMIT };
                 bus.probe |= use_jit;
                 let burst_start = Instant::now();

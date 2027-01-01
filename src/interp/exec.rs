@@ -1290,6 +1290,10 @@ impl<B: Mmio> Exec<'_, B> {
         if !claimed || !self.io_allowed(port, size) {
             return Err(Bail);
         }
+        if self.cpu.flags & 0x200 == 0 {
+            let out = if ins.mnemonic() == Mn::In { None } else { Some(self.get(acc, u32::from(size))?) };
+            self.mmio.port_if_off(port, out);
+        }
         if ins.mnemonic() == Mn::In {
             let v = self.mmio.port_in(port, size);
             self.set(acc, u32::from(size), v)?;

@@ -32,6 +32,14 @@ pub trait Mmio {
     fn port_claims(&self, _port: u16) -> bool {
         false
     }
+    /// Interruption en attente au PIC : la rafale s'arrête dès que l'invité lève IF (hors ombre
+    /// d'interruption), où le processeur servirait l'interruption. Sinon elle attendait la fin de la
+    /// rafale : après `popf`, « Meep » lisait alors son cumul de battements avant l'IRQ 0.
+    fn irq_waiting(&self) -> bool {
+        false
+    }
+    /// Accès à un port servi interruptions coupées, juste avant lui (`out` : valeur écrite).
+    fn port_if_off(&mut self, _port: u16, _out: Option<u32>) {}
     /// Ports servis pendant la rafale seulement interruptions coupées (`out` : valeur écrite) : lecture
     /// verrouillée du PIT. En trois sorties de VM (14 µs en tout), une IRQ 0 échue entre-temps était
     /// livrée dès `popf`, entre la lecture du compteur et celle du cumul des battements : l'heure lue
@@ -461,7 +469,12 @@ fn run_burst_with<M: Mmio>(cpu: &mut Cpu, mem: &GuestMem, mmio: &mut M, idle_lim
     let mut mmio_accesses = 0;
     let mut idle = 0;
     let mut shadow = 0;
+    // IF levé par une instruction de la rafale (`popf`, `sti`, `iret`…), une interruption en attente.
+    let mut if_opened = false;
     let reason = loop {
+        if if_opened && shadow == 0 {
+            break StopReason::Stopped;
+        }
         // Jamais entre `mov ss` et l'instruction suivante (`mov sp`, en général) : une IRQ injectée là
         // empilerait sur la nouvelle pile avec l'ancien pointeur.
         if instructions >= budget && shadow == 0 {
@@ -480,6 +493,7 @@ fn run_burst_with<M: Mmio>(cpu: &mut Cpu, mem: &GuestMem, mmio: &mut M, idle_lim
         // sans consulter le battement, et l'IRQ 0 attendait d'autant (countup, Abort99).
         let rep_budget = budget.saturating_sub(instructions).clamp(1, REP_SLICE);
         let opens = opens_shadow(&e.ins, cpu.flags);
+        let if_before = cpu.flags & alu::IF;
         let mut ex = Exec { cpu: &mut *cpu, mem, mmio: &mut *mmio, mmio_hits: 0, rep_budget, flags_push: None, addr32: e.addr32, dry: None };
         let result = ex.run(&e.ins, e.fast);
         let (hits, used) = (ex.mmio_hits, rep_budget - ex.rep_budget);
@@ -492,6 +506,7 @@ fn run_burst_with<M: Mmio>(cpu: &mut Cpu, mem: &GuestMem, mmio: &mut M, idle_lim
             break StopReason::Unsupported;
         }
         shadow = opens;
+        if_opened |= if_before == 0 && cpu.flags & alu::IF != 0 && mmio.irq_waiting();
         // Arrêt demandé par le bus (battement, changement de configuration
         // de la carte) : une affaire de politique, pas d'exactitude ;
         // consulté toutes les 16 instructions (il évalue la configuration VGA).

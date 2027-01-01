@@ -677,6 +677,39 @@ fn pit_reads_are_not_stretched_with_interrupts_off() {
     assert!(pc.stats.pit_yields > 0, "{:?}", pc.stats);
 }
 
+/// Canal 0 lu interruptions coupées (chronomètre de « Meep ») : comme sur la puce, le compte repart à
+/// l'échéance et l'IRQ 0 attend au PIC, puis `popf` la fait servir avant l'instruction suivante. Avec ou
+/// sans rafales de l'interpréteur. Figé jusqu'à l'acquittement, le compte ne repartait qu'au bout de
+/// `FREEZE_MAX` (100 ms par tour, 2 s en tout), ou pas du tout en rafale.
+#[test]
+fn pit_count_wraps_and_irq0_waits_with_interrupts_off() {
+    let _guard = LATENCY_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    for interp in [true, false] {
+        let cfg = Config { extended_kb: 15 * 1024, interp, ..Config::default() };
+        let (mut pc, out) = machine(&cfg, program!("pitrace"));
+        let start = std::time::Instant::now();
+        let code = pc.run().expect("exécution");
+        let text = String::from_utf8_lossy(&out.0.borrow()).into_owned();
+        // Tours sans compte reparti, puis tours où l'IRQ 0 n'a pas été servie à `popf`.
+        assert_eq!((code, text.trim()), (0, "0000 0000"), "interp {interp}");
+        assert!(start.elapsed() < std::time::Duration::from_secs(1), "interp {interp}: {:?}", start.elapsed());
+    }
+}
+
+#[test]
+fn irq0_served_during_video_mode_sets() {
+    let _guard = LATENCY_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let (mut pc, out) = machine(&Config { extended_kb: 15 * 1024, ..Config::default() }, program!("modeset"));
+    assert_eq!(pc.run().expect("exécution"), 0);
+    let text = String::from_utf8_lossy(&out.0.borrow()).into_owned();
+    // Dix changements de mode d'au moins 30 ms, IRQ 0 à 1 kHz : 300 au moins, sauf gigue de l'hôte ; puis
+    // un changement sous `cli`, pendant lequel aucune IRQ n'est servie.
+    let n: Vec<u16> = text.split_whitespace().filter_map(|w| u16::from_str_radix(w, 16).ok()).collect();
+    assert_eq!(n.len(), 2, "sortie {text:?}");
+    assert!(n[0] >= 250, "{} IRQ 0 servies pendant les changements de mode", n[0]);
+    assert_eq!(n[1], 0, "IRQ 0 servies pendant un changement de mode sous cli");
+}
+
 #[test]
 fn irq0_latency_free_running() {
     check_irq0_latency(&Config::default());

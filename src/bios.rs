@@ -365,12 +365,14 @@ pub struct Bios {
     pub delay_until: Option<std::time::Instant>,
     /// Début du prochain retour vertical que l'appel INT 10h AX=4F07h BL=80h en cours attend (`Flow::Wait` jusque-là).
     vbl_until: Option<std::time::Instant>,
+    /// Fin du changement de mode en cours (`MODE_SET_LATENCY`, `Flow::Wait` jusque-là).
+    pub mode_set_until: Option<std::time::Instant>,
 }
 
 impl Bios {
     pub fn new(extended_kb: usize, vga: std::rc::Rc<std::cell::RefCell<crate::vga::Vga>>) -> Self {
         GFX_VGA.with(|g| *g.borrow_mut() = Some(vga.clone()));
-        Self { extended_kb, e0: false, warned_modes: BTreeSet::new(), mouse: crate::mouse::Mouse::new(), vbe2: true, vbe3: false, vram: crate::vga::FB_SIZE, truecolor32: false, no_vbe32: false, vga, disks: Default::default(), host_memory: true, delay_until: None, vbl_until: None, clock: None }
+        Self { extended_kb, e0: false, warned_modes: BTreeSet::new(), mouse: crate::mouse::Mouse::new(), vbe2: true, vbe3: false, vram: crate::vga::FB_SIZE, truecolor32: false, no_vbe32: false, vga, disks: Default::default(), host_memory: true, delay_until: None, vbl_until: None, mode_set_until: None, clock: None }
     }
 
     /// ROM, IVT, BDA, écran texte effacé.
@@ -445,7 +447,6 @@ impl Bios {
     // ---- Vidéo ----
 
     fn set_mode(&mut self, mem: &GuestMem, al: u8) -> Flow {
-        mode_set_latency();
         let mode = al & 0x7F;
         let (cols, rows): (u16, u8) = match mode {
             0 | 1 | 4 | 5 | 0x0D | 0x13 => (40, 25),
@@ -497,6 +498,18 @@ impl Bios {
             }
         }
         Flow::Continue
+    }
+
+    /// Changement de mode (INT 10h AH=00h, AX=4F02h) : vrai tant que `MODE_SET_LATENCY` n'est pas écoulée
+    /// depuis le premier appel (l'appel est alors rejoué après un `hlt`, interruptions permises).
+    fn mode_set_wait(&mut self) -> bool {
+        let now = std::time::Instant::now();
+        let until = *self.mode_set_until.get_or_insert(now + MODE_SET_LATENCY);
+        if now < until {
+            return true;
+        }
+        self.mode_set_until = None;
+        false
     }
 
     /// INT 10h AH=10h : registres de palette du contrôleur d'attributs et
@@ -568,6 +581,15 @@ impl Bios {
         let ah = cpu.hi(AX);
         let al = cpu.lo(AX);
         let page_bh = cpu.hi(BX) & 7;
+        if ah == 0x00 || (ah == 0x4F && al == 0x02) {
+            // Appelant sous `cli` (FLAGS empilés par INT) : pas d'interruption pendant l'appel, l'hôte dort.
+            let caller_if = mem.read_u16(cpu.linear(2, (cpu.gpr[4] + 4) & 0xFFFF) as usize) & 0x200 != 0;
+            if !caller_if {
+                std::thread::sleep(MODE_SET_LATENCY);
+            } else if self.mode_set_wait() {
+                return Flow::Wait;
+            }
+        }
         match ah {
             0x00 => return self.set_mode(mem, al),
             0x01 => mem.write_u16(bda::CURSOR_SHAPE, cpu.w(CX)),
@@ -899,7 +921,6 @@ impl Bios {
                     // Colonnes et lignes de texte de ce mode, comme les BIOS VESA (AH=0Fh, AH=1Bh).
                     mem.write_u16(bda::COLS, m.width as u16 / 8);
                     mem.write_u8(bda::ROWS, (m.height / 16).saturating_sub(1) as u8);
-                    mode_set_latency();
                     self.vga.borrow_mut().set_vbe(v, !keep);
                     true
                 } else {
@@ -1283,11 +1304,9 @@ fn vga_info(cpu: &mut Cpu, mem: &GuestMem) {
 /// lire leur horloge avant le premier tick de leur minuterie : l'« Indoor Music System » (Markku, Assembly 97)
 /// (Markku) démarre sa position à une valeur négative (la latence du tampon) et, en GUS, la convertit en non signé ;
 /// une référence prise dans cette fenêtre rendait l'effet d'ouverture figé (3600 s moins quelques millisecondes).
+/// Attendue interruptions permises (tremplin `WAIT10`) si l'appelant les permet : dormie dans l'hôte, elle retenait
+/// l'IRQ 0, perdue à plus de 33 Hz (« Meep »). Appelant sous `cli`, l'hôte dort encore.
 const MODE_SET_LATENCY: std::time::Duration = std::time::Duration::from_millis(30);
-
-fn mode_set_latency() {
-    std::thread::sleep(MODE_SET_LATENCY);
-}
 
 fn is_text(mode: u8) -> bool {
     mode <= 3 || mode == 7

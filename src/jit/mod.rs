@@ -732,6 +732,13 @@ impl Jit {
                     return (done + b.instructions.saturating_sub(1), StopReason::Unsupported);
                 }
                 done += b.instructions;
+                // IF levé avec une interruption en attente (`Mmio::irq_waiting`) : à servir tout de suite.
+                if b.reason == StopReason::Stopped {
+                    if writes {
+                        self.touch();
+                    }
+                    return (done, StopReason::Stopped);
+                }
                 // Le pas a pu écrire dans du code traduit (sinon, comme pour
                 // un `out`, les blocs restent vérifiés), ou changer la
                 // configuration de la carte (registres de plans).

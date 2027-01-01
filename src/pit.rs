@@ -224,6 +224,18 @@ impl Pit {
     }
 
 
+    /// IRQ 0 levée mais pas encore acquittée (compte figé sur la fin de la période, voir `ticks`) : le
+    /// compte passe à la période en cours, comme sur la puce. Lecture interruptions coupées
+    /// (`Pc::pit_read_with_interrupts_off`) : l'IRQ attend IF, elle ne peut pas précéder la lecture.
+    pub fn show_raised_period(&mut self, now: Instant) {
+        if let (Some(end), Some(next)) = (self.shown_end, self.next_irq0)
+            && end <= now
+            && end < next
+        {
+            self.shown_end = Some(next);
+        }
+    }
+
     /// L'invité a acquitté l'IRQ 0 (cycle INTA) : le compte du canal 0
     /// passe à la période en cours.
     pub fn irq0_acknowledged(&mut self) {
@@ -245,7 +257,8 @@ impl Pit {
     /// battement suivant, ou retenue par un invité aux interruptions
     /// masquées, laissait voir un compte reparti avec un compteur de tics
     /// pas encore avancé, et l'heure lue reculait (`GetTickCount` de HX,
-    /// qui combine les deux : `Sleep` de seize jours dans Turok).
+    /// qui combine les deux : `Sleep` de seize jours dans Turok). Sauf lecture interruptions coupées,
+    /// où l'IRQ levée attend IF et le compte repart comme sur la puce (`show_raised_period`).
     fn ticks(&self, i: usize, now: Instant) -> u64 {
         let c = &self.ch[i];
         if i == 0
