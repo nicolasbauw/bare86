@@ -11,7 +11,7 @@ d'avant le tri du 2026-12-29, figée), dans `SUIVI-RECHERCHE-DEMOS.md` et dans `
 ## 1. DOS : à traiter, par cause supposée (liens non prouvés)
 
 ### Lanceurs et extendeurs
-- Amorce Watcom et `dos4gw.exe` du dossier courant (réglé le 2026-12-30, Bare86 pose `DOS4GPATH`) : restent `b98dem13` (pile d'interruption 08h saturée avec DOS4GW, faute sous DOS/32A) et `humanlife` (noir après la bannière).
+- Amorce Watcom et `dos4gw.exe` du dossier courant (réglé le 2026-12-30, Bare86 pose `DOS4GPATH`) : reste `b98dem13` (pile d'interruption 08h saturée avec DOS4GW, faute sous DOS/32A).
 - « Runtime error 200 » en mode protégé (`firsttry` ; attendre un autre cas).
 
 ### Son (MIDAS, GUS, SB)
@@ -33,7 +33,6 @@ d'avant le tri du 2026-12-29, figée), dans `SUIVI-RECHERCHE-DEMOS.md` et dans `
 - `shm2` : la partie en fichier batch se déroule, mais l'intro qui la précède annonce « sound initialization ... failed! » (cause non cherchée).
 - `bliss` : émule une disquette A: par l'INT 13h, que le DOS intégré ne lit pas. Elle tourne en entier sous un vrai DOS (FreeDOS avec HIMEMX, `--hda … --boot`, 2026-12-31) : limite du DOS intégré, pas de l'émulation.
 - `vcowboy` : programme Windows, non comparable sous DOS.
-- Fichier introuvable dans leur propre archive : `urknall`.
 - Isolées des anciens balayages : `HJB_NEON`, `ATMOZ2`, `SYS4KX`, `RESNOW`, `MINDCTRL`, `SNS_7GFN`, `HYPNO2`, `WIPE_N64`, `ARKHAM`, `CTSLRW95`, `MADCOW`, `warpglid`.
 - Fichiers inutilisables : `yawn` (Rush Hours 98), `silje`, `ost_bs`, `m18` (Romantica 98) : archives abîmées sur scene.org même, sans autre copie sur Demozoo (2026-12-30). Captures retirées du scan 1998, marquées « écartée » dans l'index.
 - Autres archives abîmées à la source, effet non vérifié : `pls_eyes`, `unk_flas` (1996), `shit.arj` (1997), `dfc_boar`, `exs_stef`, `snqbaard` (1998).
