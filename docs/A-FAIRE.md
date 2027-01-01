@@ -23,7 +23,7 @@ d'avant le tri du 2026-12-29, figée), dans `SUIVI-RECHERCHE-DEMOS.md` et dans `
 - Second Reality : triple faute rare, à revérifier.
 
 ### Vidéo
-- `mindphas` : avec la GUS en 220h (en 240h, écran blanc après l'œil) elle avance jusqu'après la planète, puis instruction invalide répétée (INT 06h, 2026-12-31).
+- `mindphas` : GUS en 220h. Démarrage aléatoire après le réglage du son : l'œil apparaît 5 fois sur 8 à 200 MIPS, 0 sur 8 à 40 MIPS (la vitesse du profil intégré) sur 40 s ; ensuite écran blanc, image brouillée ou INT 06h répétée. Même chose avec le binaire d'avant les commits PIT du 2027-01-01. Cause non trouvée (2027-01-02).
 - `idx-magn` (DOS32 3.5β, faute 13).
 - `KMULTI` : logo noir une fois sur deux.
 - `phakedx` : va au bout à 25 MIPS (2026-12-31). Parties 3D (« PHONG », « GOURAUD »…) noires chez nous, sous QEMU et sous 86Box (Pentium 133, S3, vrai BIOS) : sans doute la démo ou une carte précise. Les particules après « BUMP-MAPPING » durent une vingtaine de secondes sous 86Box, quelques secondes chez nous, et manquent à la capture de la collection.
