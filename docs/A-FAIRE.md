@@ -30,7 +30,7 @@ d'avant le tri du 2026-12-29, figée), dans `SUIVI-RECHERCHE-DEMOS.md` et dans `
 
 ### Autres démos sans résultat (cause non cherchée)
 - `vcowboy` : programme Windows, non comparable sous DOS.
-- Isolées des anciens balayages, programmes Windows, rejoués le 2027-01-02 : `CTSLRW95` (fenêtre en partie dessinée), `MADCOW` (noire), `warpglid`.
+- Isolée des anciens balayages : `CTSLRW95` (CD 22, Windows), fenêtre en partie dessinée puis figée.
 - Fichiers inutilisables : `yawn` (Rush Hours 98), `silje`, `ost_bs`, `m18` (Romantica 98) : archives abîmées sur scene.org même, sans autre copie sur Demozoo (2026-12-30). Captures retirées du scan 1998, marquées « écartée » dans l'index.
 - Autres archives abîmées à la source, effet non vérifié : `pls_eyes`, `unk_flas` (1996), `shit.arj` (1997), `dfc_boar`, `exs_stef`, `snqbaard` (1998). `pls_eyes`, `unk_flas`, `dfc_boar` et `snqbaard` tournent quand même : conservées (décision du 2027-01-02).
 - NSSI (outil, abandonné) : MSR inconnus à lire à 0.
@@ -66,7 +66,8 @@ d'avant le tri du 2026-12-29, figée), dans `SUIVI-RECHERCHE-DEMOS.md` et dans `
 - wine9x : même faille probable pour la projection fixée par les « execute buffers » (Direct3D 3, `executebuffer.c` et `SetMatrix`) ; vue dans le code, aucune démo connue.
 - `addlib2` : SIGSEGV dans Mesa (ne pas forcer `GALLIUM_THREAD=0`).
 - `neveragain` trop rapide ; `flush` (exception vers 86 s) ; `rzr-fn2` (triple faute intermittente).
-- Boîtes d'erreur ou écran noir : `engine_goes_bananas`, `kapital`, `shapes`, `warpglid`.
+- Boîtes d'erreur ou écran noir : `engine_goes_bananas`, `kapital`, `shapes`.
+- glide2x : table NCC des fichiers `.3df` YIQ lue sur 64 octets au lieu de 80 (vu dans les sources de Glide) ; format non rendu par l'hôte, aucun programme connu.
 - D3DRM : `604` (erreur 87) et `f_circ` (Paradox 2001) ; `f_circ` passe son initialisation avec HX .67, mais reste noire.
 - Direct3D 7 en fenêtre à repasser (correctif `CombineRgn`) ; `CombineRgn` sans DIFF ni XOR.
 - `fr-020` : quitte sans image. `lbt` : à revérifier.

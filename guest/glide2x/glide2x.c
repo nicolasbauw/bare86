@@ -339,13 +339,18 @@ API void grTexDownloadMipMapLevelPartial(i32 tmu, u32 start, i32 lod, i32 large,
     p[7] = first; p[8] = last; p[9] = bytes;
     memcpy(p + 10, data, bytes);
 }
-API void grTexDownloadTable(i32 tmu, i32 type, void *data) {
-    (void)tmu;
+static i32 palette_sent;   /* le programme a envoyé une palette */
+static void download_table(i32 type, const void *data) {
     /* Palette : 256 mots ; tables NCC : 48 mots (non rendues par l'hôte). */
     u32 n = type == 2 ? 256 : 48;
     u32 *p = cmd(OP_TEX_TABLE, 1 + n);
     p[0] = type;
     memcpy(p + 1, data, n * 4);
+}
+API void grTexDownloadTable(i32 tmu, i32 type, void *data) {
+    (void)tmu;
+    if (type == 2) palette_sent = 1;
+    download_table(type, data);
 }
 API void grTexDownloadTablePartial(i32 tmu, i32 type, void *data, i32 start, i32 end) {
     (void)start; (void)end;
@@ -432,7 +437,7 @@ static u32 mipmap_bytes(const GrMipMapInfo *m) {
  * Le fichier est lu par l'hôte (OP_FILE_READ) ; l'en-tête est du texte :
  *   3df v1.1 / <format> / lod range: <petit> <grand> / aspect ratio: <l> <h>
  * puis, pour les formats YIQ, la table NCC (64 octets), ou pour P_8 et AP_88 la palette
- * (1 024 octets), puis les niveaux du plus grand au plus petit, tels que
+ * (1 024 octets, poids fort d'abord), puis les niveaux du plus grand au plus petit, tels que
  * grTexDownloadMipMap les attend (texels de 16 bits : poids fort d'abord). */
 typedef struct { u32 width, height; i32 small_lod, large_lod, aspect_ratio, format; } Gu3dfHeader;
 /* `table` est une union de la Glide 2.4 : table NCC (formats YIQ) ou palette de 256 mots (P_8, AP_88). */
@@ -507,6 +512,7 @@ static i32 read_3df(const char *name, Gu3dfInfo *info, u32 *data_at) {
     }
     if (format == 5 || format == 14) {
         if (file_read(name, info->table.palette, at, 1024) != 1024) return 0;
+        for (i32 k = 0; k < 256; k++) info->table.palette[k] = __builtin_bswap32(info->table.palette[k]);
         at += 1024;
     }
     *data_at = at;
@@ -522,6 +528,9 @@ API i32 gu3dfLoad(const char *name, Gu3dfInfo *info) {
     /* Les texels de 16 bits sont rangés poids fort d'abord dans le fichier. */
     if (n.header.format >= 8)
         for (u8 *q = info->data, *e = q + bytes; q + 1 < e; q += 2) { u8 t = q[0]; q[0] = q[1]; q[1] = t; }
+    /* La vraie gu3dfLoad n'envoie pas la palette : un programme qui l'oublie (WarpedGlide) prend celle que le
+     * précédent a laissée dans la TMU. La nôtre serait noire : celle du fichier sert tant qu'il n'en envoie aucune. */
+    if ((n.header.format == 5 || n.header.format == 14) && !palette_sent) download_table(2, n.table.palette);
     return 1;
 }
 
