@@ -29,9 +29,8 @@ d'avant le tri du 2026-12-29, figée), dans `SUIVI-RECHERCHE-DEMOS.md` et dans `
 - `phakedx` : va au bout à 25 MIPS (2026-12-31). Parties 3D (« PHONG », « GOURAUD »…) noires chez nous, sous QEMU et sous 86Box (Pentium 133, S3, vrai BIOS) : sans doute la démo ou une carte précise. Les particules après « BUMP-MAPPING » durent une vingtaine de secondes sous 86Box, quelques secondes chez nous, et manquent à la capture de la collection.
 
 ### Autres démos sans résultat (cause non cherchée)
-- `bliss` : émule une disquette A: par l'INT 13h, que le DOS intégré ne lit pas. Elle tourne en entier sous un vrai DOS (FreeDOS avec HIMEMX, `--hda … --boot`, 2026-12-31) : limite du DOS intégré, pas de l'émulation.
 - `vcowboy` : programme Windows, non comparable sous DOS.
-- Isolées des anciens balayages : `HJB_NEON`, `ATMOZ2`, `SYS4KX`, `RESNOW`, `MINDCTRL`, `SNS_7GFN`, `HYPNO2`, `WIPE_N64`, `ARKHAM`, `CTSLRW95`, `MADCOW`, `warpglid`.
+- Isolées des anciens balayages, rejouées le 2027-01-02 : `SYS4KX` (n'affiche qu'un texte répété), `ATMOZ2` (menu aux chiffres corrompus, INT 6Ch), `RESNOW` (figée sur l'œil), et en Windows `CTSLRW95` (fenêtre en partie dessinée), `MADCOW` (noire), `warpglid`.
 - Fichiers inutilisables : `yawn` (Rush Hours 98), `silje`, `ost_bs`, `m18` (Romantica 98) : archives abîmées sur scene.org même, sans autre copie sur Demozoo (2026-12-30). Captures retirées du scan 1998, marquées « écartée » dans l'index.
 - Autres archives abîmées à la source, effet non vérifié : `pls_eyes`, `unk_flas` (1996), `shit.arj` (1997), `dfc_boar`, `exs_stef`, `snqbaard` (1998). `pls_eyes`, `unk_flas`, `dfc_boar` et `snqbaard` tournent quand même : conservées (décision du 2027-01-02).
 - NSSI (outil, abandonné) : MSR inconnus à lire à 0.
