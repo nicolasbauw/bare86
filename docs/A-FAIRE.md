@@ -27,7 +27,6 @@ d'avant le tri du 2026-12-29, figée), dans `SUIVI-RECHERCHE-DEMOS.md` et dans `
 - **HX : publier le verrou du chargeur** (commit local 3b4ea06 du fork, point 92) : corrige `ffwd_by_moppi`. Le runtime installé ne l'a pas encore.
 - **`122-vpitrod` (CD 61)** : la musique saute parfois ; vu seulement machine chargée (bloc DMA de 8 Ko rejoué), pas au calme (sans écran réel). La musique finit 8 s avant la démo, à 450 comme à 1000 MIPS (216 s contre 224) : sans doute d'origine, à confirmer par une vidéo.
 - `idx-magn` (DOS32 3.5β, faute 13).
-- `KMULTI` : logo noir une fois sur deux.
 - `phakedx` : va au bout à 25 MIPS (2026-12-31). Parties 3D (« PHONG », « GOURAUD »…) noires chez nous, sous QEMU et sous 86Box (Pentium 133, S3, vrai BIOS) : sans doute la démo ou une carte précise. Les particules après « BUMP-MAPPING » durent une vingtaine de secondes sous 86Box, quelques secondes chez nous, et manquent à la capture de la collection.
 
 ### Autres démos sans résultat (cause non cherchée)
