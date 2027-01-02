@@ -21,9 +21,10 @@ d'avant le tri du 2026-12-29, figée), dans `SUIVI-RECHERCHE-DEMOS.md` et dans `
 ### Gels et plantages
 - `demonic` (Assembly 98, programme Visual Basic 5 + OpenGL 3Dfx sur notre Glide) : `GetRasterizerCaps` (GDI32) et 26 fonctions d'USER32 ajoutées dans `~/Dev/HX` (non publié, 2026-12-31). Restent pour `MSVBVM50` : 7 fonctions de tracé GDI32, 70 d'OLE32, 68 d'OLEAUT32 (les DLL de HX sont minimales) : il faudrait un vrai OLE, chantier à décider.
 - Second Reality : triple faute rare, à revérifier.
+- `shotgun` (Abduction 1995) : se fige ou plante encore (INT 06h en boucle, entre 44 s et la fin), malgré le correctif du 2026-12-31 (3051a39). Mesuré le 2027-01-02. Figée dans les 45 premières secondes : 5 fois sur 42 avant 81df020, 8 sur 42 avec c4efe00 (4 sur 30 chacun dans la série la plus longue). Avec `survey.py` (`--no-realtime`), plantages : 1 sur 4 avant 81df020, 1 sur 6 avec 81df020, 1 sur 12 avec fef27f9, 11 sur 16 avec c4efe00, mais très inégal d'une série à l'autre (9 sur 10, puis 2 sur 6 contre 1 sur 6 pour fef27f9 côte à côte). Un effet de c4efe00 n'est ni prouvé ni exclu ; l'état du PC (session utilisée ou verrouillée) est une piste non vérifiée. Comparer seulement des versions lancées en même temps. La capture de la collection (2026-12-28) est complète.
 
 ### Vidéo
-- **`ffwd_by_moppi` (CD 64)** : plante au démarrage environ une fois sur trois ou quatre (`ijl11.dll`, C0000005), déjà avant le 2027-01-02. Cause non cherchée.
+- **HX : publier le verrou du chargeur** (commit local 3b4ea06 du fork, point 92) : corrige `ffwd_by_moppi`. Le runtime installé ne l'a pas encore.
 - **`122-vpitrod` (CD 61)** : la musique saute parfois ; vu seulement machine chargée (bloc DMA de 8 Ko rejoué), pas au calme (sans écran réel). La musique finit 8 s avant la démo, à 450 comme à 1000 MIPS (216 s contre 224) : sans doute d'origine, à confirmer par une vidéo.
 - `idx-magn` (DOS32 3.5β, faute 13).
 - `KMULTI` : logo noir une fois sur deux.
@@ -35,7 +36,7 @@ d'avant le tri du 2026-12-29, figée), dans `SUIVI-RECHERCHE-DEMOS.md` et dans `
 - `vcowboy` : programme Windows, non comparable sous DOS.
 - Isolées des anciens balayages : `HJB_NEON`, `ATMOZ2`, `SYS4KX`, `RESNOW`, `MINDCTRL`, `SNS_7GFN`, `HYPNO2`, `WIPE_N64`, `ARKHAM`, `CTSLRW95`, `MADCOW`, `warpglid`.
 - Fichiers inutilisables : `yawn` (Rush Hours 98), `silje`, `ost_bs`, `m18` (Romantica 98) : archives abîmées sur scene.org même, sans autre copie sur Demozoo (2026-12-30). Captures retirées du scan 1998, marquées « écartée » dans l'index.
-- Autres archives abîmées à la source, effet non vérifié : `pls_eyes`, `unk_flas` (1996), `shit.arj` (1997), `dfc_boar`, `exs_stef`, `snqbaard` (1998).
+- Autres archives abîmées à la source, effet non vérifié : `pls_eyes`, `unk_flas` (1996), `shit.arj` (1997), `dfc_boar`, `exs_stef`, `snqbaard` (1998). `pls_eyes`, `unk_flas`, `dfc_boar` et `snqbaard` tournent quand même : conservées (décision du 2027-01-02).
 - NSSI (outil, abandonné) : MSR inconnus à lire à 0.
 
 ### DOS/32A intégré (remplaçant de DOS4GW.EXE)
@@ -74,7 +75,7 @@ d'avant le tri du 2026-12-29, figée), dans `SUIVI-RECHERCHE-DEMOS.md` et dans `
 
 ### Médias
 - DivX par DirectShow ou lecteur propre : non traité ; `ffmpeg` requis pour l'AVI, à documenter dans le README.
-- Muettes : `TRANSCEN`, `ascii4ever_by_antoche`, `cnf-style`, `epi-ra10`, `ffwd_by_moppi`, `naturesuxx`, `konputer`, `land300k` (MIDI).
+- Muettes : `TRANSCEN`, `ascii4ever_by_antoche`, `cnf-style`, `epi-ra10`, `naturesuxx`, `konputer`, `land300k` (MIDI).
 - Son à vérifier à l'écoute : `china`, `herbst77`, `kml_strb`, `breeze`, `mushca`.
 
 ### Fenêtres, boîtes de dialogue, système
@@ -99,6 +100,6 @@ d'avant le tri du 2026-12-29, figée), dans `SUIVI-RECHERCHE-DEMOS.md` et dans `
 
 ## 5. Démo aux cochons (close), archives à retrouver, idées
 
-- Archives corrompues ou tronquées à chercher ailleurs : `PHOENKY`, `NN97_64K`, `kohtuu_b`, `f_-_by_painkillers`, `flop`.
+- Archives corrompues ou tronquées à chercher ailleurs : `PHOENKY`, `NN97_64K`, `kohtuu_b`, `f_-_by_painkillers`.
 - CD manquants : 24 à 26, 2003-2004.
 - Idées : `--cpu`, `--cores`, IPX, image « PC fin 90 », S3/PCI, Voodoo ; traduction des messages, crates.io, lanceur en vraie fenêtre.
