@@ -65,7 +65,8 @@ d'avant le tri du 2026-12-29, figée), dans `SUIVI-RECHERCHE-DEMOS.md` et dans `
 À retrier en rejouant les démos : plusieurs points ci-dessous datent de versions anciennes de HX.
 
 ### Direct3D, DirectDraw, OpenGL
-- `cosmic` (Evoke 98, Direct3D 5) : aplats gris (couleur des sommets seule). Les textures sont créées et envoyées à OpenGL avec leur contenu (code INLINE `40Ah` de la trace) : chercher à l'application (état des étages, texture incomplète, coordonnées).
+- **wine9x : publier la projection de Direct3D 5** (commit local 8225dd2 du fork) : corrige `cosmic`. Le runtime installé ne l'a pas encore. Versions groupées (décision du 2027-01-02).
+- wine9x : même faille probable pour la projection fixée par les « execute buffers » (Direct3D 3, `executebuffer.c` et `SetMatrix`) ; vue dans le code, aucune démo connue.
 - `addlib2` : SIGSEGV dans Mesa (ne pas forcer `GALLIUM_THREAD=0`).
 - `neveragain` trop rapide ; `flush` (exception vers 86 s) ; `rzr-fn2` (triple faute intermittente).
 - Boîtes d'erreur ou écran noir : `engine_goes_bananas`, `kapital`, `superstar`, `604` (D3DRM, erreur 87), `shapes`, `warpglid`, Venom 3dfx.
