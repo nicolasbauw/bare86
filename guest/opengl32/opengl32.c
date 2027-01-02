@@ -54,6 +54,7 @@ enum {
     OP_UNLOCK_ARRAYS,
     OP_INLINE,               /* fonction, nombre d'arguments, arguments, pixels */
     OP_USE_FONT_BITMAPS,     /* premier caractère, nombre, première liste */
+    OP_USE_FONT_OUTLINES,    /* premier caractère, nombre, première liste, épaisseur, format */
 };
 
 /* Sans bibliothèque C : ce que le compilateur peut appeler de lui-même. */
@@ -408,6 +409,27 @@ GLAPI int glapi wglSwapLayerBuffers(void *dc, u32 planes) { (void)planes; return
 static int glapi wglSwapIntervalEXT(int interval) { swap_interval = interval < 0 ? 0 : interval; return 1; }
 static int glapi wglGetSwapIntervalEXT(void) { return swap_interval; }
 
+/* WGL_ARB_extensions_string et sa variante EXT (wireframe_v appelle la première sans vérifier l'adresse). */
+static const char wgl_extensions[] = "WGL_ARB_extensions_string WGL_EXT_extensions_string WGL_EXT_swap_control ";
+static const char *glapi wglGetExtensionsStringARB(void *dc) { (void)dc; return wgl_extensions; }
+static const char *glapi wglGetExtensionsStringEXT(void) { return wgl_extensions; }
+
+/* GL_NV_vertex_array_range : annoncée, car kraah (GeForce exigée) appelle wglAllocateMemoryNV dans tous les
+ * cas. Mémoire ordinaire, alignée sur 32 octets ; l'hôte lit les tableaux à chaque dessin : rien
+ * à déclarer ni à vider. */
+static void *glapi wglAllocateMemoryNV(GLsizei size, GLfloat read, GLfloat write, GLfloat priority) {
+    (void)read; (void)write; (void)priority;
+    if (size <= 0 || size > 0x7FFFFF00) return 0;
+    u8 *raw = HeapAlloc(GetProcessHeap(), 0, (u32)size + 36);
+    if (!raw) return 0;
+    u32 *p = (u32 *)(((u32)raw + 35) & ~31u);
+    p[-1] = (u32)raw;
+    return p;
+}
+static void glapi wglFreeMemoryNV(void *p) { if (p) HeapFree(GetProcessHeap(), 0, (void *)((u32 *)p)[-1]); }
+static void glapi glVertexArrayRangeNV(GLsizei length, const GLvoid *p) { (void)length; (void)p; }
+static void glapi glFlushVertexArrayRangeNV(void) {}
+
 static int streq(const char *a, const char *b) {
     while (*a && *a == *b) a++, b++;
     return *a == *b;
@@ -449,6 +471,24 @@ static void glapi glMTexCoord2fSGIS(GLenum target, GLfloat s, GLfloat t) {
     mtc(GL_TEXTURE0_ARB + (target - GL_TEXTURE0_SGIS), s, t, 0, 1);
 }
 static void glapi glMTexCoord2fvSGIS(GLenum target, const GLfloat *v) { glMTexCoord2fSGIS(target, v[0], v[1]); }
+
+/* --- GL_EXT_secondary_color : les types absents de glext.txt, ramenés à des réels (entiers : c/(2^n - 1) sans
+ * signe, (2c + 1)/(2^n - 1) avec signe). */
+#define SEC(T, ty, conv) \
+    static void glapi glSecondaryColor3##T##EXT(ty r, ty g, ty b) { glSecondaryColor3fEXT(conv(r), conv(g), conv(b)); } \
+    static void glapi glSecondaryColor3##T##vEXT(const ty *v) { glSecondaryColor3fEXT(conv(v[0]), conv(v[1]), conv(v[2])); }
+#define SEC_D(c) ((float)(c))
+#define SEC_B(c) ((2.0f * (float)(c) + 1.0f) / 255.0f)
+#define SEC_S(c) ((2.0f * (float)(c) + 1.0f) / 65535.0f)
+#define SEC_I(c) ((float)((2.0 * (double)(c) + 1.0) / 4294967295.0))
+#define SEC_US(c) ((float)(c) / 65535.0f)
+#define SEC_UI(c) ((float)((double)(c) / 4294967295.0))
+SEC(d, GLdouble, SEC_D)
+SEC(b, signed char, SEC_B)
+SEC(s, GLshort, SEC_S)
+SEC(i, GLint, SEC_I)
+SEC(us, unsigned short, SEC_US)
+SEC(ui, GLuint, SEC_UI)
 
 /* --- GL_EXT_point_parameters ------------------------------------------- */
 static void glapi glPointParameterfEXT(GLenum pname, GLfloat v) {
@@ -610,6 +650,7 @@ GLAPI void glapi glGetIntegerv(GLenum pname, GLint *params) {
     case 0x8895: *params = (GLint)element_buffer; return;    /* GL_ELEMENT_ARRAY_BUFFER_BINDING */
     case 0x88ED: *params = (GLint)pack_buffer; return;       /* GL_PIXEL_PACK_BUFFER_BINDING */
     case 0x88EF: *params = (GLint)unpack_buffer; return;     /* GL_PIXEL_UNPACK_BUFFER_BINDING */
+    case 0x8520: *params = 65535; return;                    /* GL_MAX_VERTEX_ARRAY_RANGE_ELEMENT_NV */
     }
     u32 *p = cmd(OP_glGetIntegerv, 2);
     p[0] = pname; p[1] = (u32)params;
@@ -627,7 +668,12 @@ GLAPI GLenum glapi glGetError(void) {
 #define MTC_P(T) P(glMultiTexCoord1##T##ARB), P(glMultiTexCoord2##T##ARB), P(glMultiTexCoord3##T##ARB), \
     P(glMultiTexCoord4##T##ARB), P(glMultiTexCoord1##T##vARB), P(glMultiTexCoord2##T##vARB), \
     P(glMultiTexCoord3##T##vARB), P(glMultiTexCoord4##T##vARB)
+#define SEC_P(T) P(glSecondaryColor3##T##EXT), P(glSecondaryColor3##T##vEXT), \
+    {"glSecondaryColor3" #T, (void *)glSecondaryColor3##T##EXT}, {"glSecondaryColor3" #T "v", (void *)glSecondaryColor3##T##vEXT}
 static const struct { const char *name; void *fn; } procs[] = {
+    P(wglGetExtensionsStringARB), P(wglGetExtensionsStringEXT),
+    P(wglAllocateMemoryNV), P(wglFreeMemoryNV), P(glVertexArrayRangeNV), P(glFlushVertexArrayRangeNV),
+    SEC_P(d), SEC_P(b), SEC_P(s), SEC_P(i), SEC_P(us), SEC_P(ui),
     P(wglSwapIntervalEXT), P(wglGetSwapIntervalEXT),
     P(glActiveTextureARB), P(glClientActiveTextureARB),
     MTC_P(d), MTC_P(f), MTC_P(i), MTC_P(s),
@@ -668,9 +714,22 @@ static int use_font_bitmaps(u32 first, u32 count, u32 base) {
 }
 GLAPI int glapi wglUseFontBitmapsA(void *dc, u32 a, u32 b, u32 c) { (void)dc; return use_font_bitmaps(a, b, c); }
 GLAPI int glapi wglUseFontBitmapsW(void *dc, u32 a, u32 b, u32 c) { (void)dc; return use_font_bitmaps(a, b, c); }
-GLAPI int glapi wglUseFontOutlinesA(void *dc, u32 a, u32 b, u32 c, float d, float e, int f, void *g) {
-    (void)dc; (void)a; (void)b; (void)c; (void)d; (void)e; (void)f; (void)g; missing("wglUseFontOutlinesA"); return 0;
+/* Caractères en volume : même police 8x16, un pavé par suite de points (listes faites par l'hôte). Unité : la hauteur
+ * d'un caractère ; chasse 0,5. `metrics` : un GLYPHMETRICSFLOAT (6 réels) par caractère. */
+static int use_font_outlines(u32 first, u32 count, u32 base, float extrusion, int format, float *metrics) {
+    u32 *p = cmd(OP_USE_FONT_OUTLINES, 5);
+    p[0] = first; p[1] = count; p[2] = base; p[3] = fbits(extrusion); p[4] = (u32)format;
+    flush();
+    for (u32 i = 0; metrics && i < count; i++, metrics += 6) {
+        metrics[0] = 0.5f; metrics[1] = 1.0f;    /* boîte */
+        metrics[2] = 0.0f; metrics[3] = 0.75f;   /* coin haut gauche */
+        metrics[4] = 0.5f; metrics[5] = 0.0f;    /* avance */
+    }
+    return 1;
 }
-GLAPI int glapi wglUseFontOutlinesW(void *dc, u32 a, u32 b, u32 c, float d, float e, int f, void *g) {
-    (void)dc; (void)a; (void)b; (void)c; (void)d; (void)e; (void)f; (void)g; missing("wglUseFontOutlinesW"); return 0;
+GLAPI int glapi wglUseFontOutlinesA(void *dc, u32 a, u32 b, u32 c, float deviation, float e, int f, void *g) {
+    (void)dc; (void)deviation; return use_font_outlines(a, b, c, e, f, g);
+}
+GLAPI int glapi wglUseFontOutlinesW(void *dc, u32 a, u32 b, u32 c, float deviation, float e, int f, void *g) {
+    (void)dc; (void)deviation; return use_font_outlines(a, b, c, e, f, g);
 }

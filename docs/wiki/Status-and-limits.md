@@ -26,8 +26,8 @@ among what does not, yet:
   before, try `--no-jit` (`jit = off`; it has no effect on Windows programs).
 - OpenGL reports version 1.1, with extensions up to shaders (GLSL, ARB
   vertex and fragment programs), vertex buffer objects and framebuffer
-  objects; paletted textures, hardware gamma and `wglUseFontOutlines` are
-  missing.
+  objects; paletted textures and hardware gamma are missing.
+  `wglUseFontBitmaps` and `wglUseFontOutlines` draw the built-in 8x16 font.
 - Windows programs are less tested than DOS ones, the OpenGL and Direct3D 8
   demos of 2001–2002 especially.
 

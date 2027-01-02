@@ -89,8 +89,9 @@ d'avant le tri du 2026-12-29, figée), dans `SUIVI-RECHERCHE-DEMOS.md` et dans `
 ## 4. Collection et outils
 
 - Collection demoscene : balayage manuel de 1998 par l'utilisateur, puis 1999 et 2000.
-- **Démos Windows encore bloquées (deux rejeux, 2027-01-02)** : 149 restantes sur 195, avec les points HX 94 à 96 (46 réparées ou recapturées, voir l'archive). Causes relevées :
-  - **Bare86, OpenGL** : `kraah` (2 versions) : `GL_EXT_secondary_color` annoncée mais 12 `glSecondaryColor3…EXT` absentes, appel de l'adresse 0 ; `wireframe_v` : même plantage, `wglGetExtensionsStringARB` absente ; `outerspace` : `wglUseFontOutlinesA` absente ; `shapes` : même plantage, demande `glMapControlPointsNV` (extension NVIDIA non annoncée).
+- **Démos Windows encore bloquées (deux rejeux, 2027-01-02)** : 146 restantes sur 195, avec les points HX 94 à 96 (49 réparées ou recapturées, voir l'archive). Causes relevées :
+  - **OpenGL** : `outerspace` (CD 73) : appel de `RenderFile` sur un pointeur nul (lecture de son MP3 par DirectShow, objet non créé ; pas les polices) ; `return_by_karva` (CD 82) : exception à l'adresse 0 après Entrée à la question de départ ; `shapes` : `glMapControlPointsNV` (courbes NVIDIA, non annoncées) ; `parallel_nature` : quitte sans message après sa première image.
+  - `kwlahcmc` (CD 82) : images noires au hasard parmi les captures, avant comme après les ajouts OpenGL du 2027-01-02.
   - Fonctions absentes de HX : fenêtre de la console (`dd_ttd`, 2 versions), `BeginPath`/`EndPath`/`FillPath`/`StrokePath` (`nttl`), stockage OLE (`evolution`), `VarBstrFrom…` (`karamell`).
   - DLL ou composants absents : `MSVCR70` (`salmiakki`), `MSVCR71` (`luxo_w32`), `glide3x` (`VIRHE`, `radioactivity`), machine Java de Microsoft (`DO_ZEN_B`). `fiaskfix` : réunir avec `fiasko.zip` (`brutal.xm`).
   - Plantages : `cybernet` (dans la copie d'image de `DGDI32`, +2897h), `cf-simple` (`glu32`), `plastkir_final` et `plastisk_kirurgi`, `359dot60`, `konsum`, `centric-64k`, `r02` (pile), `pavit-paradisio` et `em_power` (exceptions Delphi), `dilemma-zero`, `exd-spot`, `frs!54`, `peyote` (la version `patched_for_xp` va au bout), `morjen` (triple faute vers 45 s). `quarantino` : exception après 340 s de démo, peut-être à la sortie.

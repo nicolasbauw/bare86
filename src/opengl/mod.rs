@@ -53,6 +53,9 @@ const INLINE: u16 = 0x40A;
 /// premier caractère, nombre, première liste : `wglUseFontBitmaps`, une liste
 /// d'affichage par caractère (un `glBitmap` de la police 8x16 de Bare86)
 const USE_FONT_BITMAPS: u16 = 0x40B;
+/// premier caractère, nombre, première liste, épaisseur, format (0 : lignes, 1 : polygones) : `wglUseFontOutlines`, une
+/// liste par caractère (un pavé par suite de points de la police 8x16 de Bare86)
+const USE_FONT_OUTLINES: u16 = 0x40C;
 
 /// Plafond des éléments copiés pour un dessin : un indice aberrant ne fait
 /// pas tout copier.
@@ -77,7 +80,7 @@ GL_EXT_texture_lod_bias GL_EXT_stencil_wrap GL_ARB_texture_cube_map GL_EXT_textu
 GL_ARB_texture_env_dot3 GL_EXT_framebuffer_object GL_EXT_framebuffer_blit \
 GL_ARB_vertex_program GL_ARB_fragment_program GL_EXT_gpu_program_parameters \
 GL_ARB_texture_non_power_of_two GL_ARB_texture_rectangle GL_EXT_texture_rectangle GL_EXT_texture3D GL_ARB_vertex_buffer_object \
-WGL_EXT_swap_control ";
+GL_NV_vertex_array_range WGL_EXT_swap_control ";
 
 /// Extensions de GLSL, annoncées par défaut (`--no-glsl` les retire) : wine9x prend alors son pipeline GLSL (mélange de
 /// matrices de sommets : tatsu) au lieu des programmes ARB et du pipeline fixe.
@@ -95,6 +98,8 @@ fn glsl() -> bool {
 }
 
 // Énumérations d'OpenGL utilisées ici.
+const GL_LINE_LOOP: u32 = 2;
+const GL_QUADS: u32 = 7;
 const GL_FRAMEBUFFER: u32 = 0x8D40;
 const GL_READ_FRAMEBUFFER: u32 = 0x8CA8;
 const GL_DRAW_FRAMEBUFFER: u32 = 0x8CA9;
@@ -747,6 +752,24 @@ impl OpenGl {
                     (f.glPopClientAttrib)();
                     return 1;
                 }
+                USE_FONT_OUTLINES => {
+                    let (first, count, base, depth, lines) = (arg(0), arg(1).min(0x1_0000), arg(2), fl(3).max(0.0), arg(4) == 0);
+                    for i in 0..count {
+                        let glyph = crate::font::BUILTIN.chunks(16).nth(((first + i) & 0xFF) as usize).unwrap_or(&[0; 16]);
+                        (f.glNewList)(base + i, GL_COMPILE);
+                        for (normal, quad) in glyph_faces(glyph, depth) {
+                            (f.glBegin)(if lines { GL_LINE_LOOP } else { GL_QUADS });
+                            (f.glNormal3f)(normal[0], normal[1], normal[2]);
+                            for [x, y, z] in quad {
+                                (f.glVertex3f)(x, y, z);
+                            }
+                            (f.glEnd)();
+                        }
+                        (f.glTranslatef)(0.5, 0.0, 0.0);
+                        (f.glEndList)();
+                    }
+                    return 1;
+                }
                 op::glFrustum => {
                     let d = |k: usize| f64::from_bits(u64::from(arg(k)) | (u64::from(arg(k + 1)) << 32));
                     if let Some(m) = lenient_frustum(d(0), d(2), d(4), d(6), d(8), d(10)) {
@@ -1146,6 +1169,10 @@ impl OpenGl {
                 }
                 // --- Tableaux de sommets ---
                 op::glEnableClientState | op::glDisableClientState => {
+                    // GL_VERTEX_ARRAY_RANGE_NV (et WITHOUT_FLUSH) : sans objet ici, et inconnu de l'hôte.
+                    if matches!(w(0), 0x851D | 0x8533) {
+                        return 0;
+                    }
                     let on = op == op::glEnableClientState;
                     if let Some(k) = CAPS.iter().position(|&c| c == w(0)) {
                         self.client.enabled[k] = on;
@@ -1409,6 +1436,46 @@ impl OpenGl {
     }
 }
 
+/// Faces (normale, quatre sommets dans le sens direct vu de dehors) d'un caractère 8x16 en volume : avant en z = 0,
+/// arrière en -`depth`, côtés là où le point voisin est vide. Hauteur 1, ligne de base sous la douzième rangée.
+fn glyph_faces(glyph: &[u8], depth: f32) -> Vec<([f32; 3], [[f32; 3]; 4])> {
+    let lit = |x: i32, y: i32| (0..8).contains(&x) && (0..16).contains(&y) && glyph[y as usize] & (0x80 >> x) != 0;
+    let (px, py) = (|x: i32| x as f32 / 16.0, |y: i32| (12 - y) as f32 / 16.0);
+    let mut out = Vec::new();
+    for y in 0..16 {
+        let mut x = 0;
+        while x < 8 {
+            if !lit(x, y) {
+                x += 1;
+                continue;
+            }
+            let start = x;
+            while lit(x, y) {
+                x += 1;
+            }
+            let (l, r, t, b) = (px(start), px(x), py(y), py(y + 1));
+            out.push(([0.0, 0.0, 1.0], [[l, b, 0.0], [r, b, 0.0], [r, t, 0.0], [l, t, 0.0]]));
+            if depth <= 0.0 {
+                continue;
+            }
+            let z = -depth;
+            out.push(([0.0, 0.0, -1.0], [[r, b, z], [l, b, z], [l, t, z], [r, t, z]]));
+            out.push(([-1.0, 0.0, 0.0], [[l, b, z], [l, b, 0.0], [l, t, 0.0], [l, t, z]]));
+            out.push(([1.0, 0.0, 0.0], [[r, b, 0.0], [r, b, z], [r, t, z], [r, t, 0.0]]));
+            for k in start..x {
+                let (l, r) = (px(k), px(k + 1));
+                if !lit(k, y - 1) {
+                    out.push(([0.0, 1.0, 0.0], [[l, t, 0.0], [r, t, 0.0], [r, t, z], [l, t, z]]));
+                }
+                if !lit(k, y + 1) {
+                    out.push(([0.0, -1.0, 0.0], [[l, b, z], [r, b, z], [r, b, 0.0], [l, b, 0.0]]));
+                }
+            }
+        }
+    }
+    out
+}
+
 /// Composantes d'un point de contrôle d'un évaluateur (GL_MAP1_* et
 /// GL_MAP2_* dans le même ordre).
 /// `glFrustum` que GL refuse (plan proche ou lointain négatif ou nul : `GL_INVALID_VALUE`, la matrice ne change pas)
@@ -1441,6 +1508,24 @@ fn map_components(target: u32) -> usize {
 
 #[cfg(test)]
 mod tests {
+
+    #[test]
+    fn glyph_faces_closed_and_outward() {
+        let mut g = [0u8; 16];
+        (g[4], g[5]) = (0b0110_0000, 0b0100_0000);
+        let faces = glyph_faces(&g, 0.25);
+        // Un volume fermé aux faces tournées vers l'extérieur : le produit vectoriel suit la normale, et la somme des
+        // volumes signés vaut 3 points × 1/16 × 1/16 × épaisseur.
+        let mut volume = 0.0;
+        for (n, q) in &faces {
+            let (a, b) = ([0, 1, 2].map(|k| q[1][k] - q[0][k]), [0, 1, 2].map(|k| q[3][k] - q[0][k]));
+            let c = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+            assert!((0..3).map(|k| c[k] * n[k]).sum::<f32>() > 0.0);
+            volume += (0..3).map(|k| c[k] * q[0][k]).sum::<f32>() / 3.0;
+        }
+        assert!((volume - 3.0 / 256.0 * 0.25).abs() < 1e-6, "{volume}");
+        assert!(glyph_faces(&g, 0.0).iter().all(|(n, _)| n[2] == 1.0));
+    }
 
     #[test]
     fn array_components_normalized_like_opengl() {
