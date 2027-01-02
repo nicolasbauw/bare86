@@ -23,7 +23,6 @@ d'avant le tri du 2026-12-29, figée), dans `SUIVI-RECHERCHE-DEMOS.md` et dans `
 - Second Reality : triple faute rare, à revérifier.
 
 ### Vidéo
-- **Rendu de l'image dans le fil du processeur émulé** : accéléré le 2027-01-02 (VESA et 16 couleurs), mais encore 0,1 à 0,5 ms par image, jusqu'à 1 ms. `mindphas` en fenêtre fige encore parfois au générique (1 passage sur 3) : sa musique à 1024 Hz ne supporte pas ce retard. À faire : copier la mémoire vidéo et la palette, et rendre l'image dans un autre fil.
 - **`ffwd_by_moppi` (CD 64)** : plante au démarrage environ une fois sur trois ou quatre (`ijl11.dll`, C0000005), déjà avant le 2027-01-02. Cause non cherchée.
 - **`122-vpitrod` (CD 61)** : la musique saute parfois ; vu seulement machine chargée (bloc DMA de 8 Ko rejoué), pas au calme (sans écran réel). La musique finit 8 s avant la démo, à 450 comme à 1000 MIPS (216 s contre 224) : sans doute d'origine, à confirmer par une vidéo.
 - `idx-magn` (DOS32 3.5β, faute 13).

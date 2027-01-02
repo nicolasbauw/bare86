@@ -22,14 +22,8 @@ use sdl3::render::FRect;
 
 use crate::host::{Display, Frame, Host, InputEvent, InputSource};
 
-/// Dernière image produite par le vCPU, avec un numéro de version.
-#[derive(Default)]
-struct SharedFrame {
-    width: usize,
-    height: usize,
-    pixels: Arc<Vec<u32>>,
-    seq: u64,
-}
+/// Dernière image produite par le vCPU, pas encore prise par la fenêtre, qui la rend.
+type SharedFrame = Option<crate::render::Image>;
 
 /// Images du vCPU ; `graphics` est levé à la première image graphique
 /// (fenêtre cachée de `--window-auto` montrée).
@@ -40,14 +34,10 @@ impl Display for SharedDisplay {
         if frame.graphics {
             self.1.store(true, Ordering::Relaxed);
         }
-        // Image cédée, sans copie sous le verrou : le processeur émulé est arrêté pendant ce temps.
-        let pixels = Arc::new(frame.pixels);
-        if let Ok(mut f) = self.0.lock() {
-            f.width = frame.width;
-            f.height = frame.height;
-            f.pixels = pixels;
-            f.seq += 1;
-        }
+        // Image cédée, sans copie sous le verrou : le processeur émulé est arrêté pendant ce temps. Celle que la fenêtre
+        // n'a pas prise est libérée après.
+        let old = self.0.lock().ok().and_then(|mut f| f.replace(frame.image));
+        drop(old);
     }
 }
 
@@ -129,12 +119,9 @@ pub(crate) fn step_speed(current: Option<f64>, faster: bool) -> Option<f64> {
 }
 
 /// Capture de l'image courante : `bare86_NNN.png` dans le répertoire courant.
-fn screenshot(frame: &Mutex<SharedFrame>) {
-    let Ok((w, h, pixels)) = frame.lock().map(|f| (f.width, f.height, f.pixels.clone())) else { return };
-    if w == 0 {
-        return;
-    }
-    let png = crate::render::png(w, h, &pixels);
+fn screenshot(shown: Option<&(usize, usize, Vec<u32>)>) {
+    let Some((w, h, pixels)) = shown else { return };
+    let png = crate::render::png(*w, *h, pixels);
     let Some(path) = (1..10_000).map(|n| format!("bare86_{n:03}.png")).find(|p| !std::path::Path::new(p).exists()) else { return };
     match std::fs::write(&path, png) {
         Ok(()) => eprintln!("screenshot: {path}"),
@@ -333,7 +320,7 @@ where
     let mut texture = None;
     let mut upscaled: Option<((u32, u32), sdl3::render::Texture)> = None;
     let mut size = (0, 0);
-    let mut shown = 0u64;
+    let mut shown: Option<(usize, usize, Vec<u32>)> = None;
     let mut buttons = 0u8;
     // Souris capturée (mode relatif, curseur masqué) : un clic dans la
     // fenêtre la capture, le bouton central, Ctrl+Alt+G ou la perte du focus
@@ -414,7 +401,7 @@ where
                             fullscreen = !fullscreen;
                             let _ = canvas.window_mut().set_fullscreen(fullscreen);
                         }
-                        crate::menu::Action::Screenshot => screenshot(&frame),
+                        crate::menu::Action::Screenshot => screenshot(shown.as_ref()),
                         crate::menu::Action::Record(Some(s)) => {
                             if std::process::Command::new("ffmpeg").arg("-version").stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null()).status().is_ok_and(|s| s.success()) {
                                 let _ = tx.send(InputEvent::Record(Some(s.clone())));
@@ -512,7 +499,7 @@ where
                             redraw = true;
                         }
                         Some(Shortcut::ReleaseMouse) => set_capture(&mut canvas, false, &mut captured, speed),
-                        Some(Shortcut::Screenshot) if !repeat => screenshot(&frame),
+                        Some(Shortcut::Screenshot) if !repeat => screenshot(shown.as_ref()),
                         Some(Shortcut::Record) if !repeat => {
                             // Réglages de la page Capture (ceux que l'interface montre, ouverte ou non).
                             let action = match ui.as_ref().or(ui_saved.as_ref()) {
@@ -642,16 +629,9 @@ where
         if let Some(s) = &sound {
             feed_audio(s, &queue);
         }
-        let new = {
-            let f = frame.lock().map_err(|e| e.to_string())?;
-            (f.seq != shown && f.width > 0).then(|| {
-                shown = f.seq;
-                (f.width, f.height, f.pixels.clone())
-            })
-        };
-        // Conversion hors du verrou : le processeur émulé attendait sa fin pour déposer l'image suivante (1 à 2 ms en
-        // 640×480, générique de mindphas).
-        if let Some((w, h, pixels)) = new {
+        let new = frame.lock().map_err(|e| e.to_string())?.take();
+        // Rendu hors du verrou : le processeur émulé attendrait sa fin pour déposer l'image suivante.
+        if let Some((w, h, pixels)) = new.and_then(crate::render::Image::into_pixels) {
             let bytes: Vec<u8> = pixels.iter().flat_map(|p| p.to_le_bytes()).collect();
             if size != (w, h) || texture.is_none() {
                 let mut t =
@@ -662,6 +642,7 @@ where
             }
             let t = texture.as_mut().expect("texture");
             t.update(None, &bytes, w * 4).map_err(|e| e.to_string())?;
+            shown = Some((w, h, pixels));
             redraw = true;
         }
         if visible && redraw && let Some(t) = texture.as_ref() {

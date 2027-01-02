@@ -27,6 +27,7 @@ use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
 use crate::audio::{AudioTap, RATE};
+use crate::render::Image;
 
 /// Cadences proposées (images par seconde) ; 70 est celle des modes VGA 320×200.
 pub const FPS_CHOICES: [&str; 3] = ["70", "60", "30"];
@@ -210,9 +211,9 @@ impl Settings {
     }
 }
 
-/// Image de la machine (largeur, hauteur, pixels 0x00RRGGBB), ou `None` si
+/// Image de la machine, rendue par le fil de l'encodeur, ou `None` si
 /// la précédente reste ; nombre de fois qu'elle doit être écrite.
-type Job = (Option<(usize, usize, Vec<u32>)>, u64);
+type Job = (Option<Image>, u64);
 
 pub struct VideoOut {
     tx: Option<SyncSender<Job>>,
@@ -314,7 +315,7 @@ impl VideoOut {
     /// Image courante de la machine (`None` : la précédente reste), à écrire
     /// autant de fois qu'il faut pour rattraper l'horloge.
     /// L'image est cédée, pas recopiée : cet appel est fait par le fil du processeur émulé.
-    pub fn push(&mut self, frame: Option<(usize, usize, Vec<u32>)>, now: Instant) {
+    pub fn push(&mut self, frame: Option<Image>, now: Instant) {
         let mut n = 0;
         while self.due(now) {
             self.frames += 1;
@@ -441,7 +442,7 @@ fn write_frames(mut child: Child, rx: Receiver<Job>, (width, height): (usize, us
     let mut image = vec![0u8; width * height * 4];
     let mut resampler: Option<Sharp> = None;
     for (frame, n) in rx {
-        if let Some((w, h, px)) = frame
+        if let Some((w, h, px)) = frame.and_then(Image::into_pixels)
             && w > 0
             && h > 0
         {

@@ -9,18 +9,145 @@
 //! (comparaison de ligne du CRTC) gérés pour les modes palettisés. Non gérés
 //! : modes 200 lignes CGA hors 4, 5 et 6.
 
+use std::sync::Arc;
+
+use crate::font::Font;
 use crate::mem::GuestMem;
-use crate::vga::Vga;
+use crate::vga::{LINEAR, PLANE, Vbe, Vga};
+
+/// Ce qu'il faut pour rendre l'écran sans la machine : registres, palette et mémoire affichée. Le processeur émulé est
+/// arrêté le temps de la copie seulement (quelques dizaines de µs) ; le rendu se fait dans le fil qui se sert de l'image
+/// (fenêtre, vidéo, captures). Rendue sur place, l'image retardait les IRQ jusqu'à 2 ms : mindphas, dont la musique bat
+/// à 1024 Hz, n'y survivait pas.
+struct ScreenCopy {
+    /// Mode VBE : `fb` n'a que les lignes affichées, serrées (début 0, pas d'une ligne).
+    vbe: Option<Vbe>,
+    fb: Vec<u8>,
+    /// Plans 0 à 3, ou la seule vue linéaire (chain4) : voir `region`.
+    planes: Vec<u8>,
+    /// B0000h–BFFFFh (texte, CGA).
+    ram: Vec<u8>,
+    text: Option<crate::bios::TextSnapshot>,
+    seq: [u8; 8],
+    gc: [u8; 16],
+    attr: [u8; 32],
+    crtc: [u8; 32],
+    dac: [[u8; 3]; 256],
+    dac_mask: u8,
+    cga_color: u8,
+    /// Zone de données du BIOS : mode, hauteur de cellule, forme du curseur (fin, début).
+    bios_mode: u8,
+    cell_height: u8,
+    cursor_shape: [u8; 2],
+}
+
+impl ScreenCopy {
+    fn take(vga: &Vga, mem: &GuestMem) -> Self {
+        let bios_mode = mem.read_u8(0x449);
+        let mut c = Self {
+            vbe: None,
+            fb: Vec::new(),
+            planes: Vec::new(),
+            ram: Vec::new(),
+            text: None,
+            seq: vga.seq,
+            gc: vga.gc,
+            attr: vga.attr,
+            crtc: vga.crtc,
+            dac: vga.dac,
+            dac_mask: vga.dac_mask,
+            cga_color: vga.cga_color(),
+            bios_mode,
+            cell_height: mem.read_u8(0x485),
+            cursor_shape: [mem.read_u8(0x460), mem.read_u8(0x461)],
+        };
+        let mut regions = 0..0;
+        if let Some(v) = vga.vbe {
+            let (all, len) = (vga.fb(), v.width * v.bpp.div_ceil(8));
+            c.fb.reserve_exact(len * v.height);
+            for y in 0..v.height {
+                let line = v.start + y * v.pitch;
+                // Ligne qui dépasse la mémoire vidéo : zéros au-delà.
+                c.fb.extend_from_slice(all.get(line..(line + len).min(all.len())).unwrap_or(&[]));
+                c.fb.resize((y + 1) * len, 0);
+            }
+            c.vbe = Some(Vbe { start: 0, pitch: len, ..v });
+        } else if matches!(bios_mode, 4..=6) || vga.gc[6] & 1 == 0 {
+            c.ram = vec![0; 0x1_0000];
+            mem.read(0xB_0000, &mut c.ram);
+            if !matches!(bios_mode, 4..=6) {
+                // Texte : cellules des plans 0 et 1, polices du plan 2.
+                regions = 0..3;
+                c.text = crate::bios::text_snapshot(mem);
+            }
+        } else {
+            regions = if c.linear() { LINEAR..LINEAR + 1 } else { 0..4 };
+        }
+        c.planes.reserve_exact(regions.len() * PLANE);
+        for r in regions {
+            c.planes.extend_from_slice(vga.region(r));
+        }
+        c
+    }
+
+    /// 256 couleurs chaînées : une seule vue, `LINEAR`.
+    fn linear(&self) -> bool {
+        self.gc[5] & 0x40 != 0 && self.chain4()
+    }
+
+    fn chain4(&self) -> bool {
+        self.seq[4] & 0x08 != 0
+    }
+
+    fn region(&self, region: usize) -> &[u8] {
+        let i = if region == LINEAR { 0 } else { region };
+        &self.planes[i * PLANE..][..PLANE]
+    }
+}
+
+/// Image de l'écran, rendue ou à rendre par qui s'en sert.
+pub enum Image {
+    Pixels(usize, usize, Vec<u32>),
+    Screen(Box<Screen>),
+}
+
+pub struct Screen {
+    copy: ScreenCopy,
+    font: Option<Arc<Font>>,
+    blink_on: bool,
+}
+
+impl Image {
+    /// Écran de la VGA ; `None` en mode texte sans police.
+    pub fn of_vga(vga: &Vga, mem: &GuestMem, font: Option<&Arc<Font>>, blink_on: bool) -> Option<Self> {
+        if font.is_none() && !is_graphics(vga, mem) {
+            return None;
+        }
+        Some(Self::Screen(Box::new(Screen { copy: ScreenCopy::take(vga, mem), font: font.cloned(), blink_on })))
+    }
+
+    /// Largeur, hauteur et pixels ; `None` si l'écran n'est ni graphique ni un texte connu.
+    pub fn into_pixels(self) -> Option<(usize, usize, Vec<u32>)> {
+        match self {
+            Self::Pixels(w, h, px) => Some((w, h, px)),
+            Self::Screen(s) => {
+                let mut px = Vec::new();
+                let (w, h) = draw(&s.copy, &mut px).or_else(|| render_text(&s.copy, s.font.as_deref()?, s.blink_on, &mut px))?;
+                Some((w, h, px))
+            }
+        }
+    }
+}
 
 /// Couleur 0x00RRGGBB d'une entrée du DAC (composantes sur 6 bits).
-fn dac_rgb(vga: &Vga, i: u8) -> u32 {
+fn dac_rgb(vga: &ScreenCopy, i: u8) -> u32 {
     let [r, g, b] = vga.dac[usize::from(i & vga.dac_mask)];
     let x = |c: u8| u32::from(c & 0x3F) * 255 / 63;
     (x(r) << 16) | (x(g) << 8) | x(b)
 }
 
 /// Index du DAC d'une couleur 4 bits, par la palette du contrôleur d'attributs.
-fn attr_color(vga: &Vga, c: u8) -> u8 {
+fn attr_color(vga: &ScreenCopy, c: u8) -> u8 {
     let c = c & vga.attr[0x12] & 0x0F;
     let pal = vga.attr[usize::from(c)];
     let sel = vga.attr[0x14];
@@ -60,7 +187,7 @@ impl Geometry {
     }
 }
 
-fn geometry(vga: &Vga, pixels_per_char: usize) -> Geometry {
+fn geometry(vga: &ScreenCopy, pixels_per_char: usize) -> Geometry {
     let c = &vga.crtc;
     let chars = usize::from(c[1]) + 1;
     // Le demi-débit de points (`seq[1]` bit 3, mode 0Dh) double la durée
@@ -85,13 +212,17 @@ pub fn is_graphics(vga: &Vga, mem: &GuestMem) -> bool {
 }
 
 /// Rend l'image du mode graphique courant dans `out` ; `None` en mode texte.
+#[cfg(test)]
 pub fn render(vga: &Vga, mem: &GuestMem, out: &mut Vec<u32>) -> Option<(usize, usize)> {
+    draw(&ScreenCopy::take(vga, mem), out)
+}
+
+fn draw(vga: &ScreenCopy, out: &mut Vec<u32>) -> Option<(usize, usize)> {
     if let Some(v) = &vga.vbe {
         return Some(render_vbe(vga, v, out));
     }
-    let bios_mode = mem.read_u8(0x449);
-    if matches!(bios_mode, 4..=6) {
-        return Some(render_cga(vga, mem, bios_mode, out));
+    if matches!(vga.bios_mode, 4..=6) {
+        return Some(render_cga(vga, vga.bios_mode, out));
     }
     if vga.gc[6] & 1 == 0 {
         return None;
@@ -99,7 +230,7 @@ pub fn render(vga: &Vga, mem: &GuestMem, out: &mut Vec<u32>) -> Option<(usize, u
     if vga.gc[5] & 0x40 != 0 {
         // 256 couleurs : 4 pixels par caractère d'horloge (8 points / 2).
         // Palette convertie une fois par image, plans lus directement
-        // (le rendu se fait dans le thread du vCPU : ≈ 1 ms → ≈ 0,1 ms).
+        // (≈ 1 ms → ≈ 0,1 ms).
         let g = geometry(vga, 4);
         let lut: [u32; 256] = std::array::from_fn(|i| dac_rgb(vga, i as u8));
         // Décalage fin : 0, 2, 4, 6 → 0 à 3 pixels (deux points par pixel).
@@ -108,7 +239,7 @@ pub fn render(vga: &Vga, mem: &GuestMem, out: &mut Vec<u32>) -> Option<(usize, u
         out.reserve(g.width * g.height);
         if vga.chain4() {
             // Adressage en doubles mots : 4 octets par adresse du CRTC.
-            let lin = vga.region(crate::vga::LINEAR);
+            let lin = vga.region(LINEAR);
             for y in 0..g.height {
                 let (row, panned) = g.row(y);
                 let base = row * 4 + if panned { pan } else { 0 };
@@ -134,7 +265,7 @@ pub fn render(vga: &Vga, mem: &GuestMem, out: &mut Vec<u32>) -> Option<(usize, u
     out.clear();
     out.reserve(g.width * g.height);
     let pan = usize::from(vga.attr[0x13] & 7);
-    // Huit pixels à la fois : point par point, 640×480 prenait 1 à 2 ms, processeur émulé arrêté (générique de mindphas).
+    // Huit pixels à la fois : point par point, 640×480 prenait 1 à 2 ms.
     let mut line_px = Vec::with_capacity(g.width + 16);
     for y in 0..g.height {
         let (line, panned) = g.row(y);
@@ -167,31 +298,16 @@ static SPREAD: [u64; 256] = {
 
 /// Mode VBE : 8 bits par la palette, 15, 16 ou 24 bits en couleurs
 /// directes ; depuis le début de l'affichage, ligne logique de `pitch` octets.
-fn render_vbe(vga: &Vga, v: &crate::vga::Vbe, out: &mut Vec<u32>) -> (usize, usize) {
-    let fb = vga.fb();
+fn render_vbe(vga: &ScreenCopy, v: &Vbe, out: &mut Vec<u32>) -> (usize, usize) {
     let bytes = v.bpp.div_ceil(8);
     out.clear();
     out.reserve(v.width * v.height);
-    // Ce rendu arrête le processeur émulé (captures, vidéo, fenêtre) : palette convertie une fois par image et lecture
-    // par lignes. Pixel par pixel, 640×480 prenait 1 ms, plus que la période d'un lecteur à 1024 Hz (mindphas).
+    // Palette convertie une fois par image, lecture par lignes (pixel par pixel, 640×480 prenait 1 ms).
     let lut: [u32; 256] = if v.bpp == 8 { std::array::from_fn(|i| dac_rgb(vga, i as u8)) } else { [0; 256] };
     // Égaux à x * 255 / 31 et x * 255 / 63 (vérifié par les tests), sans division : plusieurs pixels à la fois.
     let c5 = |x: u32| ((x & 31) * 1053) >> 7;
     let c6 = |x: u32| ((x & 63) * 4145) >> 10;
-    let mut edge = Vec::new();
-    for y in 0..v.height {
-        let line = v.start + y * v.pitch;
-        let len = v.width * bytes;
-        let row = match fb.get(line..line + len) {
-            Some(r) => r,
-            // Ligne qui dépasse la mémoire vidéo : zéros au-delà.
-            None => {
-                edge.clear();
-                edge.extend_from_slice(fb.get(line..).unwrap_or(&[]));
-                edge.resize(len, 0);
-                &edge
-            }
-        };
+    for row in vga.fb.chunks_exact(v.pitch) {
         let w16 = |p: &[u8; 2]| u32::from(u16::from_le_bytes(*p));
         match v.bpp {
             8 => out.extend(row.iter().map(|&c| lut[usize::from(c)])),
@@ -212,15 +328,15 @@ fn render_vbe(vga: &Vga, v: &crate::vga::Vbe, out: &mut Vec<u32>) -> (usize, usi
 /// Mode texte avec la police `font` : attributs par la palette du
 /// contrôleur d'attributs puis le DAC, clignotement (bit 7 si activé),
 /// curseur selon sa forme dans la BDA. `blink_on` : phase visible.
-pub fn render_text(vga: &Vga, mem: &GuestMem, font: &crate::font::Font, blink_on: bool, out: &mut Vec<u32>) -> Option<(usize, usize)> {
-    if let Some(r) = render_text_hw(vga, mem, font, blink_on, out) {
+fn render_text(vga: &ScreenCopy, font: &Font, blink_on: bool, out: &mut Vec<u32>) -> Option<(usize, usize)> {
+    if let Some(r) = render_text_hw(vga, font, blink_on, out) {
         return Some(r);
     }
-    let snap = crate::bios::text_snapshot(mem)?;
+    let snap = vga.text.as_ref()?;
     // Hauteur de cellule du BIOS (INT 10h AX=1112 : 8 points, 80×50) ; la police 8×16 est
     // alors remplacée par la police de cette hauteur (`Font::cell_row`).
     let fw = font.width;
-    let fh = match usize::from(mem.read_u8(0x485)) {
+    let fh = match usize::from(vga.cell_height) {
         h @ 1..=31 if h < font.height => h,
         _ => font.height,
     };
@@ -251,8 +367,8 @@ pub fn render_text(vga: &Vga, mem: &GuestMem, font: &crate::font::Font, blink_on
         && blink_on
     {
         // Forme du curseur en lignes de la cellule (BDA 0460h fin, 0461h début).
-        let start = usize::from(mem.read_u8(0x461) & 0x1F);
-        let end = usize::from(mem.read_u8(0x460) & 0x1F);
+        let start = usize::from(vga.cursor_shape[1] & 0x1F);
+        let end = usize::from(vga.cursor_shape[0] & 0x1F);
         let a = snap.cells[r * snap.cols + c].1;
         let fg = dac_rgb(vga, attr_color(vga, a & 0x0F));
         // Formes du BIOS exprimées pour 8 lignes (06h–07h) : mises à l'échelle.
@@ -272,8 +388,8 @@ pub fn render_text(vga: &Vga, mem: &GuestMem, font: &crate::font::Font, blink_on
 /// (WIPE_N64 : « écran » de 160 colonnes défilé point par point, polices redéfinies). Les polices du plan 2
 /// restées vides (celles de la ROM, que le BIOS de l'hôte ne charge pas) retombent sur la police `font`.
 /// `None` : le texte ordinaire, rendu d'après la mémoire B8000h et le BDA.
-fn render_text_hw(vga: &Vga, mem: &GuestMem, font: &crate::font::Font, blink_on: bool, out: &mut Vec<u32>) -> Option<(usize, usize)> {
-    if vga.gc[6] & 1 != 0 || vga.vbe.is_some() || matches!(mem.read_u8(0x449), 4..=6) {
+fn render_text_hw(vga: &ScreenCopy, font: &Font, blink_on: bool, out: &mut Vec<u32>) -> Option<(usize, usize)> {
+    if vga.gc[6] & 1 != 0 || vga.vbe.is_some() || matches!(vga.bios_mode, 4..=6) {
         return None;
     }
     let map = vga.gc[6] >> 2 & 3;
@@ -299,14 +415,9 @@ fn render_text_hw(vga: &Vga, mem: &GuestMem, font: &crate::font::Font, blink_on:
         return None;
     }
     // Cellules : plans 0 et 1 (A0000h), ou la mémoire de texte ordinaire.
-    let (mut ram, cells_plane) = (Vec::new(), planes);
-    if !planes {
-        let base = if map == 2 { 0xB_0000 } else { 0xB_8000 };
-        ram = vec![0u8; 0x8000];
-        mem.read(base, &mut ram);
-    }
+    let ram = &vga.ram[if map == 2 { 0 } else { 0x8000 }..];
     let cell = |addr: usize| -> (u8, u8) {
-        if cells_plane {
+        if planes {
             (vga.region(0)[addr & 0xFFFF], vga.region(1)[addr & 0xFFFF])
         } else {
             let a = (addr * 2) & 0x7FFF;
@@ -372,22 +483,22 @@ fn render_text_hw(vga: &Vga, mem: &GuestMem, font: &crate::font::Font, blink_on:
 
 /// CGA 320 × 200 × 4 (modes 4, 5) et 640 × 200 × 2 (mode 6), en RAM
 /// B8000 : lignes paires à B8000, impaires à BA000.
-fn render_cga(vga: &Vga, mem: &GuestMem, mode: u8, out: &mut Vec<u32>) -> (usize, usize) {
+fn render_cga(vga: &ScreenCopy, mode: u8, out: &mut Vec<u32>) -> (usize, usize) {
     const CGA: [u32; 16] = [
         0x000000, 0x0000AA, 0x00AA00, 0x00AAAA, 0xAA0000, 0xAA00AA, 0xAA5500, 0xAAAAAA, 0x555555, 0x5555FF, 0x55FF55,
         0x55FFFF, 0xFF5555, 0xFF55FF, 0xFFFF55, 0xFFFFFF,
     ];
-    let color = vga.cga_color();
+    let color = vga.cga_color;
     let w = if mode == 6 { 640 } else { 320 };
     out.clear();
     for y in 0..200 {
-        let line = 0xB_8000 + (y & 1) * 0x2000 + (y / 2) * 80;
+        let line = 0x8000 + (y & 1) * 0x2000 + (y / 2) * 80;
         for x in 0..w {
             let px = if mode == 6 {
-                let b = mem.read_u8(line + x / 8);
+                let b = vga.ram[line + x / 8];
                 if b >> (7 - (x & 7)) & 1 != 0 { CGA[usize::from(color & 15)] } else { 0 }
             } else {
-                let b = mem.read_u8(line + x / 4);
+                let b = vga.ram[line + x / 4];
                 let v = (b >> (6 - 2 * (x & 3))) & 3;
                 if v == 0 {
                     CGA[usize::from(color & 15)]

@@ -29,6 +29,7 @@ use crate::kbc::{Kbc, KbcPorts};
 use crate::keyboard;
 use crate::pic::{Pic, PicPorts};
 use crate::pit::{Pit, PitPorts};
+use crate::render::Image;
 use crate::throttle::Throttle;
 use crate::timer::Heartbeat;
 use crate::vga::{Access, Vga, VgaPorts};
@@ -44,7 +45,7 @@ fn shell_video(
     video: &mut Option<crate::video::VideoOut>,
     vga: &crate::vga::Vga,
     mem: &crate::mem::GuestMem,
-    font: Option<&crate::font::Font>,
+    font: Option<&std::sync::Arc<crate::font::Font>>,
     started: Instant,
 ) {
     let Some(v) = video else { return };
@@ -60,7 +61,7 @@ fn shell_shot(
     shots: &mut Option<(String, Duration, Instant)>,
     vga: &crate::vga::Vga,
     mem: &crate::mem::GuestMem,
-    font: Option<&crate::font::Font>,
+    font: Option<&std::sync::Arc<crate::font::Font>>,
     started: Instant,
 ) {
     let Some((base, every, next)) = shots else { return };
@@ -69,7 +70,7 @@ fn shell_shot(
         return;
     }
     let secs = next.saturating_duration_since(started).as_secs();
-    if let Some((w, h, px)) = frame_of(vga, mem, font, started) {
+    if let Some((w, h, px)) = frame_of(vga, mem, font, started).and_then(Image::into_pixels) {
         let path = format!("{base}-{secs:04}.png");
         if let Err(e) = std::fs::write(&path, crate::render::png(w, h, &px)) {
             eprintln!("{path}: {e}");
@@ -83,14 +84,11 @@ fn shell_shot(
 fn frame_of(
     vga: &Vga,
     mem: &crate::mem::GuestMem,
-    font: Option<&crate::font::Font>,
+    font: Option<&std::sync::Arc<crate::font::Font>>,
     started: Instant,
-) -> Option<(usize, usize, Vec<u32>)> {
-    let mut px = Vec::new();
+) -> Option<Image> {
     let blink_on = (started.elapsed().as_millis() / 267).is_multiple_of(2);
-    let (w, h) = crate::render::render(vga, mem, &mut px)
-        .or_else(|| crate::render::render_text(vga, mem, font?, blink_on, &mut px))?;
-    Some((w, h, px))
+    Image::of_vga(vga, mem, font, blink_on)
 }
 
 /// Le programme a remplacé l'INT 09h de la ROM (il lit le clavier lui-même).
@@ -785,15 +783,17 @@ pub enum Event {
 #[derive(Default)]
 struct ShotWriter(Option<(std::sync::mpsc::Sender<Shot>, std::thread::JoinHandle<()>)>);
 
-type Shot = (String, usize, usize, Vec<u32>);
+type Shot = (String, Image);
 
 impl ShotWriter {
-    fn push(&mut self, path: String, w: usize, h: usize, px: Vec<u32>) {
+    fn push(&mut self, path: String, image: Image) {
         let (tx, _) = self.0.get_or_insert_with(|| {
             let (tx, rx) = std::sync::mpsc::channel::<Shot>();
             let thread = std::thread::spawn(move || {
-                for (path, w, h, px) in rx {
-                    if let Err(e) = std::fs::write(&path, crate::render::png(w, h, &px)) {
+                for (path, image) in rx {
+                    if let Some((w, h, px)) = image.into_pixels()
+                        && let Err(e) = std::fs::write(&path, crate::render::png(w, h, &px))
+                    {
                         eprintln!("{path}: {e}");
                     }
                 }
@@ -801,7 +801,7 @@ impl ShotWriter {
             (tx, thread)
         });
         // Le fil ne s'arrête qu'à la fermeture du canal : l'envoi ne peut pas échouer.
-        let _ = tx.send((path, w, h, px));
+        let _ = tx.send((path, image));
     }
 }
 
@@ -862,7 +862,7 @@ pub struct Pc<B: Backend = KvmVm> {
     input_paused_until: Option<Instant>,
     /// Script en attente d'un texte à l'écran (`{until:…}`), et dernier examen.
     until_text: Option<(String, Instant)>,
-    font: Option<crate::font::Font>,
+    font: Option<std::sync::Arc<crate::font::Font>>,
     /// Glide (3dfx) servi par l'hôte, créé au premier appel de la DLL.
     glide: std::cell::RefCell<Option<Box<crate::glide::Glide>>>,
     /// OpenGL 1.1 servi par l'hôte, créé au premier appel de la DLL.
@@ -1447,10 +1447,10 @@ impl<B: Backend> Pc<B> {
                         shell_shot(shots, &vga.borrow(), mem, font.as_ref(), started);
                         shell_video(video, &vga.borrow(), mem, font.as_ref(), started);
                         if host.wants_frames
-                            && let Some((width, height, pixels)) = frame_of(&vga.borrow(), mem, font.as_ref(), started)
+                            && let Some(image) = frame_of(&vga.borrow(), mem, font.as_ref(), started)
                         {
                             let graphics = crate::render::is_graphics(&vga.borrow(), mem);
-                            host.display.present(crate::host::Frame { width, height, pixels, graphics });
+                            host.display.present(crate::host::Frame { image, graphics });
                         }
                     }
                 }};
@@ -2545,7 +2545,7 @@ impl<B: Backend> Pc<B> {
         // lieu de 60).
         let now = if self.video.is_some() || self.shots.is_some() { Instant::now() } else { now };
         if self.video.as_ref().is_some_and(|v| v.due(now) && self.render_now(now, v.late(now))) {
-            let frame = self.frame();
+            let frame = self.image();
             if let Some(v) = &mut self.video {
                 v.push(frame, Instant::now());
             }
@@ -2557,9 +2557,9 @@ impl<B: Backend> Pc<B> {
         {
             let (every, next) = (*every, *next);
             let secs = next.saturating_duration_since(self.started).as_secs();
-            if let (Some((w, h, px)), Some((base, ..))) = (self.frame(), &self.shots) {
+            if let (Some(image), Some((base, ..))) = (self.image(), &self.shots) {
                 let path = format!("{base}-{secs:04}.png");
-                self.shot_writer.push(path, w, h, px);
+                self.shot_writer.push(path, image);
             }
             if let Some(s) = &mut self.shots {
                 s.2 = next + every;
@@ -3171,26 +3171,32 @@ impl<B: Backend> Pc<B> {
 
     /// Image de l'écran : mode graphique, ou texte si une police est chargée.
     pub fn frame(&self) -> Option<(usize, usize, Vec<u32>)> {
+        self.image()?.into_pixels()
+    }
+
+    /// Image de l'écran, rendue par le fil qui s'en sert : le processeur émulé n'attend que la copie de la mémoire vidéo
+    /// (`render_time` des statistiques) ou la relecture d'OpenGL et de Glide.
+    fn image(&self) -> Option<Image> {
         let t0 = Instant::now();
-        let f = self.frame_inner();
+        let f = self.image_inner();
         let (took, cost) = (t0.elapsed(), self.render_cost.get());
         self.render_times.borrow_mut().add(took);
         self.render_cost.set(if took > cost { took } else { cost - (cost - took) / 16 });
         f
     }
 
-    fn frame_inner(&self) -> Option<(usize, usize, Vec<u32>)> {
+    fn image_inner(&self) -> Option<Image> {
         // Contexte OpenGL courant : son image remplace celle de la VGA.
         if let Some(g) = self.opengl.borrow_mut().as_mut()
-            && let Some(f) = g.frame()
+            && let Some((w, h, px)) = g.frame()
         {
-            return Some(f);
+            return Some(Image::Pixels(w, h, px));
         }
         // Glide ouvert : son image remplace celle de la VGA (relais de la Voodoo).
         if let Some(g) = self.glide.borrow_mut().as_mut()
-            && let Some(f) = g.frame()
+            && let Some((w, h, px)) = g.frame()
         {
-            return Some(f);
+            return Some(Image::Pixels(w, h, px));
         }
         frame_of(&self.vga.borrow(), self.vm.mem(), self.font.as_ref(), self.started)
     }
@@ -3217,7 +3223,7 @@ impl<B: Backend> Pc<B> {
     }
 
     pub fn set_font(&mut self, font: crate::font::Font) {
-        self.font = Some(font);
+        self.font = Some(font.into());
     }
 
     /// Moment propice au rendu d'une image (dans ce thread ; mesuré le
@@ -3265,9 +3271,9 @@ impl<B: Backend> Pc<B> {
         }
         self.last_frame = Some(Instant::now());
         self.check_text_ui();
-        if let Some((width, height, pixels)) = self.frame() {
+        if let Some(image) = self.image() {
             let graphics = self.text_ui || self.graphics_shown();
-            self.host.display.present(crate::host::Frame { width, height, pixels, graphics });
+            self.host.display.present(crate::host::Frame { image, graphics });
         }
     }
 

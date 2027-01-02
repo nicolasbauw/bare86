@@ -7,11 +7,9 @@
 
 use std::collections::VecDeque;
 
-/// Image produite par la carte vidéo émulée, pixels 0x00RRGGBB.
+/// Image produite par la carte vidéo émulée, à rendre par le fil qui l'affiche.
 pub struct Frame {
-    pub width: usize,
-    pub height: usize,
-    pub pixels: Vec<u32>,
+    pub image: crate::render::Image,
     /// Image d'un mode graphique (VGA, VESA, Glide, OpenGL), et non d'un
     /// écran texte : `--window-auto` montre alors sa fenêtre.
     pub graphics: bool,
@@ -94,7 +92,7 @@ pub struct HeadlessDisplay {
 
 impl Display for HeadlessDisplay {
     fn present(&mut self, frame: Frame) {
-        self.last = Some((frame.width, frame.height, frame.pixels));
+        self.last = frame.image.into_pixels();
         self.frames += 1;
     }
 }
