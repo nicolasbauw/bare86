@@ -8,17 +8,17 @@
 use std::collections::VecDeque;
 
 /// Image produite par la carte vidéo émulée, pixels 0x00RRGGBB.
-pub struct Frame<'a> {
+pub struct Frame {
     pub width: usize,
     pub height: usize,
-    pub pixels: &'a [u32],
+    pub pixels: Vec<u32>,
     /// Image d'un mode graphique (VGA, VESA, Glide, OpenGL), et non d'un
     /// écran texte : `--window-auto` montre alors sa fenêtre.
     pub graphics: bool,
 }
 
 pub trait Display {
-    fn present(&mut self, frame: &Frame<'_>);
+    fn present(&mut self, frame: Frame);
 }
 
 pub trait AudioSink {
@@ -93,8 +93,8 @@ pub struct HeadlessDisplay {
 }
 
 impl Display for HeadlessDisplay {
-    fn present(&mut self, frame: &Frame<'_>) {
-        self.last = Some((frame.width, frame.height, frame.pixels.to_vec()));
+    fn present(&mut self, frame: Frame) {
+        self.last = Some((frame.width, frame.height, frame.pixels));
         self.frames += 1;
     }
 }

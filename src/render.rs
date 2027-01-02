@@ -134,19 +134,36 @@ pub fn render(vga: &Vga, mem: &GuestMem, out: &mut Vec<u32>) -> Option<(usize, u
     out.clear();
     out.reserve(g.width * g.height);
     let pan = usize::from(vga.attr[0x13] & 7);
+    // Huit pixels à la fois : point par point, 640×480 prenait 1 à 2 ms, processeur émulé arrêté (générique de mindphas).
+    let mut line_px = Vec::with_capacity(g.width + 16);
     for y in 0..g.height {
         let (line, panned) = g.row(y);
         let p = if panned { pan } else { 0 };
-        out.extend((0..g.width).map(|x| {
-            let x = x + p;
-            let off = (line + x / 8) & 0xFFFF;
-            let bit = 7 - (x & 7);
-            let c = (0..4).fold(0usize, |acc, p| acc | (usize::from((planes[p][off] >> bit) & 1) << p));
-            lut[c]
-        }));
+        line_px.clear();
+        for i in 0..(g.width + p).div_ceil(8) {
+            let off = (line + i) & 0xFFFF;
+            let c = (0..4).fold(0u64, |acc, p| acc | SPREAD[usize::from(planes[p][off])] << p);
+            line_px.extend(c.to_le_bytes().map(|c| lut[usize::from(c & 15)]));
+        }
+        out.extend_from_slice(&line_px[p..p + g.width]);
     }
     Some((g.width, g.height))
 }
+
+/// Les 8 points d'un octet de plan, un par octet (0 ou 1), le premier à l'écran (bit 7) dans l'octet de poids faible.
+static SPREAD: [u64; 256] = {
+    let mut t = [0u64; 256];
+    let mut b = 0;
+    while b < 256 {
+        let mut i = 0;
+        while i < 8 {
+            t[b] |= ((b as u64 >> (7 - i)) & 1) << (8 * i);
+            i += 1;
+        }
+        b += 1;
+    }
+    t
+};
 
 /// Mode VBE : 8 bits par la palette, 15, 16 ou 24 bits en couleurs
 /// directes ; depuis le début de l'affichage, ligne logique de `pitch` octets.
@@ -155,25 +172,38 @@ fn render_vbe(vga: &Vga, v: &crate::vga::Vbe, out: &mut Vec<u32>) -> (usize, usi
     let bytes = v.bpp.div_ceil(8);
     out.clear();
     out.reserve(v.width * v.height);
-    let at = |o: usize| fb.get(o).copied().unwrap_or(0);
-    let c5 = |x: u16| u32::from(x & 31) * 255 / 31;
+    // Ce rendu arrête le processeur émulé (captures, vidéo, fenêtre) : palette convertie une fois par image et lecture
+    // par lignes. Pixel par pixel, 640×480 prenait 1 ms, plus que la période d'un lecteur à 1024 Hz (mindphas).
+    let lut: [u32; 256] = if v.bpp == 8 { std::array::from_fn(|i| dac_rgb(vga, i as u8)) } else { [0; 256] };
+    // Égaux à x * 255 / 31 et x * 255 / 63 (vérifié par les tests), sans division : plusieurs pixels à la fois.
+    let c5 = |x: u32| ((x & 31) * 1053) >> 7;
+    let c6 = |x: u32| ((x & 63) * 4145) >> 10;
+    let mut edge = Vec::new();
     for y in 0..v.height {
         let line = v.start + y * v.pitch;
-        for x in 0..v.width {
-            let o = line + x * bytes;
-            let px = match v.bpp {
-                8 => dac_rgb(vga, at(o)),
-                15 | 16 => {
-                    let w = u16::from_le_bytes([at(o), at(o + 1)]);
-                    if v.bpp == 15 {
-                        (c5(w >> 10) << 16) | (c5(w >> 5) << 8) | c5(w)
-                    } else {
-                        (c5(w >> 11) << 16) | ((u32::from((w >> 5) & 63) * 255 / 63) << 8) | c5(w)
-                    }
-                }
-                _ => (u32::from(at(o + 2)) << 16) | (u32::from(at(o + 1)) << 8) | u32::from(at(o)),
-            };
-            out.push(px);
+        let len = v.width * bytes;
+        let row = match fb.get(line..line + len) {
+            Some(r) => r,
+            // Ligne qui dépasse la mémoire vidéo : zéros au-delà.
+            None => {
+                edge.clear();
+                edge.extend_from_slice(fb.get(line..).unwrap_or(&[]));
+                edge.resize(len, 0);
+                &edge
+            }
+        };
+        let w16 = |p: &[u8; 2]| u32::from(u16::from_le_bytes(*p));
+        match v.bpp {
+            8 => out.extend(row.iter().map(|&c| lut[usize::from(c)])),
+            15 => out.extend(row.as_chunks::<2>().0.iter().map(|p| {
+                let w = w16(p);
+                (c5(w >> 10) << 16) | (c5(w >> 5) << 8) | c5(w)
+            })),
+            16 => out.extend(row.as_chunks::<2>().0.iter().map(|p| {
+                let w = w16(p);
+                (c5(w >> 11) << 16) | (c6(w >> 5) << 8) | c5(w)
+            })),
+            _ => out.extend(row.chunks_exact(bytes).map(|p| (u32::from(p[2]) << 16) | (u32::from(p[1]) << 8) | u32::from(p[0]))),
         }
     }
     (v.width, v.height)

@@ -249,6 +249,8 @@ pub struct Glide {
     frame: Vec<u32>,
     frame_dirty: bool,
     last_swap: Option<Instant>,
+    /// Échange exécuté, balayage pas encore arrivé.
+    swap_due: Option<Instant>,
     batch: Vec<f32>,
     batch_prim: Prim,
     /// Table de correction gamma de la sortie vidéo (la Voodoo Graphics la
@@ -285,6 +287,7 @@ impl Glide {
             frame: Vec::new(),
             frame_dirty: false,
             last_swap: None,
+            swap_due: None,
             batch: Vec::new(),
             batch_prim: Prim::Triangles,
             gamma: gamma_table(1.7),
@@ -313,6 +316,17 @@ impl Glide {
             self.frame_dirty = false;
         }
         (self.frame.len() == self.width * self.height).then(|| (self.width, self.height, self.frame.clone()))
+    }
+
+    /// Échéance de l'échange en cours (balayage), que l'appelant attend avant `finish_swap`.
+    pub fn take_swap_due(&mut self) -> Option<Instant> {
+        self.swap_due.take()
+    }
+
+    /// Le balayage attendu est arrivé : l'image échangée devient visible.
+    pub fn finish_swap(&mut self) {
+        self.last_swap = Some(Instant::now());
+        self.frame_dirty = true;
     }
 
     /// Exécute un tampon de commandes ; `read` lit la mémoire de l'invité à
@@ -377,22 +391,15 @@ impl Glide {
             SWAP => {
                 // Intervalle de balayage : au plus une image par 1/60 s et par unité.
                 let interval = arg(0).min(4);
-                if interval > 0
-                    && let Some(t) = self.last_swap
-                {
-                    let next = t + Duration::from_micros(16_667) * interval;
-                    let now = Instant::now();
-                    if next > now {
-                        std::thread::sleep(next - now);
-                    }
-                }
-                self.last_swap = Some(Instant::now());
+                let now = Instant::now();
+                self.swap_due = self.last_swap.map(|t| t + Duration::from_micros(16_667) * interval).filter(|&t| interval > 0 && t > now);
+                self.last_swap = Some(now);
                 self.front ^= 1;
                 let back = self.front ^ 1;
                 if let Some(g) = &mut self.gpu {
                     g.off.attach(if self.st.render_buffer == 0 { self.front } else { back });
                 }
-                self.frame_dirty = true;
+                self.frame_dirty |= self.swap_due.is_none();
                 self.swaps += 1;
             }
             CLEAR => self.clear(arg(0), arg(1), arg(2)),

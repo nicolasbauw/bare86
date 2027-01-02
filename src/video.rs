@@ -313,7 +313,8 @@ impl VideoOut {
 
     /// Image courante de la machine (`None` : la précédente reste), à écrire
     /// autant de fois qu'il faut pour rattraper l'horloge.
-    pub fn push(&mut self, frame: Option<(usize, usize, &[u32])>, now: Instant) {
+    /// L'image est cédée, pas recopiée : cet appel est fait par le fil du processeur émulé.
+    pub fn push(&mut self, frame: Option<(usize, usize, Vec<u32>)>, now: Instant) {
         let mut n = 0;
         while self.due(now) {
             self.frames += 1;
@@ -322,7 +323,7 @@ impl VideoOut {
         if n == 0 {
             return;
         }
-        let mut job = (frame.map(|(w, h, px)| (w, h, px.to_vec())), n);
+        let mut job = (frame, n);
         if let Some((old, m)) = self.pending.take() {
             // L'image en souffrance n'a jamais été écrite : elle reste la bonne si rien n'a changé depuis.
             if job.0.is_none() {

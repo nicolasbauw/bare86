@@ -51,7 +51,7 @@ fn shell_video(
     let now = Instant::now();
     if v.due(now) {
         let frame = frame_of(vga, mem, font, started);
-        v.push(frame.as_ref().map(|(w, h, px)| (*w, *h, &px[..])), now);
+        v.push(frame, now);
     }
 }
 
@@ -114,6 +114,14 @@ fn heartbeat_period(irq0: Duration) -> Duration {
 /// remis à zéro le drapeau qu'il attend, assez peu pour rester dans sa
 /// boucle d'attente (≈ 10 µs à la vitesse native, calibrée pour un 386).
 const SHORT_TRANSFER_STEPS: u32 = 64;
+
+/// Échange d'image exécuté, dont l'appelant attend le balayage.
+struct SwapWait {
+    /// Appelant : OpenGL (sinon Glide), SS:ESP, tampon de commandes.
+    key: (bool, u16, u32, u32),
+    due: Instant,
+    ret: u32,
+}
 
 /// Port d'appel hôte utilisé par les stubs.
 pub const HOST_CALL_PORT: u16 = 0xE0;
@@ -859,6 +867,8 @@ pub struct Pc<B: Backend = KvmVm> {
     glide: std::cell::RefCell<Option<Box<crate::glide::Glide>>>,
     /// OpenGL 1.1 servi par l'hôte, créé au premier appel de la DLL.
     opengl: std::cell::RefCell<Option<Box<crate::opengl::OpenGl>>>,
+    /// Échanges d'image (OpenGL, Glide) qui attendent le balayage.
+    swap_waits: Vec<SwapWait>,
     /// Décodage vidéo servi par l'hôte (`vcodec`), pour l'AVIFIL32.DLL de HX.
     vcodec: std::cell::RefCell<crate::vcodec::Vcodec>,
     started: Instant,
@@ -1192,6 +1202,7 @@ impl<B: Backend> Pc<B> {
             font: None,
             glide: std::cell::RefCell::new(None),
             opengl: std::cell::RefCell::new(None),
+            swap_waits: Vec::new(),
             vcodec: std::cell::RefCell::new(Default::default()),
             started: Instant::now(),
             limit: cfg.limit,
@@ -1439,7 +1450,7 @@ impl<B: Backend> Pc<B> {
                             && let Some((width, height, pixels)) = frame_of(&vga.borrow(), mem, font.as_ref(), started)
                         {
                             let graphics = crate::render::is_graphics(&vga.borrow(), mem);
-                            host.display.present(&crate::host::Frame { width, height, pixels: &pixels, graphics });
+                            host.display.present(crate::host::Frame { width, height, pixels, graphics });
                         }
                     }
                 }};
@@ -2536,7 +2547,7 @@ impl<B: Backend> Pc<B> {
         if self.video.as_ref().is_some_and(|v| v.due(now) && self.render_now(now, v.late(now))) {
             let frame = self.frame();
             if let Some(v) = &mut self.video {
-                v.push(frame.as_ref().map(|(w, h, px)| (*w, *h, &px[..])), Instant::now());
+                v.push(frame, Instant::now());
             }
         }
         // Captures périodiques, rendues au même moment sûr que la vidéo.
@@ -2610,6 +2621,12 @@ impl<B: Backend> Pc<B> {
 
     fn gl_call(&mut self, opengl: bool) -> Result<()> {
         let mut cpu = self.vm.state()?;
+        let key = (opengl, cpu.seg[2].selector, cpu.gpr[4], cpu.gpr[3]);
+        // Attente abandonnée (programme arrêté entre-temps) : oubliée, pas prise pour un nouvel échange.
+        self.swap_waits.retain(|w| w.due.elapsed() < Duration::from_secs(1));
+        if let Some(i) = self.swap_waits.iter().position(|w| w.key == key) {
+            return if Instant::now() < self.swap_waits[i].due { self.swap_wait(i) } else { self.swap_end(i) };
+        }
         let ds = cpu.seg[3].base;
         let len = (cpu.gpr[1] as usize).min(16 << 20) & !3;
         let mut bytes = vec![0u8; len];
@@ -2642,9 +2659,59 @@ impl<B: Backend> Pc<B> {
         } else {
             0
         };
+        let due = if opengl {
+            self.opengl.borrow_mut().as_mut().and_then(|g| g.take_swap_due())
+        } else {
+            self.glide.borrow_mut().as_mut().and_then(|g| g.take_swap_due())
+        };
+        if let Some(due) = due {
+            self.swap_waits.push(SwapWait { key, due, ret });
+            return self.swap_wait(self.swap_waits.len() - 1);
+        }
         cpu.gpr[0] = ret;
         self.vm.set_state(&cpu)?;
         Ok(())
+    }
+
+    /// Attente du balayage après un échange d'image : le programme réexécute son `out` jusqu'à l'échéance, et le
+    /// processeur émulé sert entre-temps ses interruptions et ses autres fils. Dormir ici jusqu'au bout perdait plus
+    /// de la moitié des IRQ 8 : les minuteries de HX ralentissaient, et BASS remplissait trop tard son tampon (ast-beta).
+    fn swap_wait(&mut self, i: usize) -> Result<()> {
+        let (gl, due) = (self.swap_waits[i].key.0, self.swap_waits[i].due);
+        self.vm.complete_pending(&mut |_, _, _| {})?;
+        let mut cpu = self.vm.state()?;
+        let mut code = [0u8; 2];
+        let at = cpu.ip.wrapping_sub(2);
+        let port = if gl { crate::opengl::PORT } else { crate::glide::proto::PORT };
+        if !interp::read_linear(&cpu, self.vm.mem(), cpu.seg[1].base.wrapping_add(at), &mut code) || code != [0xE6, port as u8] {
+            // Pas la forme `out imm8, al` de nos DLL : attente sur place.
+            crate::timer::sleep_until(due);
+            return self.swap_end(i);
+        }
+        cpu.ip = at;
+        self.vm.set_state(&cpu)?;
+        let now = Instant::now();
+        let wake = self.next_timer_irq().map_or(due, |t| t.min(due)).min(now + Duration::from_millis(1));
+        // Une interruption attend déjà : l'invité la sert tout de suite.
+        if wake > now && self.pic.borrow().pending().is_none() {
+            crate::timer::sleep_until(wake);
+        }
+        Ok(())
+    }
+
+    /// Balayage arrivé : l'appel d'échange numéro `i` rend la main au programme.
+    fn swap_end(&mut self, i: usize) -> Result<()> {
+        let w = self.swap_waits.swap_remove(i);
+        if w.key.0 {
+            if let Some(g) = self.opengl.borrow_mut().as_mut() {
+                g.finish_swap();
+            }
+        } else if let Some(g) = self.glide.borrow_mut().as_mut() {
+            g.finish_swap();
+        }
+        let mut cpu = self.vm.state()?;
+        cpu.gpr[0] = w.ret;
+        self.vm.set_state(&cpu)
     }
 
     fn host_call(&mut self) -> Result<Option<u8>> {
@@ -3200,7 +3267,7 @@ impl<B: Backend> Pc<B> {
         self.check_text_ui();
         if let Some((width, height, pixels)) = self.frame() {
             let graphics = self.text_ui || self.graphics_shown();
-            self.host.display.present(&crate::host::Frame { width, height, pixels: &pixels, graphics });
+            self.host.display.present(crate::host::Frame { width, height, pixels, graphics });
         }
     }
 

@@ -27,7 +27,7 @@ use crate::host::{Display, Frame, Host, InputEvent, InputSource};
 struct SharedFrame {
     width: usize,
     height: usize,
-    pixels: Vec<u32>,
+    pixels: Arc<Vec<u32>>,
     seq: u64,
 }
 
@@ -36,15 +36,16 @@ struct SharedFrame {
 struct SharedDisplay(Arc<Mutex<SharedFrame>>, Arc<AtomicBool>);
 
 impl Display for SharedDisplay {
-    fn present(&mut self, frame: &Frame<'_>) {
+    fn present(&mut self, frame: Frame) {
         if frame.graphics {
             self.1.store(true, Ordering::Relaxed);
         }
+        // Image cédée, sans copie sous le verrou : le processeur émulé est arrêté pendant ce temps.
+        let pixels = Arc::new(frame.pixels);
         if let Ok(mut f) = self.0.lock() {
             f.width = frame.width;
             f.height = frame.height;
-            f.pixels.clear();
-            f.pixels.extend_from_slice(frame.pixels);
+            f.pixels = pixels;
             f.seq += 1;
         }
     }
@@ -129,12 +130,11 @@ pub(crate) fn step_speed(current: Option<f64>, faster: bool) -> Option<f64> {
 
 /// Capture de l'image courante : `bare86_NNN.png` dans le répertoire courant.
 fn screenshot(frame: &Mutex<SharedFrame>) {
-    let Ok(f) = frame.lock() else { return };
-    if f.width == 0 {
+    let Ok((w, h, pixels)) = frame.lock().map(|f| (f.width, f.height, f.pixels.clone())) else { return };
+    if w == 0 {
         return;
     }
-    let png = crate::render::png(f.width, f.height, &f.pixels);
-    drop(f);
+    let png = crate::render::png(w, h, &pixels);
     let Some(path) = (1..10_000).map(|n| format!("bare86_{n:03}.png")).find(|p| !std::path::Path::new(p).exists()) else { return };
     match std::fs::write(&path, png) {
         Ok(()) => eprintln!("screenshot: {path}"),
@@ -646,11 +646,13 @@ where
             let f = frame.lock().map_err(|e| e.to_string())?;
             (f.seq != shown && f.width > 0).then(|| {
                 shown = f.seq;
-                let bytes: Vec<u8> = f.pixels.iter().flat_map(|p| p.to_le_bytes()).collect();
-                (f.width, f.height, bytes)
+                (f.width, f.height, f.pixels.clone())
             })
         };
-        if let Some((w, h, bytes)) = new {
+        // Conversion hors du verrou : le processeur émulé attendait sa fin pour déposer l'image suivante (1 à 2 ms en
+        // 640×480, générique de mindphas).
+        if let Some((w, h, pixels)) = new {
+            let bytes: Vec<u8> = pixels.iter().flat_map(|p| p.to_le_bytes()).collect();
             if size != (w, h) || texture.is_none() {
                 let mut t =
                     creator.create_texture_streaming(PixelFormat::XRGB8888, w as u32, h as u32).map_err(|e| e.to_string())?;

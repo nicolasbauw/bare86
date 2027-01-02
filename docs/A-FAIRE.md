@@ -23,7 +23,9 @@ d'avant le tri du 2026-12-29, figée), dans `SUIVI-RECHERCHE-DEMOS.md` et dans `
 - Second Reality : triple faute rare, à revérifier.
 
 ### Vidéo
-- **`--shot-every` arrête le processeur émulé** 1 ms ou plus par capture : de quoi faire tomber une IRQ 8 (1024 Hz) dans le gestionnaire de la précédente. `mindphas` (réglée le 2027-01-02) échoue encore parfois ainsi : la juger sans captures périodiques. À faire : sortir la copie de l'image du fil du processeur ; d'autres démos « noires » aux balayages ont pu en souffrir. Un à-coup de l'hôte de plusieurs ms (mixage) a le même effet.
+- **Rendu de l'image dans le fil du processeur émulé** : accéléré le 2027-01-02 (VESA et 16 couleurs), mais encore 0,1 à 0,5 ms par image, jusqu'à 1 ms. `mindphas` en fenêtre fige encore parfois au générique (1 passage sur 3) : sa musique à 1024 Hz ne supporte pas ce retard. À faire : copier la mémoire vidéo et la palette, et rendre l'image dans un autre fil.
+- **`ffwd_by_moppi` (CD 64)** : plante au démarrage environ une fois sur trois ou quatre (`ijl11.dll`, C0000005), déjà avant le 2027-01-02. Cause non cherchée.
+- **`122-vpitrod` (CD 61)** : la musique saute parfois ; vu seulement machine chargée (bloc DMA de 8 Ko rejoué), pas au calme (sans écran réel). La musique finit 8 s avant la démo, à 450 comme à 1000 MIPS (216 s contre 224) : sans doute d'origine, à confirmer par une vidéo.
 - `idx-magn` (DOS32 3.5β, faute 13).
 - `KMULTI` : logo noir une fois sur deux.
 - `phakedx` : va au bout à 25 MIPS (2026-12-31). Parties 3D (« PHONG », « GOURAUD »…) noires chez nous, sous QEMU et sous 86Box (Pentium 133, S3, vrai BIOS) : sans doute la démo ou une carte précise. Les particules après « BUMP-MAPPING » durent une vingtaine de secondes sous 86Box, quelques secondes chez nous, et manquent à la capture de la collection.

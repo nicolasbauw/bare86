@@ -1483,6 +1483,91 @@ mod tests {
         assert_eq!(red(out[w + 1]), 31);
     }
 
+    /// Rendu 16 couleurs par octets de plan : mêmes points que le calcul point par point, décalage fin et retour à 0 compris.
+    #[test]
+    fn planar_rendering_matches_per_pixel() {
+        let mem = crate::mem::GuestMem::new(0x10_0000).unwrap();
+        let mut v = Vga::new().unwrap();
+        v.set_mode(0x12, true);
+        for i in 0..256 {
+            v.dac[i] = [i as u8 & 63, (i * 7) as u8 & 63, (i * 13) as u8 & 63];
+        }
+        for p in 0..4 {
+            for i in 0..0x1_0000 {
+                v.vram.set(p, i, (i * (31 + 6 * p) + i / (7 + p)) as u8);
+            }
+        }
+        let (mut out, mut aligned) = (Vec::new(), Vec::new());
+        // Début proche de la fin des plans : l'adresse repart de 0 en cours d'image.
+        set(&mut v, 0x3D4, 0x0C, 0xFD);
+        for pan in [0, 1, 5, 7] {
+            v.attr[0x13] = pan;
+            let (w, h) = crate::render::render(&v, &mem, &mut out).unwrap();
+            assert_eq!((w, h), (640, 480));
+            let want: Vec<u32> = (0..h)
+                .flat_map(|y| (0..w).map(move |x| (y, x + usize::from(pan))))
+                .map(|(y, x)| {
+                    let off = (0xFD00 + y * 80 + x / 8) & 0xFFFF;
+                    let c = (0..4).fold(0, |a, p| a | (usize::from(v.region(p)[off]) >> (7 - (x & 7)) & 1) << p);
+                    let [r, g, b] = v.dac[usize::from(v.attr[c] & 0x3F)].map(|c| u32::from(c) * 255 / 63);
+                    r << 16 | g << 8 | b
+                })
+                .collect();
+            assert!(out == want, "décalage {pan}");
+            if pan == 0 {
+                aligned.clone_from(&out);
+            } else {
+                assert!(out != aligned);
+            }
+        }
+    }
+
+    /// Rendu VBE par lignes : mêmes couleurs que le calcul point par point, y compris au-delà de la mémoire vidéo.
+    #[test]
+    fn vbe_rendering_matches_per_pixel() {
+        let mem = crate::mem::GuestMem::new(0x10_0000).unwrap();
+        let mut v = Vga::new().unwrap();
+        let (w, h) = (67, 20);
+        for bpp in [8, 15, 16, 24, 32] {
+            let bytes = bpp / 8 + usize::from(bpp == 15);
+            let pitch = w * bytes + 5;
+            v.set_vbe(Vbe { mode: 0x111, width: w, height: h, bpp, pitch, start: 0, bank: 0, lfb: false }, true);
+            for (i, d) in v.dac.iter_mut().enumerate() {
+                *d = [i as u8 & 63, (i * 7) as u8 & 63, (i * 13) as u8 & 63];
+            }
+            v.dac_mask = 0x7F;
+            // Début normal, puis image à cheval sur la fin de la mémoire vidéo.
+            for start in [3, FB_SIZE - pitch * 9 - 11] {
+                for i in start..(start + pitch * h).min(FB_SIZE) {
+                    // SAFETY: dans le mappage complet, aucun vCPU ne tourne.
+                    unsafe { v.vram.all.add(FB_REGION * PLANE + i).write_volatile((i * 31 + i / 7) as u8) };
+                }
+                v.vbe.as_mut().unwrap().start = start;
+                let at = |o: usize| u32::from(v.fb().get(o).copied().unwrap_or(0));
+                let c5 = |x: u32| (x & 31) * 255 / 31;
+                let mut want = Vec::new();
+                for y in 0..h {
+                    for x in 0..w {
+                        let o = start + y * pitch + x * bytes;
+                        let p = at(o) | at(o + 1) << 8;
+                        want.push(match bpp {
+                            8 => {
+                                let [r, g, b] = v.dac[at(o) as usize & 0x7F].map(|c| u32::from(c) * 255 / 63);
+                                r << 16 | g << 8 | b
+                            }
+                            15 => c5(p >> 10) << 16 | c5(p >> 5) << 8 | c5(p),
+                            16 => c5(p >> 11) << 16 | ((p >> 5 & 63) * 255 / 63) << 8 | c5(p),
+                            _ => at(o + 2) << 16 | p,
+                        });
+                    }
+                }
+                let mut out = Vec::new();
+                assert_eq!(crate::render::render(&v, &mem, &mut out), Some((w, h)));
+                assert!(out == want, "{bpp} bits, début {start}");
+            }
+        }
+    }
+
     #[test]
     fn vbe_direct_color_rendering() {
         let mem = crate::mem::GuestMem::new(0x10_0000).unwrap();

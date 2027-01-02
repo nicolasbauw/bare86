@@ -337,6 +337,8 @@ pub struct OpenGl {
     /// Relecture de l'image demandée pendant un glBegin, faite à la commande qui suit glEnd.
     read_pending: bool,
     last_swap: Option<Instant>,
+    /// Échange exécuté, balayage pas encore arrivé.
+    swap_due: Option<Instant>,
     missing: HashSet<String>,
     pub swaps: u64,
     /// FBO du programme liés en dessin et en lecture (0 : celui de Bare86, ses tampons avant et arrière).
@@ -376,6 +378,7 @@ impl OpenGl {
             in_begin: false,
             read_pending: false,
             last_swap: None,
+            swap_due: None,
             missing: HashSet::new(),
             swaps: 0,
             app_draw_fbo: 0,
@@ -554,6 +557,17 @@ impl OpenGl {
 
     fn draws_front(&self) -> bool {
         matches!(self.draw, GL_FRONT_LEFT | GL_FRONT_RIGHT | GL_FRONT | GL_LEFT | GL_FRONT_AND_BACK)
+    }
+
+    /// Échéance de l'échange en cours (balayage), que l'appelant attend avant `finish_swap`.
+    pub fn take_swap_due(&mut self) -> Option<Instant> {
+        self.swap_due.take()
+    }
+
+    /// Le balayage attendu est arrivé : l'image échangée devient visible.
+    pub fn finish_swap(&mut self) {
+        self.last_swap = Some(Instant::now());
+        self.frame_dirty = true;
     }
 
     /// Exécute un tampon de commandes. `screen` : taille du mode vidéo en
@@ -745,16 +759,9 @@ impl OpenGl {
         }
         if op == SWAP {
             let interval = arg(0).min(4);
-            if interval > 0
-                && let Some(t) = self.last_swap
-            {
-                let next = t + Duration::from_micros(16_667) * interval;
-                let now = Instant::now();
-                if next > now {
-                    std::thread::sleep(next - now);
-                }
-            }
-            self.last_swap = Some(Instant::now());
+            let now = Instant::now();
+            self.swap_due = self.last_swap.map(|t| t + Duration::from_micros(16_667) * interval).filter(|&t| interval > 0 && t > now);
+            self.last_swap = Some(now);
             self.back ^= 1;
             let s = arg(1);
             let (ww, wh) = ((s & 0xFFFF) as usize, (s >> 16) as usize);
@@ -768,7 +775,7 @@ impl OpenGl {
                 self.frame.clear();
             }
             self.apply_buffers();
-            self.frame_dirty = true;
+            self.frame_dirty |= self.swap_due.is_none();
             self.swaps += 1;
             return 1;
         }
