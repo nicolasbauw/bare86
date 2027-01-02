@@ -1482,7 +1482,7 @@
 47888 5230c8dd81488588 --mips 170 --gus # intro.exe — licht.zip (Mekka & Symposium 1998)
 36496 d755daffb4420ec2 --mips 40 --gus # intro.exe — marcang.zip (Exe Party 1995)
 64512 889203d45313d52e --mips 450 # intro.exe — meaning-of-tapahtumah.zip (tapahtumah5, sceneorg_cd61)
-64844 bce52e90b3b3a6a9 --mips 800 --gus --dpmi # intro.exe — return_by_karva.zip (assembly02, sceneorg_cd82)
+64844 bce52e90b3b3a6a9 --mips 800 --dpmi # intro.exe — return_by_karva.zip (assembly02, sceneorg_cd82)
 65472 9df3afda5dfb18bd --mips 100 --gus # intro.exe — TRANS.ZIP (COMPUS~1, PC Team 32)
 63627 0bbb87aaf6b3b5a4 --mips 600 --gus # intro.exe — ufok.zip (addictanniversary01, sceneorg_cd71)
 90309 d8832eafb81eca6b --mips 60 --gus | runme.bat # intro.exe — vlpintro.zip (Demolition 1996 (1))
