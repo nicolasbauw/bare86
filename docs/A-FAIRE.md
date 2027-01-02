@@ -24,7 +24,7 @@ d'avant le tri du 2026-12-29, figée), dans `SUIVI-RECHERCHE-DEMOS.md` et dans `
 - `shotgun` (Abduction 1995) : se fige ou plante encore (INT 06h en boucle, entre 44 s et la fin), malgré le correctif du 2026-12-31 (3051a39). Mesuré le 2027-01-02. Figée dans les 45 premières secondes : 5 fois sur 42 avant 81df020, 8 sur 42 avec c4efe00 (4 sur 30 chacun dans la série la plus longue). Avec `survey.py` (`--no-realtime`), plantages : 1 sur 4 avant 81df020, 1 sur 6 avec 81df020, 1 sur 12 avec fef27f9, 11 sur 16 avec c4efe00, mais très inégal d'une série à l'autre (9 sur 10, puis 2 sur 6 contre 1 sur 6 pour fef27f9 côte à côte). Un effet de c4efe00 n'est ni prouvé ni exclu ; l'état du PC (session utilisée ou verrouillée) est une piste non vérifiée. Comparer seulement des versions lancées en même temps. La capture de la collection (2026-12-28) est complète.
 
 ### Vidéo
-- **HX : version à recompiler et à publier** (versions groupées, décision du 2027-01-02) : fonctions de `demonic` (43508cb), verrou du chargeur (point 92, `ffwd_by_moppi`), région des fenêtres (point 93, `Venom 3dfx`), fichiers MIDI par MCI et changements d'instrument (point 94, `CTSLRW95`, `land300k`, 9d7f8a9). La .67 déjà compilée (`~/Dev/hx-build/rel67-assets`) n'a pas le point 94 : refaire `WINMM.DLL` et `SB16.DLL`. Le runtime installé reste en .66.
+- **HX : version à recompiler et à publier** (versions groupées, décision du 2027-01-02) : fonctions de `demonic` (43508cb), verrou du chargeur (point 92, `ffwd_by_moppi`), région des fenêtres (point 93, `Venom 3dfx`), fichiers MIDI par MCI et changements d'instrument (point 94, `CTSLRW95`, `land300k`, 9d7f8a9), deux sorties DirectSound (point 95, `epi-ra10`, `konputer`, af6791b). La .67 déjà compilée (`~/Dev/hx-build/rel67-assets`) n'a ni le point 94 ni le 95 : refaire `WINMM.DLL`, `SB16.DLL` et `DSOUND.DLL`. Le runtime installé reste en .66.
 - **`122-vpitrod` (CD 61)** : la musique saute parfois ; vu seulement machine chargée (bloc DMA de 8 Ko rejoué), pas au calme (sans écran réel). La musique finit 8 s avant la démo, à 450 comme à 1000 MIPS (216 s contre 224) : sans doute d'origine, à confirmer par une vidéo.
 - `phakedx` : va au bout à 25 MIPS (2026-12-31). Parties 3D (« PHONG », « GOURAUD »…) noires chez nous, sous QEMU et sous 86Box (Pentium 133, S3, vrai BIOS) : sans doute la démo ou une carte précise. Les particules après « BUMP-MAPPING » durent une vingtaine de secondes sous 86Box, quelques secondes chez nous, et manquent à la capture de la collection.
 
@@ -73,12 +73,11 @@ d'avant le tri du 2026-12-29, figée), dans `SUIVI-RECHERCHE-DEMOS.md` et dans `
 
 ### Médias
 - DivX par DirectShow ou lecteur propre : non traité ; `ffmpeg` requis pour l'AVI, à documenter dans le README.
-- Muettes : `TRANSCEN`, `ascii4ever_by_antoche`, `cnf-style`, `epi-ra10`, `naturesuxx`, `konputer`.
 - Son rejoué : `3s-h3o` (CD 56), 5 essais sur 15 (dix démos en même temps), autant avec HX .67 qu'avec le point 94 ; `sprite` (CD 62), presque à chaque essai. Cause non cherchée ; compter d'abord les IRQ 8 (comme `ast-beta`).
 - Son à vérifier à l'écoute : `china`, `herbst77`, `kml_strb`, `breeze`, `mushca`.
 
 ### Fenêtres, boîtes de dialogue, système
-- Fenêtres de réglages grises ou non dessinées : `oror-faded`, `metropol_final`, `obs_blee`, `obs_ray`, `vcowboy`, lanceurs du CD 61.
+- Fenêtres de réglages grises ou non dessinées : `oror-faded`, `metropol_final`, `obs_blee`, `obs_ray`, `vcowboy`, `naturesuxx` (CD 59 : après Entrée sur « Config not found! »), lanceurs du CD 61.
 - `illusion`, `stoerfall_ost` (intros 4K) ; boucle de #GP par le stub des IRQ 4/5 non détectée.
 - Sorties ou plantages non élucidés : `plastorama2000`, `lunix-leitmotiv`, `pavit-paradisio`, `anti`, `destroy`, `flo`, `flt-r0x`, `sprite`, `3s-money`, `anonymou`, `pilsdemo`, `gods`, `n_squeezed`, `shit`, `japotek-mylove`.
 - `ana_ana`, `trial_error`, `scorpion`, `cocoon_rapsody` (registre à la main), `p` (bandes noires), `noexit` (lanceur à 0,5 cœur).
