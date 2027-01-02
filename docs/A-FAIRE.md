@@ -24,7 +24,7 @@ d'avant le tri du 2026-12-29, figée), dans `SUIVI-RECHERCHE-DEMOS.md` et dans `
 - `shotgun` (Abduction 1995) : se fige ou plante encore (INT 06h en boucle, entre 44 s et la fin), malgré le correctif du 2026-12-31 (3051a39). Mesuré le 2027-01-02. Figée dans les 45 premières secondes : 5 fois sur 42 avant 81df020, 8 sur 42 avec c4efe00 (4 sur 30 chacun dans la série la plus longue). Avec `survey.py` (`--no-realtime`), plantages : 1 sur 4 avant 81df020, 1 sur 6 avec 81df020, 1 sur 12 avec fef27f9, 11 sur 16 avec c4efe00, mais très inégal d'une série à l'autre (9 sur 10, puis 2 sur 6 contre 1 sur 6 pour fef27f9 côte à côte). Un effet de c4efe00 n'est ni prouvé ni exclu ; l'état du PC (session utilisée ou verrouillée) est une piste non vérifiée. Comparer seulement des versions lancées en même temps. La capture de la collection (2026-12-28) est complète.
 
 ### Vidéo
-- **HX : version à recompiler et à publier** (versions groupées, décision du 2027-01-02) : fonctions de `demonic` (43508cb), verrou du chargeur (point 92, `ffwd_by_moppi`), région des fenêtres (point 93, `Venom 3dfx`), fichiers MIDI par MCI et changements d'instrument (point 94, `CTSLRW95`, `land300k`, 9d7f8a9), deux sorties DirectSound (point 95, `epi-ra10`, `konputer`, af6791b). La .67 déjà compilée (`~/Dev/hx-build/rel67-assets`) n'a ni le point 94 ni le 95 : refaire `WINMM.DLL`, `SB16.DLL` et `DSOUND.DLL`. Le runtime installé reste en .66.
+- **HX : version à recompiler et à publier** (versions groupées, décision du 2027-01-02) : fonctions de `demonic` (43508cb), verrou du chargeur (point 92, `ffwd_by_moppi`), région des fenêtres (point 93, `Venom 3dfx`), fichiers MIDI par MCI et changements d'instrument (point 94, `CTSLRW95`, `land300k`, 9d7f8a9), deux sorties DirectSound (point 95, `epi-ra10`, `konputer`, af6791b). La .67 déjà compilée (`~/Dev/hx-build/rel67-assets`) n'a pas les points 94 à 96 (96 : `vortex`, `labil`, `rushhour`…) : tout recompiler, ajouter le nouveau `DPLAYX.DLL` au lot (sources : 51fc21f) et retirer `dplayx.dll` du `runtime-pack` du Seagate. Le runtime installé reste en .66.
 - **`122-vpitrod` (CD 61)** : la musique saute parfois ; vu seulement machine chargée (bloc DMA de 8 Ko rejoué), pas au calme (sans écran réel). La musique finit 8 s avant la démo, à 450 comme à 1000 MIPS (216 s contre 224) : sans doute d'origine, à confirmer par une vidéo.
 - `phakedx` : va au bout à 25 MIPS (2026-12-31). Parties 3D (« PHONG », « GOURAUD »…) noires chez nous, sous QEMU et sous 86Box (Pentium 133, S3, vrai BIOS) : sans doute la démo ou une carte précise. Les particules après « BUMP-MAPPING » durent une vingtaine de secondes sous 86Box, quelques secondes chez nous, et manquent à la capture de la collection.
 
@@ -81,7 +81,7 @@ d'avant le tri du 2026-12-29, figée), dans `SUIVI-RECHERCHE-DEMOS.md` et dans `
 - `illusion`, `stoerfall_ost` (intros 4K) ; boucle de #GP par le stub des IRQ 4/5 non détectée.
 - Sorties ou plantages non élucidés : `plastorama2000`, `lunix-leitmotiv`, `pavit-paradisio`, `anti`, `destroy`, `flo`, `flt-r0x`, `sprite`, `3s-money`, `anonymou`, `pilsdemo`, `gods`, `n_squeezed`, `shit`, `japotek-mylove`.
 - `ana_ana`, `trial_error`, `scorpion`, `cocoon_rapsody` (registre à la main), `p` (bandes noires), `noexit` (lanceur à 0,5 cœur).
-- DLL absentes : `msvcp50`, `msvcrt40`, `mfc40`, `dplayx`, `glide3x`, `RPCRT4`, `uiconsoles`, `ijl15` (licence), Glide (`demonic_`).
+- DLL absentes : `msvcp50`, `msvcrt40`, `mfc40`, `glide3x`, `uiconsoles`, `ijl15` (licence), Glide (`demonic_`).
 - Branche Bare86 `longname-search` non fusionnée (demande une non-régression DOS).
 - Limites du fork : handles 16 bits, `WM_QUIT` trop tôt, `DrawIcon` vide, VBO qui change d'adresse.
 - Upstreams : essayer les PR wine9x (#23, #29, #30) ; suivre HX et JWasm.
@@ -90,9 +90,9 @@ d'avant le tri du 2026-12-29, figée), dans `SUIVI-RECHERCHE-DEMOS.md` et dans `
 
 - Collection demoscene : balayage manuel de 1998 par l'utilisateur, puis 1999 et 2000.
 - **Démos Windows encore bloquées après le rejeu du 2027-01-02** (199 programmes à 0 ou 1 image rejoués avec HX .67 + points 94-95 ; 29 réparées et recapturées, voir l'archive). Causes relevées, à traiter dans l'ordre :
-  - Fonctions absentes de HX : `mouse_event` (`labil`), `PathRemoveFileSpecA` (`untamed`), `acmDriverDetailsA` et `acmDriverID` (`forsaken`), `BeginPath`/`EndPath`/`FillPath`/`StrokePath` (`nttl`), stockage OLE (`evolution`), `VarBstrFrom…` (`karamell`), `PtInRegion` (`biohazard`).
-  - `LoadLibrary("winmm")` sans extension non trouvé (`vortex`, `dd_vortex_ntfix`).
-  - DLL absentes : `RPCRT4` (`weediz`, `sap-trip`, `rushhour`), `MSVCR70` (`salmiakki`), `MSVCR71` (`luxo_w32`), `glide3x` (`VIRHE`, `radioactivity`).
+  - Fonctions absentes de HX : `BeginPath`/`EndPath`/`FillPath`/`StrokePath` (`nttl`), stockage OLE (`evolution`), `VarBstrFrom…` (`karamell`).
+  - `forsaken` (CD 73, OpenGL) : démarre (HX point 96, Entrée au dialogue), mais très au ralenti : encore à l'écran de chargement et aux crédits d'ouverture après 840 s. `biohazard` (CD 76) : deux logos puis image fixe. `sap-trip` (CD 76) : tourne, écran noir, sans son.
+  - DLL absentes : `MSVCR70` (`salmiakki`), `MSVCR71` (`luxo_w32`), `glide3x` (`VIRHE`, `radioactivity`).
   - Exceptions : `outerspace` (après `wglUseFontOutlinesA`, non implémentée), `wireframe_v`, `shapes`, `dilemma-zero`, `konsum`, `359dot60`, `centric-64k`, `cybernet`, `cf-simple`, `plastkir_final`, `plastisk_kirurgi`, `quarantino`, `r01`, `r02` (pile), `em_power`, `pavit-paradisio`.
   - Bloquées : `woodtower`, `kraah` (2 versions, sort en erreur pendant le chargement), `monkeys_n_chihuahuas` (rayures). `3s-nowhere-patched` : HLT avec IF = 0 après l'écran de fin.
   - Le reste (écran vide ou image fixe) n'est pas classé.
