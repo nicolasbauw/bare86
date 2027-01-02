@@ -175,6 +175,11 @@ impl Pic {
         self.master.base
     }
 
+    /// Vecteur de l'IRQ 8 (base du 8259 esclave).
+    pub fn irq8_vector(&self) -> u8 {
+        self.slave.base
+    }
+
     pub fn shared(self) -> Rc<RefCell<Self>> {
         Rc::new(RefCell::new(self))
     }

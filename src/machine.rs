@@ -1109,6 +1109,9 @@ impl<B: Backend> Pc<B> {
             // échantillons octet par octet par 3x7 : des centaines de
             // milliers d'accès) servis en rafale par l'interpréteur.
             io.burst_on(b + 0x102..=b + 0x107, true);
+            // Port de base : sa lecture sert d'attente aux lecteurs (mindphas : douze par voix). Hors rafale,
+            // chacune sortait de la VM, et le gestionnaire dépassait sa période.
+            io.burst_on(b..=b, false);
             g
         });
         // DSP et mixeur ; 228h–229h reviennent à la FM.
@@ -1903,6 +1906,9 @@ impl<B: Backend> Pc<B> {
                         self.stats.irq0_latency.add(Instant::now().saturating_duration_since(due));
                         crate::vga::irq0_delivered(due);
                     }
+                }
+                if vector == self.pic.borrow().irq8_vector() {
+                    self.rtc.borrow_mut().delivered(Instant::now());
                 }
                 self.vm.inject(vector)?;
                 self.stats.irqs += 1;

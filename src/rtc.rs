@@ -23,6 +23,8 @@ pub struct Rtc {
     cmos: [u8; 128],
     /// Prochaine période échue (interruption périodique active).
     next_periodic: Option<Instant>,
+    /// Pas de nouvelle IRQ 8 avant cet instant (voir `delivered`).
+    not_before: Option<Instant>,
 }
 
 /// IRQ de la RTC.
@@ -60,7 +62,7 @@ impl Rtc {
         cmos[0x30..0x32].copy_from_slice(&ext);
         let sum: u16 = cmos[0x10..0x2E].iter().map(|&b| u16::from(b)).sum();
         cmos[0x2E..0x30].copy_from_slice(&sum.to_be_bytes());
-        Self { index: 0, cmos, next_periodic: None }
+        Self { index: 0, cmos, next_periodic: None, not_before: None }
     }
 
     /// Redémarrage : interruptions de la RTC coupées (comme au POST) ;
@@ -69,6 +71,7 @@ impl Rtc {
         self.cmos[0x0B] &= !0x70;
         self.cmos[0x0C] = 0;
         self.next_periodic = None;
+        self.not_before = None;
     }
 
     /// Période de l'interruption périodique, si elle est active.
@@ -90,19 +93,28 @@ impl Rtc {
 
     /// Échéance de la prochaine interruption périodique.
     pub fn next_irq(&self) -> Option<Instant> {
-        self.next_periodic
+        self.next_periodic.map(|due| self.not_before.map_or(due, |t| due.max(t)))
+    }
+
+    /// IRQ 8 livrée au processeur : la suivante attend au moins une demi-période. Après un retard de l'hôte, la
+    /// période manquée était rattrapée quelques dizaines de µs plus tard, dans le gestionnaire de la précédente : celui
+    /// de mindphas (Exe 95) range les registres à des adresses fixes puis rend IF, et le programme repartait avec des
+    /// registres abîmés. Aucune période n'est perdue : l'échéance garde sa grille.
+    pub fn delivered(&mut self, now: Instant) {
+        self.not_before = self.periodic().map(|p| now + p / 2);
     }
 
     /// (Ré)arme la période après un changement des registres A ou B.
     fn rearm(&mut self, now: Instant) {
         self.next_periodic = self.periodic().map(|p| now + p);
+        self.not_before = None;
     }
 
     /// Période échue : PF (et IRQF) levés ; vrai si l'IRQ 8 doit être
     /// signalée (IRQF était baissé : registre C lu depuis la précédente).
     pub fn take_irq(&mut self, now: Instant) -> bool {
         let (Some(due), Some(period)) = (self.next_periodic, self.periodic()) else { return false };
-        if now < due {
+        if now < due || self.not_before.is_some_and(|t| now < t) {
             return false;
         }
         self.next_periodic = Some(if now - due > CATCH_UP_MAX { now + period } else { due + period });
@@ -206,6 +218,33 @@ mod tests {
         r.write_port(0x70, 0x0B, t0);
         r.write_port(0x71, 0x02, t0);
         assert_eq!(r.next_irq(), None);
+    }
+
+    /// IRQ livrée en retard : la suivante est espacée d'une demi-période, sans période perdue ensuite.
+    #[test]
+    fn late_delivery_is_spaced() {
+        let mut r = Rtc::new(0);
+        let t0 = Instant::now();
+        r.write_port(0x70, 0x0B, t0);
+        r.write_port(0x71, 0x42, t0);
+        let p = r.periodic().unwrap();
+        let first = r.next_irq().unwrap();
+        // Livrée presque une période trop tard.
+        let late = first + p - Duration::from_micros(50);
+        assert!(r.take_irq(late));
+        r.delivered(late);
+        r.write_port(0x70, 0x0C, late);
+        r.read_port(0x71);
+        assert!(!r.take_irq(first + p));
+        assert_eq!(r.next_irq(), Some(late + p / 2));
+        assert!(r.take_irq(late + p / 2));
+        r.delivered(late + p / 2);
+        // La grille est conservée : troisième échéance à sa place.
+        assert_eq!(r.next_irq(), Some(first + p * 2));
+        // Cadence changée : l'espacement de l'ancienne ne s'applique plus.
+        r.write_port(0x70, 0x0A, late);
+        r.write_port(0x71, 0x23, late);
+        assert_eq!(r.next_irq(), Some(late + r.periodic().unwrap()));
     }
 
     #[test]

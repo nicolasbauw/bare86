@@ -23,7 +23,7 @@ d'avant le tri du 2026-12-29, figée), dans `SUIVI-RECHERCHE-DEMOS.md` et dans `
 - Second Reality : triple faute rare, à revérifier.
 
 ### Vidéo
-- `mindphas` : GUS en 220h. Démarrage aléatoire après le réglage du son : l'œil apparaît 5 fois sur 8 à 200 MIPS, 0 sur 8 à 40 MIPS (la vitesse du profil intégré) sur 40 s ; ensuite écran blanc, image brouillée ou INT 06h répétée. Même chose avec le binaire d'avant les commits PIT du 2027-01-01. Cause non trouvée (2027-01-02).
+- **`--shot-every` arrête le processeur émulé** 1 ms ou plus par capture : de quoi faire tomber une IRQ 8 (1024 Hz) dans le gestionnaire de la précédente. `mindphas` (réglée le 2027-01-02) échoue encore parfois ainsi : la juger sans captures périodiques. À faire : sortir la copie de l'image du fil du processeur ; d'autres démos « noires » aux balayages ont pu en souffrir. Un à-coup de l'hôte de plusieurs ms (mixage) a le même effet.
 - `idx-magn` (DOS32 3.5β, faute 13).
 - `KMULTI` : logo noir une fois sur deux.
 - `phakedx` : va au bout à 25 MIPS (2026-12-31). Parties 3D (« PHONG », « GOURAUD »…) noires chez nous, sous QEMU et sous 86Box (Pentium 133, S3, vrai BIOS) : sans doute la démo ou une carte précise. Les particules après « BUMP-MAPPING » durent une vingtaine de secondes sous 86Box, quelques secondes chez nous, et manquent à la capture de la collection.
