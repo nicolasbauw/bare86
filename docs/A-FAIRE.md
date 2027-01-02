@@ -24,13 +24,12 @@ d'avant le tri du 2026-12-29, figée), dans `SUIVI-RECHERCHE-DEMOS.md` et dans `
 - `shotgun` (Abduction 1995) : se fige ou plante encore (INT 06h en boucle, entre 44 s et la fin), malgré le correctif du 2026-12-31 (3051a39). Mesuré le 2027-01-02. Figée dans les 45 premières secondes : 5 fois sur 42 avant 81df020, 8 sur 42 avec c4efe00 (4 sur 30 chacun dans la série la plus longue). Avec `survey.py` (`--no-realtime`), plantages : 1 sur 4 avant 81df020, 1 sur 6 avec 81df020, 1 sur 12 avec fef27f9, 11 sur 16 avec c4efe00, mais très inégal d'une série à l'autre (9 sur 10, puis 2 sur 6 contre 1 sur 6 pour fef27f9 côte à côte). Un effet de c4efe00 n'est ni prouvé ni exclu ; l'état du PC (session utilisée ou verrouillée) est une piste non vérifiée. Comparer seulement des versions lancées en même temps. La capture de la collection (2026-12-28) est complète.
 
 ### Vidéo
-- **HX : version .67 compilée, non publiée** (`~/Dev/hx-build/rel67-assets`, sources poussées jusqu'à 74a3ec5) : fonctions de `demonic` (43508cb), verrou du chargeur (point 92, `ffwd_by_moppi`), région des fenêtres (point 93, `Venom 3dfx`). Le runtime installé reste en .66. Versions groupées (décision du 2027-01-02).
+- **HX : version à recompiler et à publier** (versions groupées, décision du 2027-01-02) : fonctions de `demonic` (43508cb), verrou du chargeur (point 92, `ffwd_by_moppi`), région des fenêtres (point 93, `Venom 3dfx`), fichiers MIDI par MCI et changements d'instrument (point 94, `CTSLRW95`, `land300k`, 9d7f8a9). La .67 déjà compilée (`~/Dev/hx-build/rel67-assets`) n'a pas le point 94 : refaire `WINMM.DLL` et `SB16.DLL`. Le runtime installé reste en .66.
 - **`122-vpitrod` (CD 61)** : la musique saute parfois ; vu seulement machine chargée (bloc DMA de 8 Ko rejoué), pas au calme (sans écran réel). La musique finit 8 s avant la démo, à 450 comme à 1000 MIPS (216 s contre 224) : sans doute d'origine, à confirmer par une vidéo.
 - `phakedx` : va au bout à 25 MIPS (2026-12-31). Parties 3D (« PHONG », « GOURAUD »…) noires chez nous, sous QEMU et sous 86Box (Pentium 133, S3, vrai BIOS) : sans doute la démo ou une carte précise. Les particules après « BUMP-MAPPING » durent une vingtaine de secondes sous 86Box, quelques secondes chez nous, et manquent à la capture de la collection.
 
 ### Autres démos sans résultat (cause non cherchée)
 - `vcowboy` : programme Windows, non comparable sous DOS.
-- Isolée des anciens balayages : `CTSLRW95` (CD 22, Windows), fenêtre en partie dessinée puis figée.
 - Fichiers inutilisables : `yawn` (Rush Hours 98), `silje`, `ost_bs`, `m18` (Romantica 98) : archives abîmées sur scene.org même, sans autre copie sur Demozoo (2026-12-30). Captures retirées du scan 1998, marquées « écartée » dans l'index.
 - Autres archives abîmées à la source, effet non vérifié : `pls_eyes`, `unk_flas` (1996), `shit.arj` (1997), `dfc_boar`, `exs_stef`, `snqbaard` (1998). `pls_eyes`, `unk_flas`, `dfc_boar` et `snqbaard` tournent quand même : conservées (décision du 2027-01-02).
 - NSSI (outil, abandonné) : MSR inconnus à lire à 0.
@@ -74,7 +73,8 @@ d'avant le tri du 2026-12-29, figée), dans `SUIVI-RECHERCHE-DEMOS.md` et dans `
 
 ### Médias
 - DivX par DirectShow ou lecteur propre : non traité ; `ffmpeg` requis pour l'AVI, à documenter dans le README.
-- Muettes : `TRANSCEN`, `ascii4ever_by_antoche`, `cnf-style`, `epi-ra10`, `naturesuxx`, `konputer`, `land300k` (MIDI).
+- Muettes : `TRANSCEN`, `ascii4ever_by_antoche`, `cnf-style`, `epi-ra10`, `naturesuxx`, `konputer`.
+- Son rejoué : `3s-h3o` (CD 56), 5 essais sur 15 (dix démos en même temps), autant avec HX .67 qu'avec le point 94 ; `sprite` (CD 62), presque à chaque essai. Cause non cherchée ; compter d'abord les IRQ 8 (comme `ast-beta`).
 - Son à vérifier à l'écoute : `china`, `herbst77`, `kml_strb`, `breeze`, `mushca`.
 
 ### Fenêtres, boîtes de dialogue, système
