@@ -24,7 +24,7 @@ d'avant le tri du 2026-12-29, figée), dans `SUIVI-RECHERCHE-DEMOS.md` et dans `
 - `shotgun` (Abduction 1995) : se fige ou plante encore (INT 06h en boucle, entre 44 s et la fin), malgré le correctif du 2026-12-31 (3051a39). Mesuré le 2027-01-02. Figée dans les 45 premières secondes : 5 fois sur 42 avant 81df020, 8 sur 42 avec c4efe00 (4 sur 30 chacun dans la série la plus longue). Avec `survey.py` (`--no-realtime`), plantages : 1 sur 4 avant 81df020, 1 sur 6 avec 81df020, 1 sur 12 avec fef27f9, 11 sur 16 avec c4efe00, mais très inégal d'une série à l'autre (9 sur 10, puis 2 sur 6 contre 1 sur 6 pour fef27f9 côte à côte). Un effet de c4efe00 n'est ni prouvé ni exclu ; l'état du PC (session utilisée ou verrouillée) est une piste non vérifiée. Comparer seulement des versions lancées en même temps. La capture de la collection (2026-12-28) est complète.
 
 ### Vidéo
-- **HX : publier le verrou du chargeur** (commit local 3b4ea06 du fork, point 92) : corrige `ffwd_by_moppi`. Le runtime installé ne l'a pas encore.
+- **HX : version .67 compilée, non publiée** (`~/Dev/hx-build/rel67-assets`, sources poussées jusqu'à 74a3ec5) : fonctions de `demonic` (43508cb), verrou du chargeur (point 92, `ffwd_by_moppi`), région des fenêtres (point 93, `Venom 3dfx`). Le runtime installé reste en .66. Versions groupées (décision du 2027-01-02).
 - **`122-vpitrod` (CD 61)** : la musique saute parfois ; vu seulement machine chargée (bloc DMA de 8 Ko rejoué), pas au calme (sans écran réel). La musique finit 8 s avant la démo, à 450 comme à 1000 MIPS (216 s contre 224) : sans doute d'origine, à confirmer par une vidéo.
 - `idx-magn` (DOS32 3.5β, faute 13).
 - `phakedx` : va au bout à 25 MIPS (2026-12-31). Parties 3D (« PHONG », « GOURAUD »…) noires chez nous, sous QEMU et sous 86Box (Pentium 133, S3, vrai BIOS) : sans doute la démo ou une carte précise. Les particules après « BUMP-MAPPING » durent une vingtaine de secondes sous 86Box, quelques secondes chez nous, et manquent à la capture de la collection.
@@ -65,13 +65,14 @@ d'avant le tri du 2026-12-29, figée), dans `SUIVI-RECHERCHE-DEMOS.md` et dans `
 À retrier en rejouant les démos : plusieurs points ci-dessous datent de versions anciennes de HX.
 
 ### Direct3D, DirectDraw, OpenGL
-- **wine9x : publier la projection de Direct3D 5** (commit local 8225dd2 du fork) : corrige `cosmic`. Le runtime installé ne l'a pas encore. Versions groupées (décision du 2027-01-02).
+- **wine9x : publier** (sources poussées jusqu'à 3dfa5b7) : projection de Direct3D 5 (`cosmic`) et `FindDevice` au format DirectX 5 (`Venom 3dfx`, avec HX .67). Le runtime installé ne les a pas encore.
 - wine9x : même faille probable pour la projection fixée par les « execute buffers » (Direct3D 3, `executebuffer.c` et `SetMatrix`) ; vue dans le code, aucune démo connue.
 - `addlib2` : SIGSEGV dans Mesa (ne pas forcer `GALLIUM_THREAD=0`).
 - `neveragain` trop rapide ; `flush` (exception vers 86 s) ; `rzr-fn2` (triple faute intermittente).
-- Boîtes d'erreur ou écran noir : `engine_goes_bananas`, `kapital`, `superstar`, `604` (D3DRM, erreur 87), `shapes`, `warpglid`, Venom 3dfx.
+- Boîtes d'erreur ou écran noir : `engine_goes_bananas`, `kapital`, `shapes`, `warpglid`.
+- D3DRM : `604` (erreur 87) et `f_circ` (Paradox 2001) ; `f_circ` passe son initialisation avec HX .67, mais reste noire.
 - Direct3D 7 en fenêtre à repasser (correctif `CombineRgn`) ; `CombineRgn` sans DIFF ni XOR.
-- `adrenalin`, `fr-020`, `lbt` : quittent sans image (à revérifier).
+- `fr-020` : quitte sans image. `lbt` : à revérifier.
 
 ### Médias
 - DivX par DirectShow ou lecteur propre : non traité ; `ffmpeg` requis pour l'AVI, à documenter dans le README.
