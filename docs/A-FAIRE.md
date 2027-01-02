@@ -26,7 +26,6 @@ d'avant le tri du 2026-12-29, figée), dans `SUIVI-RECHERCHE-DEMOS.md` et dans `
 ### Vidéo
 - **HX : version .67 compilée, non publiée** (`~/Dev/hx-build/rel67-assets`, sources poussées jusqu'à 74a3ec5) : fonctions de `demonic` (43508cb), verrou du chargeur (point 92, `ffwd_by_moppi`), région des fenêtres (point 93, `Venom 3dfx`). Le runtime installé reste en .66. Versions groupées (décision du 2027-01-02).
 - **`122-vpitrod` (CD 61)** : la musique saute parfois ; vu seulement machine chargée (bloc DMA de 8 Ko rejoué), pas au calme (sans écran réel). La musique finit 8 s avant la démo, à 450 comme à 1000 MIPS (216 s contre 224) : sans doute d'origine, à confirmer par une vidéo.
-- `idx-magn` (DOS32 3.5β, faute 13).
 - `phakedx` : va au bout à 25 MIPS (2026-12-31). Parties 3D (« PHONG », « GOURAUD »…) noires chez nous, sous QEMU et sous 86Box (Pentium 133, S3, vrai BIOS) : sans doute la démo ou une carte précise. Les particules après « BUMP-MAPPING » durent une vingtaine de secondes sous 86Box, quelques secondes chez nous, et manquent à la capture de la collection.
 
 ### Autres démos sans résultat (cause non cherchée)
