@@ -30,7 +30,7 @@ d'avant le tri du 2026-12-29, figée), dans `SUIVI-RECHERCHE-DEMOS.md` et dans `
 
 ### Autres démos sans résultat (cause non cherchée)
 - `vcowboy` : programme Windows, non comparable sous DOS.
-- Isolées des anciens balayages, rejouées le 2027-01-02 : `SYS4KX` (n'affiche qu'un texte répété), `ATMOZ2` (menu aux chiffres corrompus, INT 6Ch), `RESNOW` (figée sur l'œil), et en Windows `CTSLRW95` (fenêtre en partie dessinée), `MADCOW` (noire), `warpglid`.
+- Isolées des anciens balayages, programmes Windows, rejoués le 2027-01-02 : `CTSLRW95` (fenêtre en partie dessinée), `MADCOW` (noire), `warpglid`.
 - Fichiers inutilisables : `yawn` (Rush Hours 98), `silje`, `ost_bs`, `m18` (Romantica 98) : archives abîmées sur scene.org même, sans autre copie sur Demozoo (2026-12-30). Captures retirées du scan 1998, marquées « écartée » dans l'index.
 - Autres archives abîmées à la source, effet non vérifié : `pls_eyes`, `unk_flas` (1996), `shit.arj` (1997), `dfc_boar`, `exs_stef`, `snqbaard` (1998). `pls_eyes`, `unk_flas`, `dfc_boar` et `snqbaard` tournent quand même : conservées (décision du 2027-01-02).
 - NSSI (outil, abandonné) : MSR inconnus à lire à 0.
