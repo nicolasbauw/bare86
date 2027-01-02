@@ -89,12 +89,13 @@ d'avant le tri du 2026-12-29, figée), dans `SUIVI-RECHERCHE-DEMOS.md` et dans `
 ## 4. Collection et outils
 
 - Collection demoscene : balayage manuel de 1998 par l'utilisateur, puis 1999 et 2000.
-- **Démos Windows encore bloquées après le rejeu du 2027-01-02** (199 programmes à 0 ou 1 image rejoués avec HX .67 + points 94-95 ; 29 réparées et recapturées, voir l'archive). Causes relevées, à traiter dans l'ordre :
-  - Fonctions absentes de HX : `BeginPath`/`EndPath`/`FillPath`/`StrokePath` (`nttl`), stockage OLE (`evolution`), `VarBstrFrom…` (`karamell`).
-  - `forsaken` (CD 73, OpenGL) : démarre (HX point 96, Entrée au dialogue), mais très au ralenti : encore à l'écran de chargement et aux crédits d'ouverture après 840 s. `biohazard` (CD 76) : deux logos puis image fixe. `sap-trip` (CD 76) : tourne, écran noir, sans son.
-  - DLL absentes : `MSVCR70` (`salmiakki`), `MSVCR71` (`luxo_w32`), `glide3x` (`VIRHE`, `radioactivity`).
-  - Exceptions : `outerspace` (après `wglUseFontOutlinesA`, non implémentée), `wireframe_v`, `shapes`, `dilemma-zero`, `konsum`, `359dot60`, `centric-64k`, `cybernet`, `cf-simple`, `plastkir_final`, `plastisk_kirurgi`, `quarantino`, `r01`, `r02` (pile), `em_power`, `pavit-paradisio`.
-  - Bloquées : `woodtower`, `kraah` (2 versions, sort en erreur pendant le chargement), `monkeys_n_chihuahuas` (rayures). `3s-nowhere-patched` : HLT avec IF = 0 après l'écran de fin.
+- **Démos Windows encore bloquées (deux rejeux, 2027-01-02)** : 149 restantes sur 195, avec les points HX 94 à 96 (46 réparées ou recapturées, voir l'archive). Causes relevées :
+  - **Bare86, OpenGL** : `kraah` (2 versions) : `GL_EXT_secondary_color` annoncée mais 12 `glSecondaryColor3…EXT` absentes, appel de l'adresse 0 ; `wireframe_v` : même plantage, `wglGetExtensionsStringARB` absente ; `outerspace` : `wglUseFontOutlinesA` absente ; `shapes` : même plantage, demande `glMapControlPointsNV` (extension NVIDIA non annoncée).
+  - Fonctions absentes de HX : fenêtre de la console (`dd_ttd`, 2 versions), `BeginPath`/`EndPath`/`FillPath`/`StrokePath` (`nttl`), stockage OLE (`evolution`), `VarBstrFrom…` (`karamell`).
+  - DLL ou composants absents : `MSVCR70` (`salmiakki`), `MSVCR71` (`luxo_w32`), `glide3x` (`VIRHE`, `radioactivity`), machine Java de Microsoft (`DO_ZEN_B`). `fiaskfix` : réunir avec `fiasko.zip` (`brutal.xm`).
+  - Plantages : `cybernet` (dans la copie d'image de `DGDI32`, +2897h), `cf-simple` (`glu32`), `plastkir_final` et `plastisk_kirurgi`, `359dot60`, `konsum`, `centric-64k`, `r02` (pile), `pavit-paradisio` et `em_power` (exceptions Delphi), `dilemma-zero`, `exd-spot`, `frs!54`, `peyote` (la version `patched_for_xp` va au bout), `morjen` (triple faute vers 45 s). `quarantino` : exception après 340 s de démo, peut-être à la sortie.
+  - Arrêtées en plein chargement, même avec 4 minutes de patience : `fr-015`, `kapital`, `pulp()`, `toxic_final`, `net` (Traction), `seeking_`, `woodtower` (2 versions).
+  - `forsaken` (CD 73) : très au ralenti, encore aux crédits d'ouverture après 840 s. `biohazard` (CD 76) : deux logos puis image fixe. `sap-trip` (CD 76) : écran noir, sans son. `monkeys_n_chihuahuas` : rayures. `orion-amour` et `se2ksense_demo` : quittent après l'introduction. `bypass-squarelight` (CD 76) : tourne, mais motifs répétés et longs noirs, à comparer. `bx-0_fix` : « IVS_RAW ERROR: Failed to load file ».
   - Le reste (écran vide ou image fixe) n'est pas classé.
 - Démos Win32 des CD 71-83 « noir » ou « peu de scènes » (176) non classées par cause.
 - Démos Win32 à une scène du CD 51 (23).
