@@ -67,7 +67,7 @@ d'avant le tri du 2026-12-29, figée), dans `SUIVI-RECHERCHE-DEMOS.md` et dans `
 - `neveragain` trop rapide ; `flush` (exception vers 86 s) ; `rzr-fn2` (triple faute intermittente).
 - Boîtes d'erreur ou écran noir : `engine_goes_bananas`, `kapital`, `shapes`.
 - glide2x : table NCC des fichiers `.3df` YIQ lue sur 64 octets au lieu de 80 (vu dans les sources de Glide) ; format non rendu par l'hôte, aucun programme connu.
-- D3DRM : `604` (erreur 87) et `f_circ` (Paradox 2001) ; `f_circ` passe son initialisation avec HX .67, mais reste noire.
+- D3DRM : `604` (erreur 87 ; la version `and-604_fixed` va au bout, code de sortie 138) et `f_circ` (Paradox 2001) ; `f_circ` passe son initialisation avec HX .67, mais reste noire.
 - Direct3D 7 en fenêtre à repasser (correctif `CombineRgn`) ; `CombineRgn` sans DIFF ni XOR.
 - `fr-020` : quitte sans image. `lbt` : à revérifier.
 
@@ -89,6 +89,13 @@ d'avant le tri du 2026-12-29, figée), dans `SUIVI-RECHERCHE-DEMOS.md` et dans `
 ## 4. Collection et outils
 
 - Collection demoscene : balayage manuel de 1998 par l'utilisateur, puis 1999 et 2000.
+- **Démos Windows encore bloquées après le rejeu du 2027-01-02** (199 programmes à 0 ou 1 image rejoués avec HX .67 + points 94-95 ; 29 réparées et recapturées, voir l'archive). Causes relevées, à traiter dans l'ordre :
+  - Fonctions absentes de HX : `mouse_event` (`labil`), `PathRemoveFileSpecA` (`untamed`), `acmDriverDetailsA` et `acmDriverID` (`forsaken`), `BeginPath`/`EndPath`/`FillPath`/`StrokePath` (`nttl`), stockage OLE (`evolution`), `VarBstrFrom…` (`karamell`), `PtInRegion` (`biohazard`).
+  - `LoadLibrary("winmm")` sans extension non trouvé (`vortex`, `dd_vortex_ntfix`).
+  - DLL absentes : `RPCRT4` (`weediz`, `sap-trip`, `rushhour`), `MSVCR70` (`salmiakki`), `MSVCR71` (`luxo_w32`), `glide3x` (`VIRHE`, `radioactivity`).
+  - Exceptions : `outerspace` (après `wglUseFontOutlinesA`, non implémentée), `wireframe_v`, `shapes`, `dilemma-zero`, `konsum`, `359dot60`, `centric-64k`, `cybernet`, `cf-simple`, `plastkir_final`, `plastisk_kirurgi`, `quarantino`, `r01`, `r02` (pile), `em_power`, `pavit-paradisio`.
+  - Bloquées : `woodtower`, `kraah` (2 versions, sort en erreur pendant le chargement), `monkeys_n_chihuahuas` (rayures). `3s-nowhere-patched` : HLT avec IF = 0 après l'écran de fin.
+  - Le reste (écran vide ou image fixe) n'est pas classé.
 - Démos Win32 des CD 71-83 « noir » ou « peu de scènes » (176) non classées par cause.
 - Démos Win32 à une scène du CD 51 (23).
 - `scan-win-complet` à reprendre à partir du CD 36 ; `nested-audit.py --cds 53-83` après la complétion Win32.
